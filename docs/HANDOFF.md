@@ -85,3 +85,8 @@ A pasta de deploy anterior ficava no scratchpad da sessão e some. Se não exist
 
 ## Ainda depende do Raul
 CNPJ real (o zerado no rodapé é o maior gatilho de desconfiança), administradoras parceiras, depoimentos reais com foto, fotos novas dele, taxas reais por modalidade, revisão dos textos na voz dele (FAQ de FGTS inclusa).
+
+## Rodada 30/11 (noite) — FigJam e prints 21st.dev
+- **FigJam** https://www.figma.com/board/avptYWAxSSmm9VluWqmAe1 (Raul-fluxograma): seção "Calculadora" (fluxograma das 5 etapas + cartões com as regras e contas de cada etapa + notas "Em aberto") e seção "Sistema" (como cada um entra, telas do Raul e do parceiro, tabela "Quem pode o quê", etapas, comissão e níveis). Feito a partir do código (`calculadora/app/src/lib`, `plataforma/app/src/lib`).
+- Divergência marcada: README da calculadora diz Selic depois da contemplação; o código segue INCC (`fba3661`). Confirmar com o Raul.
+- **Figma de design**: as 8 páginas "Referências — …" ganharam o frame "Prints — 21st.dev" (161 cartões: print 16:10, título, autor, link). As listas de links originais em 0,0 de cada página sumiram durante a sessão (não foi o agente); se não foi intencional, recuperar pelo histórico de versões.
