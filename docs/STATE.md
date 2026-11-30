@@ -1,6 +1,6 @@
 # Estado — Landing page v3 (Raul Consórcio)
 
-Atualizado: 2026-11-27 (noite). Em andamento: refazer "Como funciona" e "Com o Raul" — ver `docs/HANDOFF.md`, rodada da noite.
+Atualizado: 2026-11-30. Em andamento: revisão das versões no Figma e referências — ver `docs/HANDOFF.md`, rodada 30/11.
 
 ## Onde está
 - Código: `website/app/` (Astro 7 estático + GSAP/ScrollTrigger + Lenis, Montserrat Variable, CSS puro com tokens em `src/styles/global.css`).

@@ -60,6 +60,16 @@ Código: props `modelo` em `src/components/Construcao.astro` e `ComORaul.astro`;
 - No ar para ver (sem login): https://raul-consorcio-modelos.vercel.app/ (index). Produção oficial raul-consorcio-v3 NÃO atualizada.
 - Falta: validação com as personas (baixo letramento + crítico de estúdio), publicar na produção quando ele aprovar, limpar `construir()` de `motion.ts`, páginas `/modelos/*` e o projeto Vercel `raul-consorcio-modelos`.
 
+## Rodada 30/11 — Figma e ajustes
+- Código (commit `9c6545f`): Como funciona troca a foto por etapa (casa, carro, trator, prédio, família `b-hero`) com fusão; base mais escura atrás do letreiro. Com o Raul (jornada): só o 1º cartão tem foto do Raul. Gabriel: versão atual é a favorita.
+- **Figma** (arquivo do Gabriel, não criar outro): https://www.figma.com/design/DhpQBtPAEASqIIZVuecL5f
+  - Page 1: versões A–F da LP inteira montadas NA MÃO (auto-layout, camadas nomeadas, Montserrat), frames "A · 27/11 ✓" … "F · 30/11 ✓" a partir de x=3727; componentes em "Componentes" (y≈16600), fotos em "Assets · Fotos" (y≈16000). A=3024967, B=a4680a3 /, C=a4680a3 /modelos/2/, D=a4680a3 /modelos/3/, E=5ecc32e, F=9c6545f.
+  - **Revisão incompleta**: o agente revisor (comparar cada versão com o site renderizado e corrigir, começando pela F) foi interrompido no meio. Retomar.
+  - Páginas "Referências — Geral" (14 sites inteiros em print: Cuberto, Family, Jesko Jets, Nothing, Teenage Engineering, Rejouice, Rauno, Snellenberg, Darkroom, Koto, Hello Monday, Locomotive, Immersive Garden, Poolsuite) e "Referências — Hero / Autoridade / Como funciona / Prova social / Formulário / FAQ / Contato / Footer" (bloco "21st.dev" com ~20 links cada). "Referências — Já aprovadas" vazia.
+  - Falta: agente de refs "serviço com autoridade" (Awwwards/Framer, prints por seção) para as páginas por seção; preencher "Já aprovadas".
+  - Regra do Gabriel: versões nossas = montadas em camadas (nunca print); print só para referências.
+- **PC caiu (tela azul 0x1A MEMORY_MANAGEMENT, 30/11 14:59)** com 3 agentes + Chromium em paralelo. WSL usa 12 GB de 16. Regra: um agente pesado (build/Chromium) por vez. Sugerido ao Gabriel: diagnóstico de memória do Windows, saúde do SSD, `.wslconfig` memory=8GB.
+
 ## Como publicar
 ```
 cd website/app && npm run build
