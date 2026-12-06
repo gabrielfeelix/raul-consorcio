@@ -2,10 +2,10 @@
  * Dados de exemplo para o protótipo. Tudo é gerado relativo à data de hoje,
  * para o dashboard sempre ter movimento. Nomes fictícios.
  */
-import type { Dados, Etapa, Evento, Indicacao, Nivel, Parceiro, TipoBem } from './tipos'
+import type { Campanha, Dados, Etapa, Evento, Indicacao, Nivel, Parceiro, TipoBem, Usuario } from './tipos'
 import { comissao, dataPagamento, ETAPA_POR_ID, nivelPorFechadas } from './regras'
 
-export const VERSAO_DADOS = 3
+export const VERSAO_DADOS = 4
 
 /** Proposta inicial de níveis. Valores provisórios: o Raul vai passar os definitivos. */
 export const NIVEIS_PADRAO: Nivel[] = [
@@ -208,5 +208,24 @@ export function gerarExemplo(agora = new Date()): Dados {
     })
   })
 
-  return { versao: VERSAO_DADOS, niveis: NIVEIS_PADRAO, parceiros, indicacoes }
+  const dia = (d: number) => {
+    const x = new Date(agora)
+    x.setDate(x.getDate() + d)
+    x.setHours(12, 0, 0, 0)
+    return x.toISOString()
+  }
+  const campanhas: Campanha[] = [
+    { id: 'c_iphone', nome: 'Dezembro premiado', premio: 'iPhone 16', descricao: 'Quem fechar 2 contratos até o fim do mês concorre a um iPhone 16.', inicio: dia(-6), fim: dia(25), niveis: [] },
+    { id: 'c_jantar', nome: 'Começo de ano', premio: 'Jantar para dois', descricao: 'Cada contrato fechado em janeiro vale um cupom para o sorteio do jantar.', inicio: dia(26), fim: dia(56), niveis: ['bronze', 'prata'] },
+    { id: 'c_viagem', nome: 'Rumo ao Platinum', premio: 'Final de semana na praia', descricao: 'Para quem é Ouro: chegue ao Platinum até março e ganhe a viagem.', inicio: dia(40), fim: dia(120), niveis: ['ouro'] },
+    { id: 'c_nov', nome: 'Novembro em dobro', premio: 'Comissão em dobro', descricao: 'Contratos fechados em novembro pagaram comissão em dobro.', inicio: dia(-40), fim: dia(-8), niveis: [] },
+  ]
+  const sugestoes = parceiros[0] ? [{ id: 'sg1', parceiroId: parceiros[0].id, texto: 'Uma campanha de Dia das Mães, com um vale-presente para quem indicar.', em: dia(-2), lida: false }] : []
+
+  return { versao: VERSAO_DADOS, niveis: NIVEIS_PADRAO, parceiros, indicacoes, campanhas, sugestoes, usuarios: USUARIOS_PADRAO }
 }
+
+export const USUARIOS_PADRAO: Usuario[] = [
+  { id: 'u_raul', nome: 'Raul', email: 'raul@raulconsorcios.com.br', funcao: 'admin' },
+  { id: 'u_lorena', nome: 'Lorena', email: 'lorena@raulconsorcios.com.br', funcao: 'equipe' },
+]

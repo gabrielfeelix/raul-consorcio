@@ -1,4 +1,4 @@
-import type { Dados, Etapa, Indicacao, Nivel, Parceiro, TipoBem } from './tipos'
+import type { Campanha, Dados, Etapa, Indicacao, Nivel, Parceiro, TipoBem } from './tipos'
 
 export const ETAPAS: { id: Etapa; rotulo: string; rotuloParceiro: string; descricao: string }[] = [
   { id: 'nova', rotulo: 'Novas', rotuloParceiro: 'Recebida', descricao: 'Chegou e ainda não teve contato' },
@@ -7,7 +7,7 @@ export const ETAPAS: { id: Etapa; rotulo: string; rotuloParceiro: string; descri
   { id: 'negociacao', rotulo: 'Em negociação', rotuloParceiro: 'Em negociação', descricao: 'Montando a proposta' },
   { id: 'fechado', rotulo: 'Contrato fechado', rotuloParceiro: 'Contrato fechado', descricao: 'Comissão agendada' },
   { id: 'pago', rotulo: 'Comissão paga', rotuloParceiro: 'Comissão recebida', descricao: 'Parceiro já recebeu' },
-  { id: 'perdido', rotulo: 'Não avançou', rotuloParceiro: 'Não avançou', descricao: 'Desistiu ou não era o momento' },
+  { id: 'perdido', rotulo: 'Perdido', rotuloParceiro: 'Não avançou', descricao: 'Desistiu ou não era o momento' },
 ]
 
 export const ETAPA_POR_ID = Object.fromEntries(ETAPAS.map((e) => [e.id, e])) as Record<Etapa, (typeof ETAPAS)[number]>
@@ -245,3 +245,37 @@ export function ilustracaoDoNivel(niveis: Nivel[], nivel: Nivel) {
   const ord = niveisOrdenados(niveis)
   return ord[ord.length - 1]?.id === nivel.id ? 'trofeu' : 'medalha'
 }
+
+/* ---------------- Campanhas ---------------- */
+
+export type StatusCampanha = 'ativa' | 'agendada' | 'encerrada'
+
+export function statusCampanha(c: Campanha, agora = new Date()): StatusCampanha {
+  if (new Date(c.fim) < agora) return 'encerrada'
+  if (new Date(c.inicio) > agora) return 'agendada'
+  return 'ativa'
+}
+
+/** Campanhas que valem para o nível (vazio = todos), sem as encerradas, ativas primeiro. */
+export function campanhasDoNivel(campanhas: Campanha[], nivelId: string, agora = new Date()) {
+  return campanhas
+    .filter((c) => statusCampanha(c, agora) !== 'encerrada' && (c.niveis.length === 0 || c.niveis.includes(nivelId)))
+    .sort((a, b) => a.inicio.localeCompare(b.inicio))
+}
+
+/* ---------------- "Se você estivesse no próximo nível" ---------------- */
+
+/** Comissão desta indicação se o parceiro estivesse nos níveis acima do nível usado nela. */
+export function comissaoNosProximos(dados: Dados, i: Indicacao) {
+  const nivel = nivelDaIndicacao(dados, i)
+  if (!nivel || !i.parceiroId) return []
+  // não mostra "se fosse Ouro" para quem já é Ouro
+  const piso = Math.max(nivel.minFechadas, nivelDoParceiro(dados, i.parceiroId).atual.minFechadas)
+  const base = baseComissao(i)
+  return niveisOrdenados(dados.niveis)
+    .filter((n) => n.minFechadas > piso)
+    .map((n) => ({ nivel: n, valor: base ? comissao(n, base) : n.valorFixo }))
+}
+
+/** WhatsApp do Raul para os parceiros falarem com ele. PROVISÓRIO: trocar pelo número real. */
+export const WHATS_RAUL = '44999990000'

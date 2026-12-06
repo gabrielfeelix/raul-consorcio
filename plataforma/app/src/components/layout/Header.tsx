@@ -6,8 +6,9 @@ import { useRouter, usePathname } from 'next/navigation'
 import { Bell, LogOut, Moon, Search, Sun, Compass, RefreshCw, ArrowRightLeft } from 'lucide-react'
 import { abrirAcao, abrirPaleta, GatilhoBusca, Paleta } from '@/components/busca/Paleta'
 import { Avatar, cx, Medalha, Modal } from '@/components/ds'
-import { useLoja, useParceiroAtual } from '@/lib/loja'
-import { haQuanto, nivelDoParceiro, primeiroNome } from '@/lib/regras'
+import { useLoja, useParceiroAtual, useUsuarioAtual } from '@/lib/loja'
+import { haQuanto, linkWhatsApp, nivelDoParceiro, primeiroNome, WHATS_RAUL } from '@/lib/regras'
+import { BOTAO_WHATS, IconeWhatsApp } from '@/components/ds/WhatsApp'
 import { NAV, itemAtivo } from './navegacao'
 import { Selo } from './Marca'
 
@@ -109,12 +110,13 @@ export function alternarTema() {
 function MenuUsuario() {
   const { sessao, sair, dados, restaurarExemplo } = useLoja()
   const parceiro = useParceiroAtual()
+  const usuario = useUsuarioAtual()
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [trocando, setTrocando] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useFora(ref, () => setAberto(false))
-  const nome = sessao?.papel === 'raul' ? 'Raul Carvalho' : parceiro?.nome ?? ''
+  const nome = sessao?.papel === 'raul' ? (usuario.funcao === 'admin' ? 'Raul Carvalho' : usuario.nome) : parceiro?.nome ?? ''
   const nivel = parceiro ? nivelDoParceiro(dados, parceiro.id).atual : undefined
 
   const item = 'clicavel flex w-full items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-left text-[13.5px] font-medium text-soft hover:bg-sunken hover:text-ink [&_svg]:size-4 [&_svg]:text-dim'
@@ -125,7 +127,7 @@ function MenuUsuario() {
         <Avatar nome={nome} tamanho={32} />
         <span className="hidden text-left lg:block">
           <span className="block text-[13px] leading-tight font-semibold text-ink">{primeiroNome(nome)}</span>
-          <span className="block text-[11.5px] leading-tight text-dim">{sessao?.papel === 'raul' ? 'Administrador' : nivel?.nome}</span>
+          <span className="block text-[11.5px] leading-tight text-dim">{sessao?.papel === 'raul' ? (usuario.funcao === 'admin' ? 'Administrador' : 'Equipe') : nivel?.nome}</span>
         </span>
       </button>
       {aberto && (
@@ -200,7 +202,7 @@ function TrocarPerfil({ aberto, onFechar }: { aberto: boolean; onFechar: () => v
   const [q, setQ] = useState('')
   const t = q.trim().toLowerCase()
   const parceiros = dados.parceiros.filter((p) => !t || p.nome.toLowerCase().includes(t))
-  const escolher = (s: { papel: 'raul' } | { papel: 'parceiro'; parceiroId: string }) => {
+  const escolher = (s: { papel: 'raul'; usuarioId?: string } | { papel: 'parceiro'; parceiroId: string }) => {
     entrar(s)
     onFechar()
     setQ('')
@@ -210,15 +212,17 @@ function TrocarPerfil({ aberto, onFechar }: { aberto: boolean; onFechar: () => v
   const linha = 'clicavel flex w-full items-center gap-3 rounded-[9px] px-3 py-2.5 text-left hover:bg-sunken'
   return (
     <Modal aberto={aberto} onFechar={onFechar} titulo="Trocar de perfil" subtitulo="Veja a plataforma como o Raul ou como qualquer parceiro." largura={460}>
-      <p className="mb-1.5 text-[12px] font-medium text-faint">Administrador</p>
-      <button className={linha} onClick={() => escolher({ papel: 'raul' })}>
-        <Selo tamanho={32} />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-semibold">Raul Carvalho</span>
-          <span className="block text-[12.5px] text-dim">Vê e gere todas as indicações</span>
-        </span>
-        {atual() && <span className="text-[12px] font-semibold text-dim">Atual</span>}
-      </button>
+      <p className="mb-1.5 text-[12px] font-medium text-faint">Equipe do Raul</p>
+      {(dados.usuarios ?? []).map((u) => (
+        <button key={u.id} className={linha} onClick={() => escolher({ papel: 'raul', usuarioId: u.id })}>
+          {u.funcao === 'admin' ? <Selo tamanho={32} /> : <Avatar nome={u.nome} tamanho={32} />}
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-semibold">{u.funcao === 'admin' ? 'Raul Carvalho' : u.nome}</span>
+            <span className="block text-[12.5px] text-dim">{u.funcao === 'admin' ? 'Administrador: vê tudo e edita o programa' : 'Equipe: acompanha parceiros e indicações'}</span>
+          </span>
+          {sessao?.papel === 'raul' && (sessao.usuarioId ?? 'u_raul') === u.id && <span className="text-[12px] font-semibold text-dim">Atual</span>}
+        </button>
+      ))}
       <div className="mt-4 mb-1.5 flex items-center justify-between gap-3">
         <p className="text-[12px] font-medium text-faint">Parceiros</p>
       </div>
@@ -243,12 +247,24 @@ function TrocarPerfil({ aberto, onFechar }: { aberto: boolean; onFechar: () => v
   )
 }
 
+function FalarComRaul() {
+  const { sessao } = useLoja()
+  const parceiro = useParceiroAtual()
+  if (sessao?.papel !== 'parceiro') return null
+  return (
+    <a href={linkWhatsApp(WHATS_RAUL, `Oi, Raul! Aqui é ${parceiro ? primeiroNome(parceiro.nome) : ''}, do programa de parceiros.`)} target="_blank" rel="noreferrer" className={cx(BOTAO_WHATS, 'mr-2 h-9')}>
+      <IconeWhatsApp className="h-4 w-4" /> Falar com o Raul
+    </a>
+  )
+}
+
 export function Header() {
   return (
     <header className="relative z-30 hidden h-16 shrink-0 items-center gap-3 md:flex">
       <GatilhoBusca />
       <Paleta />
       <div className="ml-auto flex items-center gap-1">
+        <FalarComRaul />
         <Notificacoes />
         <div className="ml-1.5">
           <MenuUsuario />

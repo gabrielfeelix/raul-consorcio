@@ -29,7 +29,8 @@ export default function Login() {
     // Sem banco ainda: qualquer acesso entra. E-mail de parceiro cadastrado abre a visão dele; o resto, a do Raul.
     // O perfil pode ser trocado depois pelo menu do usuário.
     const p = dados.parceiros.find((x) => x.email.toLowerCase() === t)
-    ir(p ? { papel: 'parceiro', parceiroId: p.id } : { papel: 'raul' })
+    const u = dados.usuarios?.find((x) => x.email.toLowerCase() === t)
+    ir(p ? { papel: 'parceiro', parceiroId: p.id } : { papel: 'raul', usuarioId: u?.id })
   }
 
   return (

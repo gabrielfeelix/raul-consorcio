@@ -87,15 +87,49 @@ export interface Email {
   indicacaoId?: string
 }
 
+/** Campanha de incentivo (ex.: quem fechar 2 contratos no mês ganha um iPhone). Separada dos níveis. */
+export interface Campanha {
+  id: string
+  nome: string
+  premio: string
+  descricao: string
+  inicio: string // ISO
+  fim: string // ISO
+  /** Níveis em que vale. Vazio = todos. */
+  niveis: string[]
+}
+
+/** Ideia de campanha mandada por um parceiro. */
+export interface Sugestao {
+  id: string
+  parceiroId: string
+  texto: string
+  em: string
+  lida: boolean
+}
+
+/** Quem usa o lado do Raul. Admin edita regras do programa; equipe acompanha parceiros e indicações. */
+export interface Usuario {
+  id: string
+  nome: string
+  email: string
+  funcao: 'admin' | 'equipe'
+}
+
 export interface Dados {
   versao: number
   niveis: Nivel[]
   parceiros: Parceiro[]
   indicacoes: Indicacao[]
   emails?: Email[]
+  campanhas: Campanha[]
+  sugestoes: Sugestao[]
+  usuarios: Usuario[]
 }
 
 export interface Sessao {
   papel: Papel
   parceiroId?: string
+  /** Quem da equipe do Raul entrou (sem valor = o próprio Raul). */
+  usuarioId?: string
 }

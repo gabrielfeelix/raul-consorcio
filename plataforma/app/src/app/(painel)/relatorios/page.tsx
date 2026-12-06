@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
 import { Avatar, Botao, Card, CardHeader, Dica, Medalha, Numero, PageHeader, Paginacao, Progresso, Segmentado, useLinhaClicavel, usePaginacao } from '@/components/ds'
 import { useLoja } from '@/lib/loja'
-import { dentro, fechouContrato, inicioPeriodo, nivelDoParceiro, pagamentos, PERIODOS, reais, reaisCurto, TIPOS_BEM, type Periodo } from '@/lib/regras'
+import { dentro, fechouContrato, haQuanto, inicioPeriodo, nivelDoParceiro, pagamentos, PERIODOS, reais, reaisCurto, TIPOS_BEM, type Periodo } from '@/lib/regras'
 
 export default function Relatorios() {
   const { dados, sessao } = useLoja()
@@ -48,7 +48,15 @@ export default function Relatorios() {
       ['60+', idades.filter((x) => x > 60).length],
     ] as const
     const semIdade = ind.length - idades.length
-    return { ind, fech, linhas, porTipo, porGenero, faixas, semIdade, comissoes: pags.reduce((s, p) => s + p.valor, 0) }
+    // quem não indicou ninguém no período, e quando foi a última indicação de cada um
+    const naoIndicaram = linhas
+      .filter((l) => l.indicacoes === 0)
+      .map((l) => {
+        const ultima = dados.indicacoes.filter((i) => i.parceiroId === l.p.id).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))[0]
+        return { ...l, ultima: ultima?.criadoEm }
+      })
+      .sort((a, b) => (a.ultima ?? '').localeCompare(b.ultima ?? ''))
+    return { ind, fech, linhas, porTipo, porGenero, faixas, semIdade, naoIndicaram, comissoes: pags.reduce((s, p) => s + p.valor, 0) }
   }, [dados, periodo])
 
   const pag = usePaginacao(r.linhas, 20)
@@ -184,6 +192,28 @@ export default function Relatorios() {
           </div>
         </Card>
       </div>
+      <Card className="mb-3 overflow-hidden">
+        <CardHeader title="Não indicaram no período" count={r.naoIndicaram.length} extra={`de ${dados.parceiros.length} parceiros`} />
+        {r.naoIndicaram.length === 0 ? (
+          <p className="px-5 pb-5 text-[13px] text-dim">Todos os parceiros indicaram alguém no período.</p>
+        ) : (
+          <ul className="grid gap-x-6 px-5 pb-4 sm:grid-cols-2 xl:grid-cols-3">
+            {r.naoIndicaram.map((l) => (
+              <li key={l.p.id}>
+                <a href={`/parceiros/${l.p.id}`} className="flex items-center gap-3 border-t border-line-soft py-3 hover:bg-sunken/60">
+                  <Avatar nome={l.p.nome} tamanho={30} foto={l.p.foto} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13.5px] font-semibold">{l.p.nome}</span>
+                    <span className="block text-[12px] text-dim">{l.ultima ? `Última indicação ${haQuanto(l.ultima)}` : 'Nunca indicou'}</span>
+                  </span>
+                  <Medalha nivel={l.n.atual} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
       <Card className="overflow-hidden">
         <CardHeader title="Por parceiro" extra="clique em uma linha para abrir o parceiro" />
         <div className="overflow-x-auto">

@@ -6,7 +6,7 @@ import { Botao, Card, CardHeader, cx, PageHeader, Pilula, Progresso } from '@/co
 import { useAvisar } from '@/components/ds/Avisos'
 import { InsigniaNivel } from '@/components/niveis/Insignia'
 import { ModalNivel } from '@/components/niveis/ModalNivel'
-import { useLoja, useParceiroAtual } from '@/lib/loja'
+import { useLoja, useParceiroAtual, usePodeEditarPrograma } from '@/lib/loja'
 import type { Nivel } from '@/lib/tipos'
 import { comissao, fechadasDoParceiro, niveisOrdenados, nivelDoParceiro, reais, soDigitos } from '@/lib/regras'
 
@@ -152,6 +152,7 @@ type Vista = 'cartoes' | 'tabela'
 
 function ConfigNiveis() {
   const { dados, salvarNiveis } = useLoja()
+  const admin = usePodeEditarPrograma()
   const avisar = useAvisar()
   const niveis = niveisOrdenados(dados.niveis)
   const [vista, setVista] = useState<Vista>('cartoes')
@@ -187,7 +188,7 @@ function ConfigNiveis() {
     avisar(`Nível ${n?.nome ?? ''} removido`)
   }
 
-  const BotaoEditar = ({ n, className }: { n: Nivel; className?: string }) => (
+  const BotaoEditar = ({ n, className }: { n: Nivel; className?: string }) => !admin ? null : (
     <button
       type="button"
       onClick={() => setEditando(n)}
@@ -224,9 +225,9 @@ function ConfigNiveis() {
                 </button>
               ))}
             </div>
-            <Botao variante="marca" onClick={() => setEditando(null)}>
+            {admin && <Botao variante="marca" onClick={() => setEditando(null)}>
               <Plus /> Novo nível
-            </Botao>
+            </Botao>}
           </>
         }
       />

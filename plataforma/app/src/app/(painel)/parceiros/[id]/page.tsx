@@ -7,7 +7,7 @@ import { EtapaPilula } from '@/components/indicacoes/Etapa'
 import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
 import { InsigniaNivel } from '@/components/niveis/Insignia'
 import { useLoja } from '@/lib/loja'
-import { data, dataCurta, fechouContrato, formatarTelefone, haQuanto, linkWhatsApp, niveisOrdenados, nivelDoParceiro, pagamentos, primeiroNome, reais, reaisCurto, TIPOS_BEM } from '@/lib/regras'
+import { baseComissao, comissao, data, dataCurta, fechouContrato, formatarTelefone, haQuanto, linkWhatsApp, niveisOrdenados, nivelDoParceiro, pagamentos, primeiroNome, reais, reaisCurto, TIPOS_BEM } from '@/lib/regras'
 import { ConviteAcoes } from '@/components/parceiros/Convite'
 import { BOTAO_WHATS, IconeWhatsApp } from '@/components/ds/WhatsApp'
 
@@ -38,6 +38,8 @@ export default function ParceiroDetalhe({ params }: { params: Promise<{ id: stri
   const volume = fechadas.reduce((s, i) => s + (i.valorContrato ?? 0), 0)
   const aPagar = pags.filter((x) => !x.pago).reduce((s, x) => s + x.valor, 0)
   const pago = pags.filter((x) => x.pago).reduce((s, x) => s + x.valor, 0)
+  // "se estivesse no próximo nível": o que as indicações ainda não pagas renderiam lá (argumento para a equipe ligar)
+  const naoPagas = dados.indicacoes.filter((i) => i.parceiroId === p?.id && i.etapa !== 'pago' && i.etapa !== 'perdido')
   const emails = (dados.emails ?? []).filter((e) => e.parceiroId === p.id).slice(0, 5)
 
   return (
@@ -68,15 +70,15 @@ export default function ParceiroDetalhe({ params }: { params: Promise<{ id: stri
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {(
               [
-                ['Indicações', <Numero key="a" valor={todas.length} />],
-                ['Contratos fechados', <Numero key="b" valor={fechadas.length} />],
-                ['Volume em cartas', <Numero key="c" valor={volume} formato={reaisCurto} />],
-                ['Comissões', <Numero key="d" valor={aPagar + pago} formato={reais} />],
+                ['Indicações', <Numero key="a" valor={todas.length} />, ''],
+                ['Contratos fechados', <Numero key="b" valor={fechadas.length} />, ''],
+                ['Volume em cartas', <Numero key="c" valor={volume} formato={reaisCurto} />, ''],
+                ['Total já pago', <Numero key="d" valor={pago} formato={reais} />, 'text-ok'],
               ] as const
-            ).map(([r, v], k) => (
+            ).map(([r, v, cor], k) => (
               <Card key={r} className="p-4">
                 <p className="text-[12.5px] text-dim">{r}</p>
-                <p className="mt-1 font-title text-[22px] leading-tight font-bold">{v}</p>
+                <p className={cx('mt-1 font-title text-[22px] leading-tight font-bold', cor)}>{v}</p>
                 {k === 3 && <p className="mt-0.5 text-[11.5px] text-faint">{aPagar ? `${reais(aPagar)} a pagar` : 'nada pendente'}</p>}
               </Card>
             ))}
@@ -178,6 +180,13 @@ export default function ParceiroDetalhe({ params }: { params: Promise<{ id: stri
               </>
             ) : (
               <p className="mt-3 text-[12.5px] text-dim">Está no nível mais alto do programa.</p>
+            )}
+            {n.proximo && naoPagas.length > 0 && (
+              <div className="mt-4 rounded-[9px] bg-ok-weak/60 p-3 text-[12.5px] text-soft">
+                Se estivesse no {n.proximo.nome}, as {naoPagas.length === 1 ? 'indicação em aberto renderia' : `${naoPagas.length} indicações em aberto renderiam`}{' '}
+                <b className="font-semibold text-ok">{reais(naoPagas.reduce((s, i) => s + comissao(n.proximo!, baseComissao(i)), 0))}</b> em vez de{' '}
+                <b className="font-semibold">{reais(naoPagas.reduce((s, i) => s + comissao(i.nivelNoFechamento ? (dados.niveis.find((x) => x.id === i.nivelNoFechamento) ?? n.atual) : n.atual, baseComissao(i)), 0))}</b>.
+              </div>
             )}
             <div className="mt-4 flex flex-col gap-2 border-t border-line-soft pt-4">
               {niveis.map((nv, k) => (

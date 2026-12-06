@@ -142,7 +142,6 @@ export function InicioRaul() {
   const maxFunil = Math.max(...m.funil.map((f) => f.total), 1)
   const totalFunil = m.funil.reduce((s, f) => s + f.total, 0) || 1
   const totIndic = m.baldes.reduce((s, b) => s + b.indicacoes, 0)
-  const totFech = m.baldes.reduce((s, b) => s + b.fechados, 0)
   const rotuloPeriodo = PERIODOS.find((p) => p.id === periodo)!.rotulo.toLowerCase()
 
   return (
@@ -173,7 +172,7 @@ export function InicioRaul() {
 
       <div className="cascata grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Metrica rotulo="Indicações recebidas" valor={<Numero valor={m.doPeriodo.length} />} variacao={variacao(m.doPeriodo.length, m.doAnterior.length)} detalhe={m.doSite ? `${m.doSite} pela simulação do site` : 'Todas vieram de parceiros'} />
-        <Metrica rotulo="Parceiros que indicaram" valor={<Numero valor={m.parceirosAtivos.size} />} variacao={variacao(m.parceirosAtivos.size, m.parceirosAnt.size)} detalhe={`de ${dados.parceiros.length} ${dados.parceiros.length === 1 ? 'parceiro' : 'parceiros'}`} />
+        <Metrica rotulo="Parceiros que indicaram" valor={<Numero valor={m.parceirosAtivos.size} />} variacao={variacao(m.parceirosAtivos.size, m.parceirosAnt.size)} detalhe={`${dados.parceiros.length - m.parceirosAtivos.size} de ${dados.parceiros.length} não indicaram`} />
         <Metrica
           rotulo="Contratos fechados"
          
@@ -186,13 +185,10 @@ export function InicioRaul() {
 
       <div className="mt-3 grid gap-3 xl:grid-cols-[1fr_380px]">
         <Card className="flex flex-col">
-          <CardHeader title="Indicações e fechamentos" extra={rotuloPeriodo} />
+          <CardHeader title="Indicações" extra={rotuloPeriodo} action={{ label: 'Fechamentos em Relatórios', href: '/relatorios' }} />
           <div className="flex flex-wrap gap-x-6 gap-y-1 px-4 pb-1 sm:px-5">
             <span className="flex items-baseline gap-2 text-[12.5px] text-dim">
-              <span className="h-2.5 w-2.5 translate-y-px rounded-[3px] bg-serie-3" /> Indicações <b className="font-mono text-[13px] font-semibold text-ink">{totIndic}</b>
-            </span>
-            <span className="flex items-baseline gap-2 text-[12.5px] text-dim">
-              <span className="h-2.5 w-2.5 translate-y-px rounded-[3px] bg-serie-destaque" /> Contratos fechados <b className="font-mono text-[13px] font-semibold text-ink">{totFech}</b>
+              <span className="h-2.5 w-2.5 translate-y-px rounded-[3px] bg-serie-destaque" /> Indicações recebidas <b className="font-mono text-[13px] font-semibold text-ink">{totIndic}</b>
             </span>
           </div>
           <div className="h-[300px] min-h-[260px] flex-1 px-1 pb-3 sm:px-2">
@@ -206,8 +202,7 @@ export function InicioRaul() {
                   content={<DicaGrafico rotuloX={(l) => m.baldes.find((b) => b.rotulo === l)?.completo ?? l} />}
                   isAnimationActive={false}
                 />
-                <Bar dataKey="indicacoes" name="Indicações" fill="var(--serie-3)" radius={[4, 4, 0, 0]} maxBarSize={44} animationDuration={700} />
-                <Bar dataKey="fechados" name="Fechados" fill="var(--serie-destaque)" radius={[4, 4, 0, 0]} maxBarSize={44} animationDuration={700} />
+                <Bar dataKey="indicacoes" name="Indicações" fill="var(--serie-destaque)" radius={[4, 4, 0, 0]} maxBarSize={44} animationDuration={700} />
               </BarChart>
             </ResponsiveContainer>
           </div>

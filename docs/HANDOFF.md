@@ -98,7 +98,7 @@ Gosto do Raul (vale para tudo): fundo escuro, **nada de seção com fundo vermel
 
 **Calculadora: feita** (commit "feat(calculadora): rodada da reunião de 01/12", no ar em raul-calculadora.vercel.app). Detalhes em `calculadora/README.md`, seção "Decisões da reunião de 01/12/2026". Resolve a divergência INCC×Selic: depois da contemplação, a carta rende a Selic.
 
-**Plataforma (`plataforma/app`): a fazer**
+**Plataforma (`plataforma/app`): feita em 06/12** (itens 1–11 e 13; o 12, tema claro/escuro, já existia no menu do usuário). Pendente do Raul: WhatsApp real (`WHATS_RAUL` em `src/lib/regras.ts`), logo nova, níveis/comissões/campanhas reais. Login da equipe: e-mail `lorena@raulconsorcios.com.br` entra como equipe. Lista original:
 Parceiro:
 1. Início: prioridade para nível atual, benefícios do nível atual e do próximo, e **campanhas** (ativas em verde, futuras em cinza com "começa em X dias"; ex.: prêmio iPhone). Espaço para o parceiro **sugerir campanha** (vai para o Raul).
 2. A lista de indicações sai do início e vira um botão ("Ver minhas indicações").

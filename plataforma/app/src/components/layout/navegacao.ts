@@ -1,4 +1,4 @@
-import { BarChart3, Gift, Home, KanbanSquare, Plus, Users, Wallet, ListChecks, type LucideIcon } from 'lucide-react'
+import { BarChart3, Gift, Home, KanbanSquare, Megaphone, Plus, ShieldCheck, Users, Wallet, ListChecks, type LucideIcon } from 'lucide-react'
 import type { Papel } from '@/lib/tipos'
 
 export interface ItemNav {
@@ -7,7 +7,9 @@ export interface ItemNav {
   href: string
   icone: LucideIcon
   tour?: string
-  contagem?: 'novas' | 'aPagar'
+  contagem?: 'novas' | 'aPagar' | 'sugestoes'
+  /** Só o administrador vê (a equipe não). */
+  soAdmin?: boolean
   /** Abre um modal em vez de navegar. */
   acao?: 'nova-indicacao'
 }
@@ -30,7 +32,11 @@ export const NAV: Record<Papel, { nome?: string; itens: ItemNav[] }[]> = {
     },
     {
       nome: 'Programa',
-      itens: [{ chave: 'premios', rotulo: 'Níveis e prêmios', href: '/premios', icone: Gift }],
+      itens: [
+        { chave: 'premios', rotulo: 'Níveis e prêmios', href: '/premios', icone: Gift },
+        { chave: 'campanhas', rotulo: 'Campanhas', href: '/campanhas', icone: Megaphone, contagem: 'sugestoes' },
+        { chave: 'equipe', rotulo: 'Equipe', href: '/equipe', icone: ShieldCheck, soAdmin: true },
+      ],
     },
   ],
   parceiro: [

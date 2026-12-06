@@ -5,8 +5,8 @@
  * Quando entrar o banco (Supabase), estas ações viram chamadas à API, e as telas não mudam.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Dados, Email, Etapa, Evento, Indicacao, Nivel, Parceiro, Sessao } from './tipos'
-import { gerarExemplo, VERSAO_DADOS } from './exemplo'
+import type { Campanha, Dados, Email, Etapa, Evento, Indicacao, Nivel, Parceiro, Sessao, Usuario } from './tipos'
+import { gerarExemplo, USUARIOS_PADRAO, VERSAO_DADOS } from './exemplo'
 import { ETAPA_POR_ID, fechadasDoParceiro, nivelPorFechadas, novoId } from './regras'
 
 const CHAVE_DADOS = 'rc-plataforma-dados'
@@ -38,6 +38,12 @@ interface Loja {
   /** Ajuste do negócio fechado: valor da carta, data e comissão manual (opcional). */
   ajustarContrato: (id: string, p: { valorContrato: number; fechadoEm: string; comissaoManual?: { valor: number; motivo: string } }) => void
   atualizarParceiro: (id: string, patch: Partial<Parceiro>) => void
+  salvarCampanha: (c: Omit<Campanha, 'id'> & { id?: string }) => void
+  removerCampanha: (id: string) => void
+  enviarSugestao: (parceiroId: string, texto: string) => void
+  marcarSugestoesLidas: () => void
+  salvarUsuario: (u: Omit<Usuario, 'id'> & { id?: string }) => void
+  removerUsuario: (id: string) => void
 }
 
 const ASSUNTO: Partial<Record<Etapa, (nome: string) => string>> = {
@@ -234,6 +240,35 @@ export function LojaProvider({ children }: { children: ReactNode }) {
       atualizarParceiro(id, patch) {
         setDados((d) => ({ ...d, parceiros: d.parceiros.map((p) => (p.id === id ? { ...p, ...patch } : p)) }))
       },
+      salvarCampanha(c) {
+        setDados((d) => {
+          if (c.id && d.campanhas.some((x) => x.id === c.id)) return { ...d, campanhas: d.campanhas.map((x) => (x.id === c.id ? ({ ...c, id: x.id } as Campanha) : x)) }
+          return { ...d, campanhas: [...d.campanhas, { ...c, id: novoId('c') }] }
+        })
+      },
+      removerCampanha(id) {
+        setDados((d) => ({ ...d, campanhas: d.campanhas.filter((c) => c.id !== id) }))
+      },
+      enviarSugestao(parceiroId, texto) {
+        setDados((d) =>
+          comEmail(
+            { ...d, sugestoes: [{ id: novoId('sg'), parceiroId, texto, em: new Date().toISOString(), lida: false }, ...d.sugestoes] },
+            { para: 'raul@raulconsorcios.com.br', assunto: 'Nova sugestão de campanha', parceiroId },
+          ),
+        )
+      },
+      marcarSugestoesLidas() {
+        setDados((d) => ({ ...d, sugestoes: d.sugestoes.map((x) => ({ ...x, lida: true })) }))
+      },
+      salvarUsuario(u) {
+        setDados((d) => {
+          if (u.id && d.usuarios.some((x) => x.id === u.id)) return { ...d, usuarios: d.usuarios.map((x) => (x.id === u.id ? ({ ...u, id: x.id } as Usuario) : x)) }
+          return { ...d, usuarios: [...d.usuarios, { ...u, id: novoId('u') }] }
+        })
+      },
+      removerUsuario(id) {
+        setDados((d) => ({ ...d, usuarios: d.usuarios.filter((x) => x.id !== id || x.funcao === 'admin') }))
+      },
     }),
     [dados, sessao, pronto, mudarIndicacao],
   )
@@ -251,4 +286,18 @@ export function useLoja() {
 export function useParceiroAtual() {
   const { dados, sessao } = useLoja()
   return sessao?.papel === 'parceiro' ? dados.parceiros.find((p) => p.id === sessao.parceiroId) : undefined
+}
+
+/** Quem está usando o lado do Raul (o próprio Raul por padrão). */
+export function useUsuarioAtual(): Usuario {
+  const { dados, sessao } = useLoja()
+  const lista = dados.usuarios?.length ? dados.usuarios : USUARIOS_PADRAO
+  return lista.find((u) => u.id === sessao?.usuarioId) ?? lista.find((u) => u.funcao === 'admin') ?? USUARIOS_PADRAO[0]
+}
+
+/** Só o admin mexe nas regras do programa (níveis, comissões, campanhas, equipe). */
+export function usePodeEditarPrograma() {
+  const { sessao } = useLoja()
+  const u = useUsuarioAtual()
+  return sessao?.papel === 'raul' && u.funcao === 'admin'
 }

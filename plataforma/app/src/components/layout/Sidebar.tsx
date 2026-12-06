@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { PanelLeft } from 'lucide-react'
 import { cx } from '@/components/ds'
-import { useLoja } from '@/lib/loja'
+import { useLoja, usePodeEditarPrograma } from '@/lib/loja'
 import { pagamentos } from '@/lib/regras'
 import { NAV, itemAtivo, type ItemNav } from './navegacao'
 import { Marca, Selo } from './Marca'
@@ -15,12 +15,14 @@ export function Sidebar() {
   const caminho = usePathname()
   const ativo = itemAtivo(caminho)
   const { sessao, dados } = useLoja()
+  const admin = usePodeEditarPrograma()
   const [recolhida, setRecolhida] = useState(false)
   if (!sessao) return null
 
   const contagens = {
     novas: dados.indicacoes.filter((i) => i.etapa === 'nova').length,
     aPagar: pagamentos(dados).filter((p) => !p.pago).length,
+    sugestoes: (dados.sugestoes ?? []).filter((x) => !x.lida).length,
   }
 
   const link = (item: ItemNav) => {
@@ -101,7 +103,7 @@ export function Sidebar() {
         {NAV[sessao.papel].map((g, i) => (
           <div key={g.nome ?? i} className="flex flex-col gap-0.5">
             {g.nome && (recolhida ? <span className="mx-auto my-2.5 h-px w-6 bg-line" /> : <p className="px-2.5 pt-4 pb-1.5 text-[11.5px] font-medium text-faint">{g.nome}</p>)}
-            {g.itens.filter((it) => !it.acao).map(link)}
+            {g.itens.filter((it) => !it.acao && (!it.soAdmin || admin)).map(link)}
           </div>
         ))}
       </nav>
