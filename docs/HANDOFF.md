@@ -115,7 +115,7 @@ Raul/admin:
 12. Tema claro/escuro escolhido pelo usuário e salvo no navegador. Escuro pende para vinho; nada de fundo vermelho.
 13. Logo RC provisória na plataforma (selo "R" provisório em `src/components/layout/Marca.tsx`); marca d'água onde couber.
 
-## Rodada 3 da plataforma — pedido do Gabriel em 06/12 (a fazer)
+## Rodada 3 da plataforma — pedido do Gabriel em 06/12 (feito, ver a seção seguinte)
 Feedback da rodada 06/12: "fez errado". Cards com cara de white label, campanhas sem lógica de gestão, sem imagens, home mal hierarquizada.
 
 **Antes de codar:** procurar no Dribbble dashboards SaaS modernos, num estilo mais Apple (cards sem linha lateral ou superior, sem cara de template). Mostrar 4–6 referências com print e link, escolher uma direção e só então codar. Princípios: **hierarquia** (o mais importante maior e primeiro), **proximidade** (agrupar o que é relacionado), **repetição** (os mesmos componentes em todas as telas, cara de design system). Conferir cada tela em print, em 1440×900 e 1366×650, antes de mandar.
@@ -144,3 +144,28 @@ Feedback da rodada 06/12: "fez errado". Cards com cara de white label, campanhas
 - Notificações em tempo real para o Raul quando chega indicação (1:25:41) e push do navegador para o parceiro.
 - Login: fundo com foto do Raul ou de imóvel (o Raul ainda vai mandar as fotos).
 - Detalhe do lead (lado do Raul): botão de WhatsApp, registrar conversa e nota interna (já existe; revisar o visual).
+
+## Rodada 3 da plataforma — feita em 06/12
+No ar em raul-plataforma.vercel.app (commits "design system novo, Administração e campanhas com foto" e "campanha com meta e progresso, recebimento, pendências da reunião").
+
+**Referências aprovadas (Dribbble):** widgets escuros da Outcrowd (26970884, 27019482), App Store refeita (26766122), calendário de destacar (26712260), Monef (27389006), gestão de usuários escura (25748099), painel lateral ChronoTask (27417903). No ajuste de campanha e pagamento: Referral program (27892978), Invite friends (27587685), Reward card (27743587).
+
+**Design system** (`src/components/ds/blocos.tsx`): Secao, Estatistica, BarraProgresso (o que falta fica hachurado), PontoStatus, Lista/ItemLista, Tabela, AlternarVisao + useVisao (cartões × tabela salvo no navegador), ContagemData, Recebimento (valor em cima, data embaixo, linha do fechamento ao pagamento) e PainelLateral. Tokens em `globals.css`: o escuro é o padrão (o claro continua no menu do usuário), cartões sem borda, raio de 16px nos cartões e 10px nos elementos internos. Gráficos sem vermelho; vinho só no botão principal.
+
+**Administração** (`/admin`, só para o admin ou para quem tem a permissão "Administração"):
+- Usuários: login (e-mail), senha (com botão para gerar), função (admin, equipe ou financeiro) e ativo; exclusão com confirmação; nunca fica sem admin.
+- Permissões: matriz por tela (Sem acesso / Vê / Edita) para equipe e financeiro. O menu esconde as telas sem acesso, a rota mostra um aviso e, com "Vê", somem as ações (marcar pago, mover no quadro, nova indicação, novo parceiro).
+- Campanhas: tabela ou cartões, filtro por status, painel com envio de foto (reduzida para 1400px) ou link, meta de contratos, ganha ou sorteio, níveis e prévia.
+- Níveis e comissões: o mesmo editor de "Níveis e prêmios" (`components/niveis/ConfigNiveis.tsx`).
+- Acesso dos parceiros: e-mail de login, nova senha, bloqueio, copiar e reenviar o convite.
+- `/equipe` redireciona para `/admin/usuarios`.
+
+**Campanhas:** toda campanha tem foto (Unsplash nos exemplos, em `FOTOS` de `lib/exemplo.ts`), meta e tipo. O cartão mostra "Feche X contratos e ganhe", o prêmio, a foto como objeto e o progresso do parceiro (contratos fechados dentro do período). No início do parceiro, a mais urgente (termina em até 7 dias) ou a mais nova vira destaque. Tela própria `/campanhas` para o parceiro (ativas, próximas, encerradas). O aviso chega em tempo real (`components/layout/TempoReal.tsx`): no protótipo, entre abas pelo evento `storage`; com o banco, vira assinatura no Supabase. Notificação do navegador pelo botão "Ativar avisos" no sino. O Raul recebe aviso de indicação nova do mesmo jeito.
+
+**Início do parceiro:** campanha em destaque e próximo pagamento (componente Recebimento) na primeira dobra; nível com o que muda no próximo e outras campanhas; três números (a receber, já recebido, se fosse o próximo nível) e atalho para as indicações.
+
+**Pendências da reunião atendidas:** resumo da indicação ao lado ao clicar ou arrastar ("informações a visualizar", 58:00); descrição de cada fase e histórico com mais espaço (55:00); cabeçalho da ficha centralizado (56:24); quadradinhos do financeiro (1:15:48); "?" no nível e onboarding em modal ilustrado antes do tour (1:03:39, 1:07:54); botão Personalizar no início do Raul (1:08:29); aviso em tempo real para o Raul (1:25:41).
+
+**Login:** confere e-mail e senha nos dados do navegador. Acessos de exemplo: raul@raulconsorcios.com.br / raul123 (admin), lorena@raulconsorcios.com.br / lorena123 (equipe), financeiro@raulconsorcios.com.br / fin123 (financeiro), parceiros ativos com parceiro123 (ex.: mariana.alb@email.com). Usuário desativado e parceiro bloqueado não entram; quem tem convite pendente é mandado para o link do convite. O "Trocar de perfil" no menu continua para demonstração. A versão dos dados subiu para 6: o navegador recria os exemplos na primeira abertura.
+
+**Ainda depende do Raul:** fotos dele ou de imóvel para o login (hoje é o frame do Reels), logo nova, WhatsApp real, níveis, comissões e campanhas reais.
