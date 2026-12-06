@@ -2686,82 +2686,80 @@ img.folha__marca {
   display: none;
 }
 
-/* efeito de contemplação na tela inteira */
+/* contemplação: um clarão branco curto no palco, a carta dá um passo à frente e vira platina,
+   o anel abre no ponto da contemplação. Sem caixa, sem verde neon. */
 .st--tempo {
   position: relative;
 }
 .festa {
   position: absolute;
   inset: -36px -40px -18px;
-  z-index: 5;
+  z-index: 0;
   pointer-events: none;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-.festa__luz {
-  position: absolute;
-  width: 140%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(61, 197, 127, 0.3) 0%, rgba(61, 197, 127, 0.1) 35%, transparent 62%);
-  transform: scale(0.1);
+  background: radial-gradient(ellipse 60% 70% at 22% 22%, rgba(255, 255, 255, 0.1), transparent 70%);
   opacity: 0;
-  animation: festa-luz 2.4s var(--ease) both;
+  animation: festa 1.6s ease-out both;
 }
-.festa__t {
+@keyframes festa {
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.tempo__topo,
+.tempo__chart {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 22px 40px;
-  border-radius: 20px;
-  background: rgba(17, 17, 17, 0.82);
-  border: 1px solid rgba(61, 197, 127, 0.5);
-  backdrop-filter: blur(6px);
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  color: var(--stage-ink);
-  animation: festa-t 2.4s var(--ease) both;
+  z-index: 1;
 }
-.festa__t small {
-  font-family: var(--mono);
-  font-size: 22px;
-  font-weight: 500;
-  color: var(--green-on-dark);
+.carta-pulso {
+  animation: carta-pulso 1.1s var(--ease) both;
 }
-@keyframes festa-luz {
-  0% {
-    transform: scale(0.1);
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
+@keyframes carta-pulso {
+  35% {
+    transform: translateY(-6px) scale(1.035);
   }
   100% {
-    transform: scale(1.1);
-    opacity: 0;
-  }
-}
-@keyframes festa-t {
-  0% {
-    transform: translateY(14px) scale(0.92);
-    opacity: 0;
-  }
-  15%,
-  75% {
     transform: none;
-    opacity: 1;
+  }
+}
+.tchart__pulso line {
+  stroke: #fff;
+  stroke-width: 1.5;
+  animation: pulso-linha 1.6s ease-out both;
+}
+.tchart__pulso circle {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulso-anel 1.4s var(--ease) both;
+}
+@keyframes pulso-linha {
+  0% {
+    opacity: 0.9;
   }
   100% {
-    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+@keyframes pulso-anel {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(5);
     opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .festa__luz {
+  .festa,
+  .carta-pulso,
+  .tchart__pulso {
+    animation: none;
     display: none;
   }
 }
@@ -2816,16 +2814,76 @@ img.folha__marca {
   letter-spacing: -0.03em;
 }
 
-/* resumo: números grandes nunca se encostam */
-.folha__hero {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px 40px;
+/* resumo: a folha cabe em telas baixas (notebook 1366×768 com barra do navegador ≈ 650 px) */
+.st--resumo {
+  align-items: center;
+  justify-content: center;
 }
-.folha__hero > div {
-  min-width: 0;
+.folha {
+  padding: clamp(18px, 3vh, 30px) clamp(20px, 2.4vw, 32px);
+}
+.folha__para {
+  font-size: 18px;
+}
+.folha__hero {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: clamp(12px, 2vh, 20px) 0 clamp(10px, 1.6vh, 16px);
+  padding: clamp(10px, 1.8vh, 16px) 0;
 }
 .folha__hero strong {
-  font-size: clamp(24px, 2.4vw, 34px);
+  font-size: clamp(18px, 1.7vw, 28px);
   white-space: nowrap;
+}
+.cenarios td {
+  padding: clamp(4px, 0.7vh, 7px) 0;
+}
+.folha__stats {
+  margin-top: clamp(10px, 1.6vh, 18px);
+}
+.folha__aviso {
+  margin-top: clamp(10px, 1.6vh, 18px);
+}
+
+/* a carta do tempo vive dentro de um invólucro (para o pulso): não deixa o flex esmagar */
+.tempo__topo > div:first-child {
+  flex: 0 0 min(330px, 42%);
+}
+.tempo__topo .carta--compacta {
+  width: 100%;
+}
+@media (max-height: 720px) {
+  .tempo__topo > div:first-child {
+    flex-basis: min(260px, 40%);
+  }
+  .carta--compacta .carta__marca img {
+    width: 26px;
+  }
+  /* telas baixas: perfis sem a descrição, para o Gerar PDF aparecer sem rolar */
+  .perfil span {
+    display: none;
+  }
+  .perfil {
+    padding: 10px 14px;
+  }
+  .painel__corpo {
+    gap: 16px;
+    margin-top: 16px;
+  }
+}
+.carta--compacta .carta__base span:first-child {
+  white-space: nowrap;
+  font-size: 12px;
+}
+/* selo da contemplação em platina, não em verde */
+.carta.is-platina .carta__selo {
+  background: rgba(255, 255, 255, 0.88);
+  color: #111;
+}
+@media (max-height: 720px) {
+  .st--resumo ~ * .nota,
+  .painel .btn--full + .nota {
+    display: none;
+  }
 }

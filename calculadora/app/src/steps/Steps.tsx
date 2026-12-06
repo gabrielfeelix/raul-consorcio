@@ -267,17 +267,11 @@ export function TempoStage({ p, sim, mes, setMes }: StepProps) {
 
   return (
     <div className="st st--tempo">
-      {festa > 0 && (
-        <div key={festa} className="festa" aria-hidden="true">
-          <span className="festa__luz" />
-          <span className="festa__t">
-            Carta contemplada
-            <small>{reais(sim.credito[sim.contemplacao])}</small>
-          </span>
-        </div>
-      )}
+      {festa > 0 && <div key={festa} className="festa" aria-hidden="true" />}
       <div className="tempo__topo">
-        <Carta compacta valor={credito} prazo={p.prazo} nota={contemplada ? 'Rendendo a Selic' : 'Corrigida pelo INCC'} selo={contemplada ? 'Contemplada' : null} contemplada={contemplada} />
+        <div key={`c${festa}`} className={festa > 0 ? 'carta-pulso' : undefined}>
+          <Carta compacta valor={credito} prazo={p.prazo} nota={contemplada ? 'Rendendo a Selic' : 'Corrigida pelo INCC'} selo={contemplada ? 'Contemplada' : null} contemplada={contemplada} />
+        </div>
         <div className="tempo__nums">
           <div>
             <span>No CDB</span>
@@ -313,7 +307,7 @@ export function TempoStage({ p, sim, mes, setMes }: StepProps) {
             </div>
           )}
         </div>
-        <TimeChart sim={sim} mes={mes} onMes={setMes} ate={ate} incc={p.incc} selic={p.selic} />
+        <TimeChart sim={sim} mes={mes} onMes={setMes} ate={ate} incc={p.incc} selic={p.selic} pulso={festa} />
       </div>
     </div>
   );

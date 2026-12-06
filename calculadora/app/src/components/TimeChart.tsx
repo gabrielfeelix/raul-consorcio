@@ -11,6 +11,8 @@ interface Props {
   ate: number;
   incc: number;
   selic: number;
+  /** muda a cada contemplação cruzada: dispara o anel no ponto da contemplação */
+  pulso?: number;
 }
 
 function passoBonito(max: number, n = 3): number {
@@ -27,7 +29,7 @@ const L = 6;
 const R = 14;
 
 /** Gráfico do tempo: crédito corrigido × total pago, com a bolinha arrastável no eixo. */
-export function TimeChart({ sim, mes, onMes, ate }: Props) {
+export function TimeChart({ sim, mes, onMes, ate, pulso = 0 }: Props) {
   const [ref, { w, h }] = useLargura<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const arrastando = useRef(false);
@@ -159,6 +161,12 @@ export function TimeChart({ sim, mes, onMes, ate }: Props) {
             </>
           )}
 
+          {temC && pulso > 0 && (
+            <g key={pulso} className="tchart__pulso">
+              <line x1={x(c)} x2={x(c)} y1={22} y2={baseY} />
+              <circle cx={x(c)} cy={y(cred[c])} r={7} />
+            </g>
+          )}
           <path d={areaCred} className="tchart__cred-area" />
           <path d={areaPago} className="tchart__pago-area" />
           <path d={linha(pago)} className="tchart__pago" />
