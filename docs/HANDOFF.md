@@ -114,3 +114,33 @@ Raul/admin:
 11. Vários usuários (a Lorena também acompanha parceiros): papéis e um painel admin para editar níveis, comissões, prazos e campanhas.
 12. Tema claro/escuro escolhido pelo usuário e salvo no navegador. Escuro pende para vinho; nada de fundo vermelho.
 13. Logo RC provisória na plataforma (selo "R" provisório em `src/components/layout/Marca.tsx`); marca d'água onde couber.
+
+## Rodada 3 da plataforma — pedido do Gabriel em 06/12 (a fazer)
+Feedback da rodada 06/12: "fez errado". Cards com cara de white label, campanhas sem lógica de gestão, sem imagens, home mal hierarquizada.
+
+**Antes de codar:** procurar no Dribbble dashboards SaaS modernos, num estilo mais Apple (cards sem linha lateral ou superior, sem cara de template). Mostrar 4–6 referências com print e link, escolher uma direção e só então codar. Princípios: **hierarquia** (o mais importante maior e primeiro), **proximidade** (agrupar o que é relacionado), **repetição** (os mesmos componentes em todas as telas, cara de design system). Conferir cada tela em print, em 1440×900 e 1366×650, antes de mandar.
+
+**1. Administração (gestão de entidades)** — uma área "Administração" para o admin, com listagem, criação, edição e exclusão de:
+- **Usuários:** listagem, editar login (e-mail) e senha, ativar/desativar, função. Matriz de permissões por tela: o que cada função vê e o que edita (admin, equipe e, se fizer sentido, financeiro). Ao criar conta para outra pessoa, escolher o nível de acesso. Revisar tela por tela o permissionamento.
+- **Campanhas:** em tabela com imagem, prêmio, período, níveis e status; criar e editar com **upload de imagem** (no protótipo, base64 no localStorage ou URL).
+- **Níveis e comissões** (já existe; levar para dentro da Administração).
+- **Parceiros:** editar dados de acesso (e-mail e senha) e reenviar convite.
+
+**2. Campanhas com imagem**
+- Toda campanha tem imagem (iPhone, viagem etc.). Usar fotos de exemplo do Unsplash nos dados de exemplo.
+- Na home do parceiro: a campanha mais nova ou mais próxima de acabar vira **destaque grande** com a imagem; as outras ficam menores. Selo "Nova" quando acabou de sair e "Termina em X dias" quando está acabando.
+- **Tela própria de Campanhas para o parceiro** (ativas, próximas, encerradas).
+- **Notificação** quando nasce uma campanha nova: no sino e na notificação do navegador.
+
+**3. Home do parceiro**
+- O bloco de cima à direita (a receber, próximo pagamento, tempo que falta) está mal hierarquizado. O próximo pagamento tem que parecer uma **data se aproximando** (contagem regressiva visual, calendário), com o valor em destaque e o total recebido em segundo plano.
+- Melhorar o conjunto com o cartão do nível.
+
+**4. Pedidos da transcrição ainda não atendidos (reler `D:\Downloads\raul reunião.txt`, de 49:00 a 1:34:00)**
+- Indicações do parceiro: área "informações a visualizar"; ao clicar numa indicação (ou arrastar), aparece o resumo dela ao lado (Raul, 58:00). Descrição curta embaixo de cada fase e mais espaço no histórico (55:00). Cabeçalho do detalhe centralizado (56:24).
+- Parceiro, financeiro: quadradinhos com quanto vai receber, quanto já recebeu ao todo e quanto teria se fosse do próximo nível (1:15:48).
+- Níveis: um "?" de como funciona para subir de nível; onboarding em modal com ilustração, além do tour (1:03:39, 1:07:54).
+- Dashboard do Raul: botão para escolher quais blocos aparecem (1:08:29).
+- Notificações em tempo real para o Raul quando chega indicação (1:25:41) e push do navegador para o parceiro.
+- Login: fundo com foto do Raul ou de imóvel (o Raul ainda vai mandar as fotos).
+- Detalhe do lead (lado do Raul): botão de WhatsApp, registrar conversa e nota interna (já existe; revisar o visual).
