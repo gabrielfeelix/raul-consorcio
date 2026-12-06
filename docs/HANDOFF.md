@@ -90,3 +90,27 @@ CNPJ real (o zerado no rodapé é o maior gatilho de desconfiança), administrad
 - **FigJam** https://www.figma.com/board/avptYWAxSSmm9VluWqmAe1 (Raul-fluxograma): seção "Calculadora" (fluxograma das 5 etapas + cartões com as regras e contas de cada etapa + notas "Em aberto") e seção "Sistema" (como cada um entra, telas do Raul e do parceiro, tabela "Quem pode o quê", etapas, comissão e níveis). Feito a partir do código (`calculadora/app/src/lib`, `plataforma/app/src/lib`).
 - Divergência marcada: README da calculadora diz Selic depois da contemplação; o código segue INCC (`fba3661`). Confirmar com o Raul.
 - **Figma de design**: as 8 páginas "Referências — …" ganharam o frame "Prints — 21st.dev" (161 cartões: print 16:10, título, autor, link). As listas de links originais em 0,0 de cada página sumiram durante a sessão (não foi o agente); se não foi intencional, recuperar pelo histórico de versões.
+
+## Rodada 06/12 — reunião de 01/12 com o Raul (calculadora feita; plataforma a fazer)
+Transcrição: `D:\Downloads\raul reunião.txt` (123 min). Prazo: até 20/12; meta do Gabriel, 5 a 10/12. O Raul ficou de mandar taxas reais e tabela de antecipação.
+
+Gosto do Raul (vale para tudo): fundo escuro, **nada de seção com fundo vermelho** (vermelho só em detalhe), logo em vários lugares (inclusive marca d'água), texto **centralizado**, nada de fonte fina/editorial/itálico, cards grandes com imagem em vez de listas pequenas, cards em vez de tabela (a escolha fica salva no navegador).
+
+**Calculadora: feita** (commit "feat(calculadora): rodada da reunião de 01/12", no ar em raul-calculadora.vercel.app). Detalhes em `calculadora/README.md`, seção "Decisões da reunião de 01/12/2026". Resolve a divergência INCC×Selic: depois da contemplação, a carta rende a Selic.
+
+**Plataforma (`plataforma/app`): a fazer**
+Parceiro:
+1. Início: prioridade para nível atual, benefícios do nível atual e do próximo, e **campanhas** (ativas em verde, futuras em cinza com "começa em X dias"; ex.: prêmio iPhone). Espaço para o parceiro **sugerir campanha** (vai para o Raul).
+2. A lista de indicações sai do início e vira um botão ("Ver minhas indicações").
+3. Detalhe da indicação: andamento, valor, **prazo de recebimento** ("faltam X dias") e "se você fosse Ouro/Platinum, receberia R$ X" (sempre mostrar o próximo nível). A comissão fica no nível em que o contrato fechou.
+4. Resumo financeiro do parceiro: a receber e total já recebido.
+5. Botão de WhatsApp para falar com o Raul (verde, no topo).
+Raul/admin:
+6. Início: crescimento de indicações em relação ao mês anterior; parceiros que indicaram no mês; o gráfico passa a ser **só de indicações** (fechamentos ficam em Relatórios).
+7. Relatórios: parceiros que não indicaram no mês e a data da última indicação de cada um.
+8. Tela do parceiro: card "Total já pago" e "se estivesse no próximo nível".
+9. Pipeline: coluna "Perdido" (hoje "Não avançou").
+10. **Campanhas** separadas dos níveis: criar campanha com nome, prêmio, início, fim e níveis a que vale; status ativa/agendada/encerrada; lista em cards (não tabela).
+11. Vários usuários (a Lorena também acompanha parceiros): papéis e um painel admin para editar níveis, comissões, prazos e campanhas.
+12. Tema claro/escuro escolhido pelo usuário e salvo no navegador. Escuro pende para vinho; nada de fundo vermelho.
+13. Logo RC provisória na plataforma (selo "R" provisório em `src/components/layout/Marca.tsx`); marca d'água onde couber.
