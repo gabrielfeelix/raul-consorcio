@@ -2,10 +2,10 @@
  * Dados de exemplo para o protótipo. Tudo é gerado relativo à data de hoje,
  * para o dashboard sempre ter movimento. Nomes fictícios.
  */
-import type { Campanha, Dados, Etapa, Evento, Indicacao, Nivel, Parceiro, TipoBem, Usuario } from './tipos'
+import type { Campanha, Dados, Etapa, Evento, Indicacao, Nivel, Parceiro, Permissoes, TipoBem, Usuario } from './tipos'
 import { comissao, dataPagamento, ETAPA_POR_ID, nivelPorFechadas } from './regras'
 
-export const VERSAO_DADOS = 4
+export const VERSAO_DADOS = 5
 
 /** Proposta inicial de níveis. Valores provisórios: o Raul vai passar os definitivos. */
 export const NIVEIS_PADRAO: Nivel[] = [
@@ -140,6 +140,7 @@ export function gerarExemplo(agora = new Date()): Dados {
     clienteDesde: iso(p.diasDesde + 30, 10, agora),
     convite: `cv${(i + 7) * 7919}`,
     viuTour: i !== 7,
+    senha: p.status === 'ativo' ? 'parceiro123' : undefined,
   }))
 
   const indicacoes: Indicacao[] = []
@@ -215,17 +216,34 @@ export function gerarExemplo(agora = new Date()): Dados {
     return x.toISOString()
   }
   const campanhas: Campanha[] = [
-    { id: 'c_iphone', nome: 'Dezembro premiado', premio: 'iPhone 16', descricao: 'Quem fechar 2 contratos até o fim do mês concorre a um iPhone 16.', inicio: dia(-6), fim: dia(25), niveis: [] },
-    { id: 'c_jantar', nome: 'Começo de ano', premio: 'Jantar para dois', descricao: 'Cada contrato fechado em janeiro vale um cupom para o sorteio do jantar.', inicio: dia(26), fim: dia(56), niveis: ['bronze', 'prata'] },
-    { id: 'c_viagem', nome: 'Rumo ao Platinum', premio: 'Final de semana na praia', descricao: 'Para quem é Ouro: chegue ao Platinum até março e ganhe a viagem.', inicio: dia(40), fim: dia(120), niveis: ['ouro'] },
-    { id: 'c_nov', nome: 'Novembro em dobro', premio: 'Comissão em dobro', descricao: 'Contratos fechados em novembro pagaram comissão em dobro.', inicio: dia(-40), fim: dia(-8), niveis: [] },
+    { id: 'c_iphone', nome: 'Dezembro premiado', premio: 'iPhone 16', descricao: 'Quem fechar 2 contratos até o fim da campanha concorre a um iPhone 16.', inicio: dia(-20), fim: dia(5), niveis: [], imagem: FOTOS.iphone, criadaEm: dia(-21) },
+    { id: 'c_jantar', nome: 'Natal em família', premio: 'Jantar para dois', descricao: 'Cada contrato fechado até o Natal vale um cupom para o sorteio do jantar no Vecchio Sogno.', inicio: dia(-1), fim: dia(20), niveis: [], imagem: FOTOS.jantar, criadaEm: dia(-1) },
+    { id: 'c_viagem', nome: 'Rumo ao Platinum', premio: 'Final de semana na praia', descricao: 'Para quem é Ouro: chegue ao Platinum até março e ganhe um final de semana com acompanhante.', inicio: dia(26), fim: dia(120), niveis: ['ouro'], imagem: FOTOS.praia, criadaEm: dia(-3) },
+    { id: 'c_nov', nome: 'Novembro em dobro', premio: 'Comissão em dobro', descricao: 'Contratos fechados em novembro pagaram comissão em dobro.', inicio: dia(-40), fim: dia(-8), niveis: [], imagem: FOTOS.dobro, criadaEm: dia(-42) },
   ]
   const sugestoes = parceiros[0] ? [{ id: 'sg1', parceiroId: parceiros[0].id, texto: 'Uma campanha de Dia das Mães, com um vale-presente para quem indicar.', em: dia(-2), lida: false }] : []
 
-  return { versao: VERSAO_DADOS, niveis: NIVEIS_PADRAO, parceiros, indicacoes, campanhas, sugestoes, usuarios: USUARIOS_PADRAO }
+  return { versao: VERSAO_DADOS, niveis: NIVEIS_PADRAO, parceiros, indicacoes, campanhas, sugestoes, usuarios: USUARIOS_PADRAO, permissoes: PERMISSOES_PADRAO }
 }
 
 export const USUARIOS_PADRAO: Usuario[] = [
-  { id: 'u_raul', nome: 'Raul', email: 'raul@raulconsorcios.com.br', funcao: 'admin' },
-  { id: 'u_lorena', nome: 'Lorena', email: 'lorena@raulconsorcios.com.br', funcao: 'equipe' },
+  { id: 'u_raul', nome: 'Raul Carvalho', email: 'raul@raulconsorcios.com.br', funcao: 'admin', senha: 'raul123', ativo: true },
+  { id: 'u_lorena', nome: 'Lorena', email: 'lorena@raulconsorcios.com.br', funcao: 'equipe', senha: 'lorena123', ativo: true },
+  { id: 'u_fin', nome: 'Marcelo Dias', email: 'financeiro@raulconsorcios.com.br', funcao: 'financeiro', senha: 'fin123', ativo: true },
 ]
+
+/** O que cada função vê e edita, tela por tela. O admin sempre edita tudo. */
+export const PERMISSOES_PADRAO: Permissoes = {
+  equipe: { inicio: 'ver', indicacoes: 'editar', parceiros: 'editar', pagamentos: 'ver', relatorios: 'ver', campanhas: 'ver', premios: 'ver', admin: 'nenhum' },
+  financeiro: { inicio: 'ver', indicacoes: 'ver', parceiros: 'ver', pagamentos: 'editar', relatorios: 'ver', campanhas: 'nenhum', premios: 'ver', admin: 'nenhum' },
+}
+
+/** Fotos de exemplo (Unsplash, uso livre). O Raul troca pela foto real do prêmio na Administração. */
+const u = (id: string) => `https://images.unsplash.com/photo-${id}?w=1400&q=75&auto=format&fit=crop`
+export const FOTOS = {
+  iphone: u('1592750475338-74b7b21085ab'),
+  jantar: u('1414235077428-338989a2e8c0'),
+  praia: u('1520250497591-112f2f40a3f4'),
+  dobro: u('1579621970563-ebec7560ff3e'),
+  casa: u('1600585154340-be6161a56a0c'),
+}

@@ -5,9 +5,9 @@
  * Quando entrar o banco (Supabase), estas ações viram chamadas à API, e as telas não mudam.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Campanha, Dados, Email, Etapa, Evento, Indicacao, Nivel, Parceiro, Sessao, Usuario } from './tipos'
-import { gerarExemplo, USUARIOS_PADRAO, VERSAO_DADOS } from './exemplo'
-import { ETAPA_POR_ID, fechadasDoParceiro, nivelPorFechadas, novoId } from './regras'
+import type { Acesso, Campanha, Dados, Email, Etapa, Evento, Indicacao, Nivel, Parceiro, Permissoes, Sessao, Tela, Usuario } from './tipos'
+import { gerarExemplo, PERMISSOES_PADRAO, USUARIOS_PADRAO, VERSAO_DADOS } from './exemplo'
+import { acessoDe, ETAPA_POR_ID, fechadasDoParceiro, nivelPorFechadas, novoId } from './regras'
 
 const CHAVE_DADOS = 'rc-plataforma-dados'
 const CHAVE_SESSAO = 'rc-plataforma-sessao'
@@ -38,12 +38,15 @@ interface Loja {
   /** Ajuste do negócio fechado: valor da carta, data e comissão manual (opcional). */
   ajustarContrato: (id: string, p: { valorContrato: number; fechadoEm: string; comissaoManual?: { valor: number; motivo: string } }) => void
   atualizarParceiro: (id: string, patch: Partial<Parceiro>) => void
-  salvarCampanha: (c: Omit<Campanha, 'id'> & { id?: string }) => void
+  salvarCampanha: (c: Omit<Campanha, 'id' | 'criadaEm'> & { id?: string }) => void
   removerCampanha: (id: string) => void
   enviarSugestao: (parceiroId: string, texto: string) => void
   marcarSugestoesLidas: () => void
   salvarUsuario: (u: Omit<Usuario, 'id'> & { id?: string }) => void
   removerUsuario: (id: string) => void
+  salvarPermissoes: (p: Permissoes) => void
+  /** Gera um convite novo e registra o e-mail para o parceiro. */
+  reenviarConvite: (parceiroId: string) => void
 }
 
 const ASSUNTO: Partial<Record<Etapa, (nome: string) => string>> = {
@@ -86,6 +89,16 @@ export function LojaProvider({ children }: { children: ReactNode }) {
     if (salvo && salvo.versao === VERSAO_DADOS) setDados(salvo)
     setSessao(ler<Sessao>(CHAVE_SESSAO))
     setPronto(true)
+    // Outra aba mudou os dados (o Raul criou uma campanha, um parceiro indicou): atualiza aqui na hora.
+    const sync = (e: StorageEvent) => {
+      if (e.key !== CHAVE_DADOS || !e.newValue) return
+      try {
+        const d = JSON.parse(e.newValue) as Dados
+        if (d.versao === VERSAO_DADOS) setDados(d)
+      } catch {}
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
   }, [])
 
   useEffect(() => {
@@ -242,8 +255,8 @@ export function LojaProvider({ children }: { children: ReactNode }) {
       },
       salvarCampanha(c) {
         setDados((d) => {
-          if (c.id && d.campanhas.some((x) => x.id === c.id)) return { ...d, campanhas: d.campanhas.map((x) => (x.id === c.id ? ({ ...c, id: x.id } as Campanha) : x)) }
-          return { ...d, campanhas: [...d.campanhas, { ...c, id: novoId('c') }] }
+          if (c.id && d.campanhas.some((x) => x.id === c.id)) return { ...d, campanhas: d.campanhas.map((x) => (x.id === c.id ? { ...x, ...c, id: x.id } : x)) }
+          return { ...d, campanhas: [...d.campanhas, { ...c, id: novoId('c'), criadaEm: new Date().toISOString() }] }
         })
       },
       removerCampanha(id) {
@@ -267,7 +280,23 @@ export function LojaProvider({ children }: { children: ReactNode }) {
         })
       },
       removerUsuario(id) {
-        setDados((d) => ({ ...d, usuarios: d.usuarios.filter((x) => x.id !== id || x.funcao === 'admin') }))
+        // nunca remove o último administrador
+        setDados((d) => {
+          const alvo = d.usuarios.find((x) => x.id === id)
+          if (alvo?.funcao === 'admin' && d.usuarios.filter((x) => x.funcao === 'admin').length <= 1) return d
+          return { ...d, usuarios: d.usuarios.filter((x) => x.id !== id) }
+        })
+      },
+      salvarPermissoes(p) {
+        setDados((d) => ({ ...d, permissoes: p }))
+      },
+      reenviarConvite(parceiroId) {
+        setDados((d) => {
+          const p = d.parceiros.find((x) => x.id === parceiroId)
+          if (!p) return d
+          const convite = novoId('cv').replace('cv_', '')
+          return comEmail({ ...d, parceiros: d.parceiros.map((x) => (x.id === parceiroId ? { ...x, convite } : x)) }, { para: p.email, assunto: 'Convite: crie seu acesso ao programa de parceiros', parceiroId })
+        })
       },
     }),
     [dados, sessao, pronto, mudarIndicacao],
@@ -300,4 +329,12 @@ export function usePodeEditarPrograma() {
   const { sessao } = useLoja()
   const u = useUsuarioAtual()
   return sessao?.papel === 'raul' && u.funcao === 'admin'
+}
+
+/** O que o usuário do lado do Raul pode fazer nesta tela, pela matriz de permissões. */
+export function useAcesso(tela: Tela): Acesso {
+  const { sessao, dados } = useLoja()
+  const u = useUsuarioAtual()
+  if (sessao?.papel !== 'raul') return 'nenhum'
+  return acessoDe(dados.permissoes ?? PERMISSOES_PADRAO, u.funcao, tela)
 }

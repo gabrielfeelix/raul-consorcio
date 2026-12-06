@@ -7,7 +7,7 @@ import { Bell, LogOut, Moon, Search, Sun, Compass, RefreshCw, ArrowRightLeft } f
 import { abrirAcao, abrirPaleta, GatilhoBusca, Paleta } from '@/components/busca/Paleta'
 import { Avatar, cx, Medalha, Modal } from '@/components/ds'
 import { useLoja, useParceiroAtual, useUsuarioAtual } from '@/lib/loja'
-import { haQuanto, linkWhatsApp, nivelDoParceiro, primeiroNome, WHATS_RAUL } from '@/lib/regras'
+import { campanhasDoParceiro, haQuanto, linkWhatsApp, nivelDoParceiro, primeiroNome, WHATS_RAUL } from '@/lib/regras'
 import { BOTAO_WHATS, IconeWhatsApp } from '@/components/ds/WhatsApp'
 import { NAV, itemAtivo } from './navegacao'
 import { Selo } from './Marca'
@@ -33,8 +33,17 @@ function Notificacoes() {
     } catch {}
   }, [])
 
+  const [permissao, setPermissao] = useState<string>('granted')
+  useEffect(() => {
+    if (typeof Notification !== 'undefined') setPermissao(Notification.permission)
+  }, [aberta])
+
   const itens = useMemo(() => {
-    const lista: { id: string; em: string; texto: string; quem: string; href: string }[] = []
+    const lista: { id: string; em: string; texto: string; quem: string; href: string; imagem?: string }[] = []
+    if (sessao?.papel === 'parceiro' && sessao.parceiroId) {
+      const nivel = nivelDoParceiro(dados, sessao.parceiroId).atual
+      for (const c of campanhasDoParceiro(dados.campanhas ?? [], nivel.id)) lista.push({ id: 'c' + c.id, em: c.criadaEm, texto: `nova campanha: ${c.premio}`, quem: c.nome, href: '/campanhas', imagem: c.imagem })
+    }
     for (const i of dados.indicacoes) {
       if (sessao?.papel === 'parceiro' && i.parceiroId !== sessao.parceiroId) continue
       for (const e of i.eventos) {
@@ -68,7 +77,7 @@ function Notificacoes() {
       {aberta && (
         <div className="entra-menu absolute top-[calc(100%+6px)] right-0 z-40 w-[380px] overflow-hidden rounded-[12px] border border-line bg-panel shadow-pop max-sm:fixed max-sm:inset-x-3 max-sm:top-[64px] max-sm:w-auto">
           <div className="flex items-baseline justify-between gap-3 border-b border-line-soft px-4 pt-3.5 pb-3">
-            <p className="font-title text-[15px] font-semibold text-ink">{sessao?.papel === 'raul' ? 'Indicações recebidas' : 'Atualizações das suas indicações'}</p>
+            <p className="font-title text-[15px] font-semibold text-ink">{sessao?.papel === 'raul' ? 'Indicações recebidas' : 'Novidades'}</p>
             {novas > 0 && <span className="shrink-0 text-[12px] font-medium text-dim">{novas} {novas === 1 ? 'nova' : 'novas'}</span>}
           </div>
           <div className="rolagem-fina max-h-[min(420px,60dvh)] overflow-y-auto p-1.5">
@@ -82,7 +91,12 @@ function Notificacoes() {
               const nova = n.em > vistoEm
               return (
                 <Link key={n.id} href={n.href} onClick={() => setAberta(false)} className="clicavel flex items-start gap-3 rounded-[9px] px-2.5 py-2.5 hover:bg-sunken">
-                  <Avatar nome={n.quem} tamanho={30} />
+                  {n.imagem ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={n.imagem} alt="" className="h-[30px] w-[30px] shrink-0 rounded-[9px] object-cover" />
+                  ) : (
+                    <Avatar nome={n.quem} tamanho={30} />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13.5px] leading-snug text-soft">
                       <b className="font-semibold text-ink">{n.quem}</b> · {n.texto.replace('Movido para', 'passou para')}
@@ -94,6 +108,17 @@ function Notificacoes() {
               )
             })}
           </div>
+          {permissao === 'default' && (
+            <div className="flex items-center gap-3 border-t border-line-soft px-4 py-3">
+              <p className="flex-1 text-[12.5px] leading-snug text-dim">{sessao?.papel === 'raul' ? 'Receba um aviso do navegador quando chegar indicação.' : 'Receba um aviso do navegador quando sair campanha nova.'}</p>
+              <button
+                onClick={() => Notification.requestPermission().then(setPermissao)}
+                className="clicavel h-8 shrink-0 rounded-[10px] bg-sunken px-3 text-[12.5px] font-semibold text-ink hover:bg-sunken-2"
+              >
+                Ativar avisos
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -116,7 +141,7 @@ function MenuUsuario() {
   const [trocando, setTrocando] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useFora(ref, () => setAberto(false))
-  const nome = sessao?.papel === 'raul' ? (usuario.funcao === 'admin' ? 'Raul Carvalho' : usuario.nome) : parceiro?.nome ?? ''
+  const nome = sessao?.papel === 'raul' ? (usuario.nome) : parceiro?.nome ?? ''
   const nivel = parceiro ? nivelDoParceiro(dados, parceiro.id).atual : undefined
 
   const item = 'clicavel flex w-full items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-left text-[13.5px] font-medium text-soft hover:bg-sunken hover:text-ink [&_svg]:size-4 [&_svg]:text-dim'
@@ -127,7 +152,7 @@ function MenuUsuario() {
         <Avatar nome={nome} tamanho={32} />
         <span className="hidden text-left lg:block">
           <span className="block text-[13px] leading-tight font-semibold text-ink">{primeiroNome(nome)}</span>
-          <span className="block text-[11.5px] leading-tight text-dim">{sessao?.papel === 'raul' ? (usuario.funcao === 'admin' ? 'Administrador' : 'Equipe') : nivel?.nome}</span>
+          <span className="block text-[11.5px] leading-tight text-dim">{sessao?.papel === 'raul' ? ({ admin: 'Administrador', equipe: 'Equipe', financeiro: 'Financeiro' } as const)[usuario.funcao] : nivel?.nome}</span>
         </span>
       </button>
       {aberto && (
@@ -213,12 +238,12 @@ function TrocarPerfil({ aberto, onFechar }: { aberto: boolean; onFechar: () => v
   return (
     <Modal aberto={aberto} onFechar={onFechar} titulo="Trocar de perfil" subtitulo="Veja a plataforma como o Raul ou como qualquer parceiro." largura={460}>
       <p className="mb-1.5 text-[12px] font-medium text-faint">Equipe do Raul</p>
-      {(dados.usuarios ?? []).map((u) => (
+      {(dados.usuarios ?? []).filter((u) => u.ativo).map((u) => (
         <button key={u.id} className={linha} onClick={() => escolher({ papel: 'raul', usuarioId: u.id })}>
           {u.funcao === 'admin' ? <Selo tamanho={32} /> : <Avatar nome={u.nome} tamanho={32} />}
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-semibold">{u.funcao === 'admin' ? 'Raul Carvalho' : u.nome}</span>
-            <span className="block text-[12.5px] text-dim">{u.funcao === 'admin' ? 'Administrador: vê tudo e edita o programa' : 'Equipe: acompanha parceiros e indicações'}</span>
+            <span className="block text-[14px] font-semibold">{u.nome}</span>
+            <span className="block text-[12.5px] text-dim">{({ admin: 'Administrador: vê e edita tudo', equipe: 'Equipe: acompanha parceiros e indicações', financeiro: 'Financeiro: cuida dos pagamentos' } as const)[u.funcao]}</span>
           </span>
           {sessao?.papel === 'raul' && (sessao.usuarioId ?? 'u_raul') === u.id && <span className="text-[12px] font-semibold text-dim">Atual</span>}
         </button>

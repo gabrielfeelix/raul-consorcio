@@ -39,6 +39,10 @@ export interface Parceiro {
   viuTour: boolean
   /** URL da foto de perfil (sem foto, mostra as iniciais). */
   foto?: string
+  /** Senha de acesso (protótipo: guardada em texto; no banco vira hash). */
+  senha?: string
+  /** Acesso bloqueado pelo admin: não entra na plataforma. */
+  bloqueado?: boolean
 }
 
 export type TipoEvento = 'criada' | 'etapa' | 'contato' | 'sem_resposta' | 'nota' | 'fechado' | 'pago'
@@ -97,6 +101,10 @@ export interface Campanha {
   fim: string // ISO
   /** Níveis em que vale. Vazio = todos. */
   niveis: string[]
+  /** Foto do prêmio: URL ou imagem enviada (data URL). */
+  imagem: string
+  /** Quando foi publicada (define o selo "Nova" e a notificação). */
+  criadaEm: string
 }
 
 /** Ideia de campanha mandada por um parceiro. */
@@ -108,12 +116,23 @@ export interface Sugestao {
   lida: boolean
 }
 
-/** Quem usa o lado do Raul. Admin edita regras do programa; equipe acompanha parceiros e indicações. */
+export type Funcao = 'admin' | 'equipe' | 'financeiro'
+
+/** Telas do lado do Raul, para a matriz de permissões. */
+export type Tela = 'inicio' | 'indicacoes' | 'parceiros' | 'pagamentos' | 'relatorios' | 'campanhas' | 'premios' | 'admin'
+
+export type Acesso = 'editar' | 'ver' | 'nenhum'
+
+export type Permissoes = Record<Exclude<Funcao, 'admin'>, Record<Tela, Acesso>>
+
+/** Quem usa o lado do Raul. Admin edita tudo; as outras funções seguem a matriz de permissões. */
 export interface Usuario {
   id: string
   nome: string
   email: string
-  funcao: 'admin' | 'equipe'
+  funcao: Funcao
+  senha: string
+  ativo: boolean
 }
 
 export interface Dados {
@@ -125,6 +144,7 @@ export interface Dados {
   campanhas: Campanha[]
   sugestoes: Sugestao[]
   usuarios: Usuario[]
+  permissoes: Permissoes
 }
 
 export interface Sessao {

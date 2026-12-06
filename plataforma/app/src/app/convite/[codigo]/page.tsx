@@ -10,7 +10,7 @@ import { niveisOrdenados } from '@/lib/regras'
 
 export default function Convite({ params }: { params: Promise<{ codigo: string }> }) {
   const { codigo } = use(params)
-  const { dados, pronto, ativarParceiro, entrar } = useLoja()
+  const { dados, pronto, ativarParceiro, atualizarParceiro, entrar } = useLoja()
   const router = useRouter()
   const [senha, setSenha] = useState('')
   const [conf, setConf] = useState('')
@@ -40,6 +40,7 @@ export default function Convite({ params }: { params: Promise<{ codigo: string }
     if (!aceite) return setErro('Para continuar, aceite as regras do programa e o aviso de privacidade.')
     const p = ativarParceiro(codigo)
     if (!p) return
+    atualizarParceiro(p.id, { senha })
     entrar({ papel: 'parceiro', parceiroId: p.id })
     router.push('/inicio')
   }

@@ -7,6 +7,7 @@ import { Header, BarraCelular } from '@/components/layout/Header'
 import { Tour } from '@/components/Tour'
 import { useLoja } from '@/lib/loja'
 import { AcoesGlobais } from '@/components/acoes/Acoes'
+import { TempoReal } from '@/components/layout/TempoReal'
 
 export default function PainelLayout({ children }: { children: React.ReactNode }) {
   const { pronto, sessao } = useLoja()
@@ -37,6 +38,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
         </main>
       </div>
       <AcoesGlobais />
+      <TempoReal />
       {sessao.papel === 'parceiro' && <Tour />}
     </div>
   )

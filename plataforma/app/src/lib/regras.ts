@@ -1,4 +1,4 @@
-import type { Campanha, Dados, Etapa, Indicacao, Nivel, Parceiro, TipoBem } from './tipos'
+import type { Acesso, Campanha, Dados, Etapa, Funcao, Indicacao, Nivel, Parceiro, Permissoes, Tela, TipoBem } from './tipos'
 
 export const ETAPAS: { id: Etapa; rotulo: string; rotuloParceiro: string; descricao: string }[] = [
   { id: 'nova', rotulo: 'Novas', rotuloParceiro: 'Recebida', descricao: 'Chegou e ainda não teve contato' },
@@ -279,3 +279,64 @@ export function comissaoNosProximos(dados: Dados, i: Indicacao) {
 
 /** WhatsApp do Raul para os parceiros falarem com ele. PROVISÓRIO: trocar pelo número real. */
 export const WHATS_RAUL = '44999990000'
+
+/** Publicada nos últimos 7 dias. */
+export function campanhaNova(c: Campanha, agora = new Date()) {
+  const d = -diasAte(c.criadaEm, agora)
+  return d >= 0 && d <= 7 && statusCampanha(c, agora) !== 'encerrada'
+}
+
+/** Selo curto do cartão: "Nova", "Termina em 5 dias", "Começa em 26 dias", "Encerrada". */
+export function seloCampanha(c: Campanha, agora = new Date()): { texto: string; tom: 'ok' | 'aviso' | 'neutro' | 'nova' } {
+  const st = statusCampanha(c, agora)
+  if (st === 'encerrada') return { texto: 'Encerrada', tom: 'neutro' }
+  if (st === 'agendada') {
+    const d = diasAte(c.inicio, agora)
+    return { texto: d <= 1 ? 'Começa amanhã' : `Começa em ${d} dias`, tom: 'neutro' }
+  }
+  const d = diasAte(c.fim, agora)
+  if (d <= 7) return { texto: d <= 0 ? 'Termina hoje' : d === 1 ? 'Termina amanhã' : `Termina em ${d} dias`, tom: 'aviso' }
+  if (campanhaNova(c, agora)) return { texto: 'Nova', tom: 'nova' }
+  return { texto: `Ativa até ${dataCurta(c.fim)}`, tom: 'ok' }
+}
+
+/** Ordem de destaque para o parceiro: a ativa mais urgente (termina em até 7 dias), depois a mais nova, depois as agendadas. */
+export function ordenarParaDestaque(campanhas: Campanha[], agora = new Date()) {
+  const peso = (c: Campanha) => {
+    const st = statusCampanha(c, agora)
+    if (st === 'ativa' && diasAte(c.fim, agora) <= 7) return 0
+    if (st === 'ativa') return 1
+    if (st === 'agendada') return 2
+    return 3
+  }
+  return [...campanhas].sort((a, b) => peso(a) - peso(b) || (peso(a) === 0 ? a.fim.localeCompare(b.fim) : b.criadaEm.localeCompare(a.criadaEm)))
+}
+
+/** Campanhas que o parceiro vê (do nível dele ou de todos), incluindo encerradas. */
+export function campanhasDoParceiro(campanhas: Campanha[], nivelId: string) {
+  return campanhas.filter((c) => c.niveis.length === 0 || c.niveis.includes(nivelId))
+}
+
+/* ---------------- Permissões ---------------- */
+
+export const TELAS: { id: Tela; rotulo: string; ver: string; editar: string }[] = [
+  { id: 'inicio', rotulo: 'Início', ver: 'Vê o painel com os números do mês', editar: 'Escolhe os blocos do painel' },
+  { id: 'indicacoes', rotulo: 'Indicações', ver: 'Vê o quadro e a ficha de cada indicação', editar: 'Move de etapa, registra conversas e fechamentos' },
+  { id: 'parceiros', rotulo: 'Parceiros', ver: 'Vê a lista e a ficha dos parceiros', editar: 'Convida parceiros e edita os dados deles' },
+  { id: 'pagamentos', rotulo: 'Pagamentos', ver: 'Vê as comissões a pagar e pagas', editar: 'Marca como paga e ajusta valores' },
+  { id: 'relatorios', rotulo: 'Relatórios', ver: 'Vê os relatórios e exporta planilhas', editar: 'Vê os relatórios e exporta planilhas' },
+  { id: 'campanhas', rotulo: 'Campanhas', ver: 'Vê as campanhas e as sugestões', editar: 'Cria, edita e exclui campanhas' },
+  { id: 'premios', rotulo: 'Níveis e prêmios', ver: 'Vê os níveis e as comissões', editar: 'Edita níveis, comissões e prazos' },
+  { id: 'admin', rotulo: 'Administração', ver: 'Vê usuários e acessos', editar: 'Cria usuários, troca senhas e permissões' },
+]
+
+export const FUNCOES: { id: Funcao; rotulo: string; descricao: string }[] = [
+  { id: 'admin', rotulo: 'Administrador', descricao: 'Vê e edita tudo, inclusive a Administração' },
+  { id: 'equipe', rotulo: 'Equipe', descricao: 'Acompanha parceiros e trabalha as indicações' },
+  { id: 'financeiro', rotulo: 'Financeiro', descricao: 'Cuida dos pagamentos de comissão' },
+]
+
+export function acessoDe(permissoes: Permissoes | undefined, funcao: Funcao, tela: Tela): Acesso {
+  if (funcao === 'admin') return 'editar'
+  return permissoes?.[funcao]?.[tela] ?? 'nenhum'
+}

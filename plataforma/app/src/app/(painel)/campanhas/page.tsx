@@ -1,93 +1,115 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus } from 'lucide-react'
-import { Avatar, Botao, Card, CardHeader, PageHeader } from '@/components/ds'
-import { CartaoCampanha, ModalCampanha } from '@/components/campanhas/Campanhas'
-import { useLoja, usePodeEditarPrograma } from '@/lib/loja'
-import { haQuanto, statusCampanha } from '@/lib/regras'
-import type { Campanha } from '@/lib/tipos'
+import { Lightbulb, Settings2 } from 'lucide-react'
+import { Avatar, Botao, BotaoLink, Card, Lista, ItemLista, PageHeader, Secao } from '@/components/ds'
+import { CartaoCampanha, ModalSugestao } from '@/components/campanhas/Campanhas'
+import { useLoja, useAcesso, useParceiroAtual } from '@/lib/loja'
+import { campanhasDoParceiro, haQuanto, nivelDoParceiro, ordenarParaDestaque, statusCampanha } from '@/lib/regras'
 
-const GRUPOS = [
-  { st: 'ativa', titulo: 'Ativas' },
-  { st: 'agendada', titulo: 'Agendadas' },
-  { st: 'encerrada', titulo: 'Encerradas' },
-] as const
-
+/** Campanhas: o parceiro vê as do nível dele (ativas, próximas, encerradas); o Raul vê todas e as sugestões. */
 export default function Campanhas() {
   const { dados, sessao, marcarSugestoesLidas } = useLoja()
-  const podeEditar = usePodeEditarPrograma()
-  const [editando, setEditando] = useState<Campanha | 'nova' | null>(null)
+  const parceiro = useParceiroAtual()
+  const acesso = useAcesso('campanhas')
+  const [sugerindo, setSugerindo] = useState(false)
   const sugestoes = dados.sugestoes ?? []
   const naoLidas = sugestoes.some((s) => !s.lida)
+  const ehRaul = sessao?.papel === 'raul'
 
-  // abrir a página conta como ler as sugestões
+  // o Raul abrir a página conta como ler as sugestões
   useEffect(() => {
-    if (naoLidas) {
+    if (ehRaul && naoLidas) {
       const t = setTimeout(marcarSugestoesLidas, 1500)
       return () => clearTimeout(t)
     }
-  }, [naoLidas, marcarSugestoesLidas])
+  }, [ehRaul, naoLidas, marcarSugestoesLidas])
 
-  if (sessao?.papel !== 'raul') return null
-  const campanhas = [...(dados.campanhas ?? [])].sort((a, b) => a.inicio.localeCompare(b.inicio))
+  if (ehRaul && acesso === 'nenhum') return <p className="py-10 text-center text-[14px] text-dim">Sua função não tem acesso às campanhas.</p>
+
+  const base = parceiro ? campanhasDoParceiro(dados.campanhas ?? [], nivelDoParceiro(dados, parceiro.id).atual.id) : dados.campanhas ?? []
+  const ativas = ordenarParaDestaque(base.filter((c) => statusCampanha(c) === 'ativa'))
+  const proximas = base.filter((c) => statusCampanha(c) === 'agendada').sort((a, b) => a.inicio.localeCompare(b.inicio))
+  const encerradas = base.filter((c) => statusCampanha(c) === 'encerrada').sort((a, b) => b.fim.localeCompare(a.fim))
 
   return (
     <>
       <PageHeader
         title="Campanhas"
-        subtitle="Prêmios por tempo limitado, separados dos níveis. Cada parceiro vê no início as campanhas do nível dele."
+        subtitle={parceiro ? 'Prêmios por tempo limitado. Valem os contratos fechados dentro do período.' : 'Prêmios por tempo limitado, separados dos níveis. Cada parceiro vê as do nível dele.'}
         actions={
-          podeEditar && (
-            <Botao variante="marca" tamanho="lg" onClick={() => setEditando('nova')}>
-              <Plus /> Nova campanha
+          parceiro ? (
+            <Botao variante="secundario" tamanho="lg" onClick={() => setSugerindo(true)}>
+              <Lightbulb /> Sugerir campanha
             </Botao>
+          ) : (
+            acesso === 'editar' && (
+              <BotaoLink href="/admin/campanhas" variante="secundario" tamanho="lg">
+                <Settings2 /> Gerenciar campanhas
+              </BotaoLink>
+            )
           )
         }
       />
 
-      {GRUPOS.map((g) => {
-        const lista = campanhas.filter((c) => statusCampanha(c) === g.st)
-        if (!lista.length) return null
-        return (
-          <section key={g.st} className="mb-6">
-            <h2 className="mb-3 text-center font-title text-[15px] font-semibold text-soft">{g.titulo}</h2>
-            <div className="flex flex-wrap justify-center gap-3">
-              {lista.map((c) => (
-                <CartaoCampanha key={c.id} c={c} niveis={dados.niveis} onEditar={podeEditar ? () => setEditando(c) : undefined} className="w-full sm:w-[calc(50%-6px)] xl:w-[calc(33.333%-8px)]" />
-              ))}
-            </div>
-          </section>
-        )
-      })}
-      {campanhas.length === 0 && <p className="py-10 text-center text-[14px] text-dim">Nenhuma campanha ainda.</p>}
+      {ativas.length > 0 && (
+        <Secao titulo="Ativas agora" descricao={ativas.length === 1 ? 'Uma campanha valendo.' : `${ativas.length} campanhas valendo.`}>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {ativas.map((c, i) => (
+              <CartaoCampanha key={c.id} c={c} niveis={dados.niveis} tamanho={i === 0 && ativas.length % 2 === 1 ? 'destaque' : 'normal'} className={i === 0 && ativas.length % 2 === 1 ? 'lg:col-span-2' : undefined} />
+            ))}
+          </div>
+        </Secao>
+      )}
 
-      <Card>
-        <CardHeader title="Sugestões dos parceiros" count={sugestoes.length} />
-        {sugestoes.length === 0 ? (
-          <p className="px-5 pb-5 text-[13px] text-dim">Quando um parceiro sugerir uma campanha, aparece aqui.</p>
-        ) : (
-          <ul className="px-5 pb-3">
-            {sugestoes.map((s) => {
-              const p = dados.parceiros.find((x) => x.id === s.parceiroId)
-              return (
-                <li key={s.id} className="flex items-start gap-3 border-t border-line-soft py-3.5">
-                  <Avatar nome={p?.nome ?? '?'} tamanho={30} foto={p?.foto} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13.5px]">{s.texto}</span>
-                    <span className="mt-0.5 block text-[12px] text-faint">
-                      {p?.nome ?? 'Parceiro'} · {haQuanto(s.em)}
-                      {!s.lida && <b className="ml-2 font-semibold text-brand">nova</b>}
-                    </span>
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Card>
+      {proximas.length > 0 && (
+        <Secao titulo="Próximas" descricao="Já anunciadas. Começam a valer na data indicada.">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {proximas.map((c) => (
+              <CartaoCampanha key={c.id} c={c} niveis={dados.niveis} />
+            ))}
+          </div>
+        </Secao>
+      )}
 
-      {editando && <ModalCampanha key={editando === 'nova' ? 'nova' : editando.id} campanha={editando === 'nova' ? undefined : editando} aberto onFechar={() => setEditando(null)} />}
+      {encerradas.length > 0 && (
+        <Secao titulo="Encerradas">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {encerradas.map((c) => (
+              <CartaoCampanha key={c.id} c={c} niveis={dados.niveis} tamanho="mini" />
+            ))}
+          </div>
+        </Secao>
+      )}
+
+      {base.length === 0 && <p className="py-16 text-center text-[14px] text-dim">Nenhuma campanha por enquanto. Quando o Raul lançar uma, você recebe um aviso.</p>}
+
+      {ehRaul && (
+        <Secao titulo="Sugestões dos parceiros" descricao="Ideias que os parceiros mandaram pela tela de campanhas.">
+          <Card className="p-2">
+            {sugestoes.length === 0 ? (
+              <p className="px-4 py-6 text-center text-[13px] text-dim">Quando um parceiro sugerir uma campanha, aparece aqui.</p>
+            ) : (
+              <Lista>
+                {sugestoes.map((s) => {
+                  const p = dados.parceiros.find((x) => x.id === s.parceiroId)
+                  return (
+                    <ItemLista
+                      key={s.id}
+                      inicio={<Avatar nome={p?.nome ?? '?'} tamanho={34} foto={p?.foto} />}
+                      titulo={<span className="font-medium whitespace-normal">{s.texto}</span>}
+                      sub={`${p?.nome ?? 'Parceiro'} · ${haQuanto(s.em)}`}
+                      fim={!s.lida && <span className="text-[12px] font-semibold text-ink">Nova</span>}
+                    />
+                  )
+                })}
+              </Lista>
+            )}
+          </Card>
+        </Secao>
+      )}
+
+      {parceiro && <ModalSugestao parceiroId={parceiro.id} aberto={sugerindo} onFechar={() => setSugerindo(false)} />}
     </>
   )
 }

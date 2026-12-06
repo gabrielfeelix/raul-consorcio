@@ -1,18 +1,18 @@
 'use client'
 
 import Link from 'next/link'
-import { twMerge } from 'tailwind-merge'
 import { ChevronRight, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import type { Nivel } from '@/lib/tipos'
 import { iniciais } from '@/lib/regras'
 import { Portal } from './controles'
 
-export * from './controles'
+import { cx } from './cx'
+import { Estatistica } from './blocos'
 
-export function cx(...classes: Array<string | false | null | undefined>) {
-  return twMerge(classes.filter(Boolean).join(' '))
-}
+export * from './controles'
+export * from './blocos'
+export { cx }
 
 /* ---------------- Cabeçalho da página ---------------- */
 
@@ -48,7 +48,7 @@ export function PageHeader({ title, subtitle, actions, trilha }: { title: ReactN
 
 export function Card({ className, children, ...rest }: ComponentProps<'section'>) {
   return (
-    <section className={cx('rounded-[12px] bg-panel shadow-card', className)} {...rest}>
+    <section className={cx('rounded-[16px] bg-panel shadow-card', className)} {...rest}>
       {children}
     </section>
   )
@@ -57,9 +57,9 @@ export function Card({ className, children, ...rest }: ComponentProps<'section'>
 export function CardHeader({ title, count, extra, action, className }: { title: ReactNode; count?: ReactNode; extra?: ReactNode; action?: { label: string; href: string } | ReactNode; className?: string }) {
   const ehLink = typeof action === 'object' && action !== null && 'href' in (action as object) && 'label' in (action as object)
   return (
-    <div className={cx('flex min-h-[52px] items-center gap-3 px-4 pt-3 pb-2.5 sm:px-5', className)}>
+    <div className={cx('flex min-h-[56px] items-center gap-3 px-5 pt-4 pb-2 sm:px-6', className)}>
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <h2 className="flex items-center gap-2 font-title text-[15.5px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink">
+        <h2 className="flex items-center gap-2 font-title text-[16px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink">
           {title}
           {count !== undefined && <Contagem>{count}</Contagem>}
         </h2>
@@ -104,15 +104,15 @@ type Tamanho = 'sm' | 'md' | 'lg'
 const VARIANTES: Record<Variante, string> = {
   primario: 'bg-ink text-on-ink hover:bg-ink-press',
   marca: 'bg-brand text-white hover:bg-brand-press',
-  secundario: 'bg-panel text-ink border border-line shadow-[0_1px_2px_rgb(17_17_17/0.04)] hover:bg-sunken',
+  secundario: 'bg-sunken text-ink hover:bg-sunken-2',
   fantasma: 'text-soft hover:bg-sunken hover:text-ink',
-  perigo: 'bg-panel text-danger border border-line hover:bg-danger-weak hover:border-transparent',
+  perigo: 'bg-sunken text-danger hover:bg-danger-weak',
   whatsapp: 'bg-whats-weak text-whats hover:bg-whats-weak-2',
 }
 const TAMANHOS: Record<Tamanho, string> = {
-  sm: 'h-8 gap-1.5 rounded-[7px] px-2.5 text-[12.5px] [&_svg]:size-3.5',
-  md: 'h-9 gap-2 rounded-[8px] px-3.5 text-[13.5px] [&_svg]:size-4',
-  lg: 'h-11 gap-2 rounded-[9px] px-5 text-[14.5px] [&_svg]:size-[18px]',
+  sm: 'h-8 gap-1.5 rounded-[10px] px-3 text-[12.5px] [&_svg]:size-3.5',
+  md: 'h-9 gap-2 rounded-[10px] px-3.5 text-[13.5px] [&_svg]:size-4',
+  lg: 'h-11 gap-2 rounded-[12px] px-5 text-[14.5px] [&_svg]:size-[18px]',
 }
 
 export function botaoClasse(variante: Variante = 'primario', tamanho: Tamanho = 'md', extra?: string) {
@@ -217,14 +217,14 @@ export function Campo({ rotulo, dica, obrigatorio, children, className, grupo }:
 
 export function Segmentado<T extends string>({ opcoes, valor, onChange, className }: { opcoes: { id: T; rotulo: string }[]; valor: T; onChange: (v: T) => void; className?: string }) {
   return (
-    <div role="tablist" className={cx('inline-flex rounded-[9px] bg-sunken-2/70 p-1', className)}>
+    <div role="tablist" className={cx('inline-flex rounded-[12px] bg-sunken p-1', className)}>
       {opcoes.map((o) => (
         <button
           key={o.id}
           role="tab"
           aria-selected={valor === o.id}
           onClick={() => onChange(o.id)}
-          className={cx('clicavel h-8 rounded-[7px] px-3 text-[13px] font-semibold whitespace-nowrap', valor === o.id ? 'bg-panel text-ink shadow-[0_1px_3px_rgb(17_17_17/0.1)]' : 'text-dim hover:text-ink')}
+          className={cx('clicavel h-8 rounded-[9px] px-3 text-[13px] font-semibold whitespace-nowrap', valor === o.id ? 'bg-panel text-ink shadow-[0_1px_3px_rgb(0_0_0/0.18)] dark:bg-sunken-2' : 'text-dim hover:text-ink')}
         >
           {o.rotulo}
         </button>
@@ -302,10 +302,10 @@ export function BotaoIcone({ rotulo, children, className, tom = 'neutro', ...res
       aria-label={rotulo}
       title={rotulo}
       className={cx(
-        'clicavel inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-line bg-panel text-soft [&_svg]:size-[17px]',
+        'clicavel inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-sunken text-soft [&_svg]:size-[17px]',
         tom === 'neutro' && 'hover:bg-sunken hover:text-ink',
-        tom === 'whats' && 'border-transparent bg-whats-weak text-whats hover:bg-whats-weak-2',
-        tom === 'aviso' && 'hover:border-transparent hover:bg-warn-weak hover:text-warn',
+        tom === 'whats' && 'bg-whats-weak text-whats hover:bg-whats-weak-2',
+        tom === 'aviso' && 'hover:bg-warn-weak hover:text-warn',
         className,
       )}
       {...rest}
@@ -336,22 +336,9 @@ export function Marcador({ marcado, onChange, children, className }: { marcado: 
 /* ---------------- Métrica ---------------- */
 
 export function Metrica({ rotulo, valor, detalhe, variacao, icone }: { rotulo: string; valor: ReactNode; detalhe?: ReactNode; variacao?: number; icone?: ReactNode }) {
-  const temVar = variacao !== undefined && isFinite(variacao)
   return (
-    <Card className="flex flex-col gap-3 p-4 sm:p-5">
-      <div className="flex items-center gap-2">
-        {icone && <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-sunken text-dim [&_svg]:size-[15px]">{icone}</span>}
-        <span className="text-[13px] font-medium text-dim">{rotulo}</span>
-      </div>
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="font-title text-[28px] leading-none font-bold tracking-[-0.02em] tabular-nums">{valor}</span>
-        {temVar && (
-          <span title="Comparado ao período anterior, de mesmo tamanho" className={cx('text-[12px] font-semibold tabular-nums', variacao! > 0 ? 'text-ok' : variacao! < 0 ? 'text-danger' : 'text-faint')}>
-            {variacao! > 0 ? '↑' : variacao! < 0 ? '↓' : ''} {Math.abs(Math.round(variacao!))}%
-          </span>
-        )}
-      </div>
-      {detalhe && <p className="text-[12.5px] leading-snug text-faint">{detalhe}</p>}
+    <Card className="p-5 sm:p-6">
+      <Estatistica rotulo={rotulo} valor={valor} detalhe={detalhe} variacao={variacao} icone={icone} />
     </Card>
   )
 }

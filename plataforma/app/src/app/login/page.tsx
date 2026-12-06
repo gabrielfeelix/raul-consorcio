@@ -26,11 +26,21 @@ export default function Login() {
     e.preventDefault()
     const t = email.trim().toLowerCase()
     if (!t || !senha) return setErro('Informe o e-mail e a senha.')
-    // Sem banco ainda: qualquer acesso entra. E-mail de parceiro cadastrado abre a visão dele; o resto, a do Raul.
-    // O perfil pode ser trocado depois pelo menu do usuário.
+    // Protótipo: confere e-mail e senha nos dados do navegador. Com o banco, vira o login do Supabase.
     const p = dados.parceiros.find((x) => x.email.toLowerCase() === t)
     const u = dados.usuarios?.find((x) => x.email.toLowerCase() === t)
-    ir(p ? { papel: 'parceiro', parceiroId: p.id } : { papel: 'raul', usuarioId: u?.id })
+    if (p) {
+      if (p.bloqueado) return setErro('Seu acesso está bloqueado. Fale com o Raul.')
+      if (p.status !== 'ativo') return setErro('Seu acesso ainda não foi criado. Use o link do convite que o Raul mandou.')
+      if (p.senha && p.senha !== senha) return setErro('E-mail ou senha não conferem.')
+      return ir({ papel: 'parceiro', parceiroId: p.id })
+    }
+    if (u) {
+      if (!u.ativo) return setErro('Este acesso foi desativado. Fale com o administrador.')
+      if (u.senha && u.senha !== senha) return setErro('E-mail ou senha não conferem.')
+      return ir({ papel: 'raul', usuarioId: u.id })
+    }
+    setErro('E-mail ou senha não conferem.')
   }
 
   return (

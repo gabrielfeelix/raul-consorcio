@@ -11,9 +11,10 @@ export const metadata: Metadata = {
   description: 'Programa de parceiros do Raul Consórcio',
 }
 
-export const viewport: Viewport = { themeColor: '#F3F3F4', width: 'device-width', initialScale: 1 }
+export const viewport: Viewport = { themeColor: '#09090A', width: 'device-width', initialScale: 1 }
 
-const temaInicial = `try{if(localStorage.getItem('rc-tema')==='dark')document.documentElement.classList.add('dark')}catch(e){}`
+// Escuro é o padrão (gosto do Raul); o claro fica salvo se a pessoa escolher.
+const temaInicial = `try{if(localStorage.getItem('rc-tema')!=='light')document.documentElement.classList.add('dark')}catch(e){document.documentElement.classList.add('dark')}`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

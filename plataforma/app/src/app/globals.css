@@ -3,10 +3,10 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Linguagem visual herdada do painel do CT Argel Riboli:
- * fundo cinza claro liso, barra lateral como ilha branca, cartões brancos com sombra leve,
- * preto como cor principal, vermelho só como detalhe e estado.
- * Identidade definitiva do Raul (Rodrigo) entra trocando só os tokens abaixo.
+ * Rodada 3 (06/12): "widgets escuros". Referências: Outcrowd (widgets), App Store (cartões com foto),
+ * calendário de destacar (contagem). Cartões sem borda nem linha lateral: a separação vem do tom e do espaço.
+ * Números grandes são o protagonista; rótulo pequeno em cinza acima. Vinho só no botão principal.
+ * Raio: 16px nos cartões, 10px nos elementos internos (botões, selos, campos).
  */
 @theme inline {
   /* Manual da marca: Montserrat em tudo. Números usam algarismos tabulares (font-mono = Montserrat tnum). */
@@ -60,10 +60,10 @@
   color-scheme: light;
   /* Manual Raul Consórcio: preto #111, cinza escuro #2D2D2D, cinza claro #E5E5E5, branco.
      Neutros frios e limpos (nada de bege). Vinho #7A0000 só no CTA principal e em momentos de marca. */
-  --canvas: #f3f3f4;
+  --canvas: #f2f2f4;
   --panel: #ffffff;
-  --sunken: #f6f6f7;
-  --sunken-2: #ececee;
+  --sunken: #f4f4f6;
+  --sunken-2: #e9e9ec;
   --line: #e5e5e5;
   --line-soft: #efeff0;
   --ink: #111111;
@@ -95,18 +95,18 @@
   --serie-destaque: #7a0000;
 
   --sombra-ilha: 0 1px 2px rgb(17 17 17 / 0.04), 0 12px 32px -16px rgb(17 17 17 / 0.18);
-  --sombra-card: 0 1px 2px rgb(17 17 17 / 0.04), 0 4px 16px -8px rgb(17 17 17 / 0.08);
+  --sombra-card: 0 1px 2px rgb(17 17 17 / 0.03), 0 10px 28px -16px rgb(17 17 17 / 0.12);
   --sombra-pop: 0 2px 6px rgb(17 17 17 / 0.06), 0 16px 40px -12px rgb(17 17 17 / 0.22);
   --sombra-modal: 0 4px 12px rgb(17 17 17 / 0.08), 0 32px 72px -20px rgb(17 17 17 / 0.32);
 }
 
 .dark {
   color-scheme: dark;
-  --canvas: #0c0c0d;
+  --canvas: #09090a;
   --panel: #161618;
-  --sunken: #1d1d20;
-  --sunken-2: #242428;
-  --line: #2a2a2e;
+  --sunken: #1f1f22;
+  --sunken-2: #29292d;
+  --line: #2c2c30;
   --line-soft: #222225;
   --ink: #f4f4f5;
   --on-ink: #0c0c0d;
@@ -134,8 +134,8 @@
   --serie-3: #4a4a52;
   --serie-4: #34343a;
   --serie-destaque: #c04848;
-  --sombra-ilha: 0 0 0 1px #222225, 0 12px 32px -16px rgb(0 0 0 / 0.8);
-  --sombra-card: 0 0 0 1px #222225;
+  --sombra-ilha: 0 12px 32px -16px rgb(0 0 0 / 0.8);
+  --sombra-card: none;
   --sombra-pop: 0 0 0 1px #2a2a2e, 0 16px 40px -12px rgb(0 0 0 / 0.7);
   --sombra-modal: 0 0 0 1px #2a2a2e, 0 32px 72px -20px rgb(0 0 0 / 0.8);
 }
@@ -195,7 +195,7 @@
   .sem-barra::-webkit-scrollbar { display: none; }
 
   .campo {
-    height: 40px; width: 100%; border-radius: 9px; border: 1px solid var(--line); background: var(--panel);
+    height: 42px; width: 100%; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
     padding: 0 12px; font-size: 14px; color: var(--ink); outline: none;
     transition: border-color 150ms ease, box-shadow 150ms ease;
   }
@@ -221,3 +221,8 @@
   to { transform: scale(1.0); }
 }
 .fundo-foto { animation: fundo-aproxima 18s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Faixa hachurada: a parte que falta numa barra de progresso (referência Outcrowd). */
+.hachura { background-image: repeating-linear-gradient(135deg, var(--sunken-2) 0 2px, transparent 2px 7px); }
+/* Degradê sobre foto, para o texto ficar legível sem escurecer a imagem toda. */
+.vela-foto { background: linear-gradient(180deg, rgb(0 0 0 / 0.28) 0%, rgb(0 0 0 / 0.08) 22%, rgb(0 0 0 / 0.25) 45%, rgb(0 0 0 / 0.72) 70%, rgb(0 0 0 / 0.9) 100%); }

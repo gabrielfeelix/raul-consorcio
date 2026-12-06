@@ -9,7 +9,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react'
-import { cx } from './index'
+import { cx } from './cx'
 
 /* ---------------- Portal ---------------- */
 
@@ -207,7 +207,7 @@ export function Selecao<T extends string>({
         onClick={() => (aberto ? setAberto(false) : abrir())}
         onKeyDown={teclas}
         className={cx(
-          'clicavel flex w-full min-w-0 items-center gap-2 rounded-[9px] border bg-panel text-left text-ink outline-none',
+          'clicavel flex w-full min-w-0 items-center gap-2 rounded-[10px] border bg-panel text-left text-ink outline-none',
           tamanho === 'md' ? 'h-10 px-3 text-[14px]' : 'h-9 px-2.5 text-[13.5px]',
           aberto ? 'border-ink shadow-[0_0_0_3px_rgb(17_17_17/0.08)]' : 'border-line hover:border-[color-mix(in_oklab,var(--faint)_45%,var(--line))]',
           className,
@@ -356,7 +356,7 @@ export function CampoData({ valor, onChange, className, rotuloAria, max }: { val
           }
         }}
         className={cx(
-          'clicavel flex h-10 w-full items-center gap-2 rounded-[9px] border bg-panel px-3 text-left text-[14px] text-ink outline-none',
+          'clicavel flex h-[42px] w-full items-center gap-2 rounded-[10px] border bg-panel px-3 text-left text-[14px] text-ink outline-none',
           aberto ? 'border-ink shadow-[0_0_0_3px_rgb(17_17_17/0.08)]' : 'border-line hover:border-[color-mix(in_oklab,var(--faint)_45%,var(--line))]',
           className,
         )}
