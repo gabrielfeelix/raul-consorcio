@@ -58,7 +58,19 @@ Nenhum código pronto. A base são os prints de referência acima.
 - **Gerar PDF** com o resultado da análise para entregar ao cliente.
 - **Aviso de simulação** obrigatório na tela e no PDF (ex.: "simulação, não é promessa de rendimento"). Confirmado pelo Raul.
 
+## Decisões da reunião de 01/12/2026
+
+- Falar em **valor da carta**, não do imóvel. A carta serve para comprar, construir, reformar, quitar financiamento, vender contemplada ou levantar capital (lista no PDF).
+- Apresentada na TV ao lado da mesa: pouco texto na tela, o Raul explica falando. Sem resumo repetido, sem descrições, taxas só em porcentagem.
+- **Duas vidas da carta:** até a contemplação corrige pelo INCC; depois, se não for usada, rende a **Selic** (líquida de IR). A parcela segue sempre pelo INCC. A carta vira platina com um brilho ao passar da contemplação.
+- **Antecipação:** de 1 a 3 parcelas; cada opção tem a taxa total da tabela da administradora (`antecipTaxas`, hoje hipótese 20,5/19/17,5% sobre 22%). Mostrada em degraus, a escolhida em verde.
+- O tempo compara a carta com o CDB (mesmas parcelas). O passo Financiamento compara parcela, prazo (420 meses) e total. Verde = o que o cliente ganha; vermelho = juros.
+- Resumo e PDF: cenários de contemplação (mês 12, 36, 60 e o simulado), só o 1º reajuste, "falta pagar" só quando já passou da metade. O PDF muda o bloco de comparação conforme o perfil (comprar, ia financiar, fazer o dinheiro render).
+- Logo RC provisória no topo, na carta, como marca d'água no palco e no PDF.
+
 ## Perguntas em aberto
+
+- **Tabela real de antecipação** (taxa total ao antecipar 1, 2 e 3 parcelas) e taxas padrão: o Raul ficou de mandar.
 
 - **Quais taxas entram na parcela do consórcio:** taxa de administração, fundo de reserva, seguro. Valores padrão da Ademicon?
 - **Mês de contemplação:** o usuário escolhe o mês em que é contemplado (a bolinha?) ou é uma entrada separada?

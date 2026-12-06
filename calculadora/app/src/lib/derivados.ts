@@ -1,5 +1,5 @@
 import { planoParcelas } from './antecipacao';
-import type { Parametros, Simulacao } from './consorcio';
+import { taxaAntecipada, type Parametros, type Simulacao } from './consorcio';
 import { fatorCorrecao } from './finance';
 
 /** Ganho do consórcio até o mês: correção da carta menos as taxas pagas. */
@@ -20,13 +20,13 @@ export function mesVirada(sim: Simulacao, valorCarta: number): number | null {
 
 /**
  * Base de cálculo da tese: sobre quanto cada um rende/corrige num ano a partir do mês.
- * Renda fixa: taxa × o que já foi aportado. Carta (ou imóvel, depois da contemplação): INCC × valor corrigido.
+ * Renda fixa: taxa × o que já foi aportado. Carta: INCC × valor dela até a contemplação; Selic depois.
  */
-export function baseDeCalculo(sim: Simulacao, mes: number, taxaRendaFixa: number, incc: number) {
+export function baseDeCalculo(sim: Simulacao, mes: number, taxaRendaFixa: number, incc: number, selic: number = incc) {
   const depois = mes > sim.contemplacao;
   const baseRF = sim.desembolsado[mes];
   const baseCarta = sim.credito[mes];
-  const taxaCarta = incc;
+  const taxaCarta = depois ? selic : incc;
   const rendeRF = baseRF * taxaRendaFixa;
   const rendeCarta = baseCarta * taxaCarta;
   return { depois, baseRF, baseCarta, taxaCarta, rendeRF, rendeCarta, vezes: rendeRF > 0 ? rendeCarta / rendeRF : 0 };
@@ -41,7 +41,7 @@ export function composicaoParcela(p: Parametros, sim: Simulacao, antecipar: bool
     prazo,
     p.taxaAdm / 100,
     p.fundoReserva / 100,
-    antecipar ? { pctPorParcela: p.antecipPctPorParcela / 100, parcelasAntecipadas: p.antecipParcelas, taxaAdmResultante: p.antecipTaxaResultante / 100 } : null,
+    antecipar ? { pctPorParcela: p.antecipPctPorParcela / 100, parcelasAntecipadas: Math.min(3, Math.max(1, Math.round(p.antecipParcelas))), taxaAdmResultante: taxaAntecipada(p) / 100 } : null,
   );
   const i = Math.min(prazo, Math.max(1, k));
   const f = fatorCorrecao(p.incc / 100, i - 1, p.reajuste);

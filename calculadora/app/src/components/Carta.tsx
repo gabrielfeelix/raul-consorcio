@@ -30,11 +30,13 @@ interface Props {
   nota?: ReactNode;
   selo?: string | null;
   compacta?: boolean;
+  /** Passou da contemplação: a carta vira platina, com um brilho que corre uma vez. */
+  contemplada?: boolean;
 }
 
-export function Carta({ valor, prazo, nota, selo, compacta }: Props) {
+export function Carta({ valor, prazo, nota, selo, compacta, contemplada }: Props) {
   return (
-    <figure className={`carta${compacta ? ' carta--compacta' : ''}`} aria-label={`Carta de crédito de ${reais(valor)} em ${prazo} meses`}>
+    <figure className={`carta${compacta ? ' carta--compacta' : ''}${contemplada ? ' is-platina' : ''}`} aria-label={`Carta de crédito de ${reais(valor)} em ${prazo} meses`}>
       <svg className="carta__guilloche" viewBox="0 0 400 252" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
         {GUILLOCHE.map((d, i) => (
           <path key={i} d={d} />
@@ -46,6 +48,7 @@ export function Carta({ valor, prazo, nota, selo, compacta }: Props) {
           <small>Imóvel</small>
         </span>
         <span className="carta__marca">
+          <img src="/marca/rc.svg" alt="" />
           <span>
             <b>Raul</b> Consórcio
           </span>
@@ -54,6 +57,7 @@ export function Carta({ valor, prazo, nota, selo, compacta }: Props) {
       <div className="carta__valor">
         <Num value={valor} format={reais} />
       </div>
+      {contemplada && <span className="carta__brilho" aria-hidden="true" />}
       <div className="carta__base">
         <span>{nota ?? `${prazo} meses`}</span>
         {selo && <span className="carta__selo">{selo}</span>}

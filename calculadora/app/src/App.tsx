@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
 import { compararFinanciamento, simular, type Parametros } from './lib/consorcio';
 import { PADRAO } from './lib/defaults';
-import { reais, reaisCentavos } from './lib/format';
 import { RatesPanel } from './components/RatesPanel';
 import { PrintReport } from './components/PrintReport';
 import { TipProvider } from './components/Tip';
@@ -18,26 +17,27 @@ import {
   TempoPanel,
   TempoStage,
   type Comparar,
+  type Perfil,
   type StepProps,
 } from './steps/Steps';
 
-const CHAVE = 'raul-calculadora-v1';
+const CHAVE = 'raul-calculadora-v2';
 
 interface Passo {
   id: string;
   nome: string;
   titulo: string;
-  frase: string;
+  frase?: string;
   Stage: ComponentType<StepProps>;
   Panel: ComponentType<StepProps>;
 }
 
 const PASSOS: Passo[] = [
-  { id: 'carta', nome: 'A carta', titulo: 'Quanto vale o seu imóvel?', frase: 'A carta de crédito é o valor que você recebe para comprar o imóvel.', Stage: CartaStage, Panel: CartaPanel },
-  { id: 'parcela', nome: 'A parcela', titulo: 'Quanto você paga por mês', frase: 'A maior parte da parcela vira a sua carta. O resto são as taxas.', Stage: ParcelaStage, Panel: ParcelaPanel },
-  { id: 'tempo', nome: 'O tempo', titulo: 'A carta cresce com o tempo', frase: 'Arraste a bolinha e compare o valor da carta com o que você pagou.', Stage: TempoStage, Panel: TempoPanel },
-  { id: 'compare', nome: 'Compare', titulo: 'Com o mesmo dinheiro', frase: 'O que aconteceria se você fizesse outra coisa com as mesmas parcelas.', Stage: CompareStage, Panel: ComparePanel },
-  { id: 'resumo', nome: 'Resumo', titulo: 'A sua simulação', frase: 'Os números principais, prontos para levar.', Stage: ResumoStage, Panel: ResumoPanel },
+  { id: 'carta', nome: 'A carta', titulo: 'Quanto vale a sua carta?', frase: 'Com ela você compra, constrói ou reforma.', Stage: CartaStage, Panel: CartaPanel },
+  { id: 'parcela', nome: 'A parcela', titulo: 'Quanto você paga por mês', Stage: ParcelaStage, Panel: ParcelaPanel },
+  { id: 'tempo', nome: 'O tempo', titulo: 'As duas vidas da carta', Stage: TempoStage, Panel: TempoPanel },
+  { id: 'compare', nome: 'Financiamento', titulo: 'Consórcio ou financiamento', Stage: CompareStage, Panel: ComparePanel },
+  { id: 'resumo', nome: 'Resumo', titulo: 'A sua simulação', Stage: ResumoStage, Panel: ResumoPanel },
 ];
 
 function carregar(): Parametros {
@@ -62,7 +62,8 @@ export default function App() {
   const [dir, setDir] = useState<1 | -1>(1);
   const [taxasAbertas, setTaxasAbertas] = useState(false);
   const [cliente, setCliente] = useState('');
-  const [comparar, setComparar] = useState<Comparar>('financiamento');
+  const [comparar, setComparar] = useState<Comparar>('sac');
+  const [perfil, setPerfil] = useState<Perfil>('comprar');
 
   useEffect(() => {
     try {
@@ -112,8 +113,7 @@ export default function App() {
 
   const gerarPdf = () => window.print();
   const atual = PASSOS[passo];
-  const props: StepProps = { p, set, setP, sim, sem, com, fin, mes: m, setMes, comparar, setComparar, cliente, setCliente, gerarPdf };
-  const parcelaRef = p.antecipar ? sim.parcela[Math.min(sim.prazo, Math.round(p.antecipParcelas) + 1)] : sim.parcela[1];
+  const props: StepProps = { p, set, setP, sim, sem, com, fin, mes: m, setMes, comparar, setComparar, cliente, setCliente, perfil, setPerfil, gerarPdf };
   const ultimo = passo === PASSOS.length - 1;
 
   return (
@@ -121,6 +121,7 @@ export default function App() {
       <div className="app">
         <header className="bar">
           <div className="marca">
+            <img className="marca__logo" src="/marca/rc-escuro.svg" alt="" />
             <span className="marca__nome">
               <span>
                 <b>Raul</b> Consórcio
@@ -159,6 +160,7 @@ export default function App() {
 
         <main className="palco">
           <section className="stage" aria-label={atual.nome}>
+            <img className="stage__marca" src="/marca/rc-branco.svg" alt="" aria-hidden="true" />
             <div key={atual.id} className={`stage__in anim-${dir > 0 ? 'fwd' : 'back'}`}>
               <atual.Stage {...props} />
             </div>
@@ -171,32 +173,11 @@ export default function App() {
                 {passo + 1} de {PASSOS.length}
               </p>
               <h1 className="painel__t">{atual.titulo}</h1>
-              <p className="painel__frase">{atual.frase}</p>
+              {atual.frase && <p className="painel__frase">{atual.frase}</p>}
               <div className="painel__corpo">
                 <atual.Panel {...props} />
               </div>
             </div>
-
-            {!ultimo && (
-              <dl className="resumo-mini" aria-label="Resumo da simulação">
-                <div>
-                  <dt>Carta</dt>
-                  <dd>{reais(p.valorCarta)}</dd>
-                </div>
-                <div>
-                  <dt>Prazo</dt>
-                  <dd>{p.prazo} meses</dd>
-                </div>
-                <div>
-                  <dt>Parcela</dt>
-                  <dd>{reaisCentavos(parcelaRef)}</dd>
-                </div>
-                <div>
-                  <dt>Mês {m}</dt>
-                  <dd className="is-red">{reais(sim.credito[m])}</dd>
-                </div>
-              </dl>
-            )}
 
             <div className="nav">
               <button type="button" className="btn btn--ghost" onClick={() => ir(passo - 1)} disabled={passo === 0}>
@@ -234,7 +215,7 @@ export default function App() {
         </div>
       </div>
 
-      <PrintReport p={p} sim={sim} sem={sem} com={com} fin={fin} mes={m} cliente={cliente} />
+      <PrintReport p={p} sim={sim} sem={sem} com={com} fin={fin} mes={m} cliente={cliente} perfil={perfil} />
     </TipProvider>
   );
 }

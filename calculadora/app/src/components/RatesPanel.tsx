@@ -22,6 +22,7 @@ export function RatesPanel({ p, set, onReset }: Props) {
       <div className="rates__grid">
         <fieldset className="rates__group">
           <legend>Consórcio</legend>
+          <NumberField label="Taxa de administração" value={p.taxaAdm} onChange={(v) => set('taxaAdm', v)} suffix="%" casas={2} max={50} />
           <NumberField label="Fundo de reserva" value={p.fundoReserva} onChange={(v) => set('fundoReserva', v)} suffix="%" casas={2} max={10} />
           <Toggle label="Incluir seguro" checked={p.seguroAtivo} onChange={(v) => set('seguroAtivo', v)} hint="Sobre o saldo devedor" />
           {p.seguroAtivo && (
@@ -41,14 +42,14 @@ export function RatesPanel({ p, set, onReset }: Props) {
 
         <fieldset className="rates__group">
           <legend>Correção da carta</legend>
-          <NumberField label="INCC, corrige carta e parcelas" value={p.incc} onChange={(v) => set('incc', v)} suffix="% a.a." casas={2} max={50} />
+          <NumberField label="INCC, antes da contemplação e na parcela" value={p.incc} onChange={(v) => set('incc', v)} suffix="% a.a." casas={2} max={50} />
+          <NumberField label="Selic, carta depois da contemplação" value={p.selic} onChange={(v) => set('selic', v)} suffix="% a.a." casas={2} max={50} />
         </fieldset>
 
         <fieldset className="rates__group">
           <legend>Renda fixa</legend>
           <NumberField label="CDI" value={p.cdi} onChange={(v) => set('cdi', v)} suffix="% a.a." casas={2} max={50} />
           <NumberField label="CDB rende" value={p.cdbPctCdi} onChange={(v) => set('cdbPctCdi', v)} suffix="% do CDI" casas={1} max={200} />
-          <NumberField label="Tesouro Selic" value={p.tesouroSelic} onChange={(v) => set('tesouroSelic', v)} suffix="% a.a." casas={2} max={50} />
           <Toggle label="Descontar IR" checked={p.descontarIR} onChange={(v) => set('descontarIR', v)} hint="Tabela regressiva, 22,5% a 15%" />
         </fieldset>
 
@@ -56,13 +57,23 @@ export function RatesPanel({ p, set, onReset }: Props) {
           <legend>Financiamento</legend>
           <NumberField label="Juros" value={p.jurosFinanciamento} onChange={(v) => set('jurosFinanciamento', v)} suffix="% a.a." casas={2} max={50} />
           <NumberField label="Entrada" value={p.entradaFinanciamento} onChange={(v) => set('entradaFinanciamento', v)} suffix="%" casas={1} max={90} />
+          <NumberField label="Prazo" value={p.prazoFinanciamento} onChange={(v) => set('prazoFinanciamento', Math.round(v))} suffix="meses" max={480} />
         </fieldset>
 
         <fieldset className="rates__group">
           <legend>Antecipação da taxa</legend>
           <NumberField label="Antecipa em cada parcela" value={p.antecipPctPorParcela} onChange={(v) => set('antecipPctPorParcela', v)} suffix="% da carta" casas={2} max={10} />
-          <NumberField label="Parcelas antecipadas" value={p.antecipParcelas} onChange={(v) => set('antecipParcelas', Math.round(v))} suffix="parcelas" max={12} />
-          <NumberField label="Taxa total com antecipação" value={p.antecipTaxaResultante} onChange={(v) => set('antecipTaxaResultante', v)} suffix="%" casas={2} max={50} />
+          {[1, 2, 3].map((k) => (
+            <NumberField
+              key={k}
+              label={`Taxa total antecipando ${k === 1 ? '1 parcela' : `${k} parcelas`}`}
+              value={p.antecipTaxas[k - 1] ?? p.taxaAdm}
+              onChange={(v) => set('antecipTaxas', p.antecipTaxas.map((t, i) => (i === k - 1 ? v : t)))}
+              suffix="%"
+              casas={2}
+              max={50}
+            />
+          ))}
         </fieldset>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planoParcelas } from './antecipacao';
-import { compararFinanciamento, simular } from './consorcio';
+import { cenarios, compararFinanciamento, simular, taxaAntecipada } from './consorcio';
 import { PADRAO } from './defaults';
 
 describe('plano de parcelas', () => {
@@ -27,8 +27,13 @@ describe('simulação', () => {
     expect(s.credito[12]).toBeCloseTo(159_000, 6);
     expect(s.credito[60]).toBeCloseTo(150_000 * Math.pow(1.06, 5), 4);
   });
-  it('depois da contemplação segue o INCC (valor do imóvel), sem render pela Selic', () => {
-    expect(s.credito[72]).toBeCloseTo(s.credito[60] * 1.06, 4);
+  it('depois da contemplação a carta rende a Selic (líquida de IR)', () => {
+    const ganho = s.credito[60] * (1.15 - 1);
+    expect(s.credito[72]).toBeCloseTo(s.credito[60] + ganho * (1 - 0.2), 4);
+    expect(s.credito[72] - s.credito[60]).toBeGreaterThan(s.credito[60] * 0.06);
+  });
+  it('a parcela segue o INCC mesmo depois da contemplação', () => {
+    expect(s.parcela[73]).toBeCloseTo(s.parcela[61] * 1.06, 8);
   });
   it('pago em reais de hoje não tem reajuste', () => {
     expect(s.pagoHoje[13]).toBeCloseTo(s.pagoHoje[1] * 13, 6);
@@ -44,12 +49,25 @@ describe('simulação', () => {
   it('mês em que a correção cobre as taxas', () => {
     expect(s.mesCobreTaxas).toBe(48);
   });
+  it('antecipar mais parcelas derruba a taxa pela tabela', () => {
+    expect(taxaAntecipada(PADRAO, 0)).toBe(22);
+    expect(taxaAntecipada(PADRAO, 1)).toBe(20.5);
+    expect(taxaAntecipada(PADRAO, 3)).toBe(17.5);
+    const com3 = simular({ ...PADRAO, antecipar: true, antecipParcelas: 3 }, true);
+    expect(com3.taxaAdmTotal).toBeCloseTo(0.175, 8);
+  });
+  it('cenários: contemplar antes deixa a carta maior no fim do plano', () => {
+    const [c12, c60] = cenarios(PADRAO, [12, 60]);
+    expect(c12.naContemplacao).toBeCloseTo(159_000, 4);
+    expect(c12.noFim).toBeGreaterThan(c60.noFim);
+  });
 });
 
 describe('financiamento', () => {
   it('financia carta menos entrada', () => {
     const f = compararFinanciamento(PADRAO);
     expect(f.financiado).toBe(120_000);
+    expect(f.sac.tabela.length).toBe(420);
     expect(f.price.totalJuros).toBeGreaterThan(f.sac.totalJuros);
   });
 });

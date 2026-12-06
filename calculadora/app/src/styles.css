@@ -2298,3 +2298,371 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================
+   Rodada 06/12 (reunião de 01/12 com o Raul)
+   logo RC em todo lugar, menos texto, antecipação em degraus,
+   duas vidas da carta, duelo com o financiamento
+   ========================================================= */
+
+/* logo provisória RC no lugar do símbolo de barras (não é a logo do Raul) */
+.marca {
+  align-items: center;
+}
+.marca__logo {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.marca__nome::before,
+.carta__marca::before,
+.folha__marca::before {
+  content: none;
+}
+.carta__marca img {
+  width: 18px;
+  height: 18px;
+}
+img.folha__marca {
+  width: 34px;
+  height: 34px;
+}
+
+/* marca d'água no palco */
+.stage__marca {
+  position: absolute;
+  right: -6%;
+  bottom: -14%;
+  width: 58%;
+  max-width: 560px;
+  opacity: 0.035;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* carta contemplada: vira platina e um brilho corre uma vez */
+.carta {
+  transition: background 0.8s var(--ease), border-color 0.8s var(--ease);
+}
+.carta.is-platina {
+  background: linear-gradient(135deg, #2b2d33 0%, #3a3d45 45%, #24262b 100%);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.carta.is-platina .carta__guilloche path {
+  stroke: rgba(255, 255, 255, 0.09);
+}
+.carta__brilho {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.28) 48%, rgba(255, 255, 255, 0.05) 56%, transparent 70%);
+  transform: translateX(-110%);
+  animation: brilho 1.4s var(--ease) 0.05s 1 both;
+}
+@keyframes brilho {
+  to {
+    transform: translateX(110%);
+  }
+}
+.carta.is-platina .carta__selo {
+  background: var(--green-on-dark);
+  color: #0d2318;
+}
+@media (prefers-reduced-motion: reduce) {
+  .carta__brilho {
+    display: none;
+  }
+}
+
+/* composição só com porcentagem */
+.compo li {
+  grid-template-columns: 10px minmax(0, 1fr) 60px;
+}
+.compo em {
+  font-size: 14px;
+  color: var(--stage-ink);
+}
+
+/* antecipação em degraus: a taxa cai a cada parcela antecipada */
+.degraus {
+  margin-top: 30px;
+}
+.degraus__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.degrau {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--stage-line);
+  background: rgba(255, 255, 255, 0.02);
+  transition: background 0.25s, border-color 0.25s, transform 0.25s var(--ease);
+}
+.degrau:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.degrau:focus-visible {
+  outline: 2px solid var(--stage-ink);
+  outline-offset: 2px;
+}
+.degrau__t {
+  font-size: 12.5px;
+  color: var(--stage-ink-3);
+}
+.degrau strong {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  color: var(--stage-ink-2);
+}
+.degrau.is-atual {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+}
+.degrau.is-atual strong {
+  color: var(--stage-ink);
+}
+.degrau.is-ant.is-atual {
+  border-color: var(--green-on-dark);
+  background: rgba(61, 197, 127, 0.08);
+}
+.degrau.is-ant.is-atual strong {
+  color: var(--green-on-dark);
+}
+
+.taxa-cai {
+  margin: 4px 0 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--green-weak);
+  color: var(--ink-2);
+  font-size: 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.taxa-cai s {
+  color: var(--ink-3);
+  font-family: var(--mono);
+}
+.taxa-cai strong {
+  color: var(--green);
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+/* tempo: três números na mesma linha e a linha do CDB */
+.tempo__nums {
+  grid-template-columns: repeat(3, max-content);
+  gap: 20px 40px;
+  align-content: center;
+}
+.lk--cdb {
+  background: repeating-linear-gradient(90deg, #c9a24a 0 4px, transparent 4px 7px);
+}
+.tchart__cdb {
+  fill: none;
+  stroke: #c9a24a;
+  stroke-width: 1.75;
+  stroke-dasharray: 5 4;
+  stroke-linejoin: round;
+}
+.tchart__dot--cdb {
+  fill: #c9a24a;
+}
+.tchart__tip .is-cdb {
+  color: #8a6a1f;
+  font-family: var(--mono);
+}
+
+/* as duas vidas da carta, no painel */
+.vidas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 18px 0 4px;
+}
+.vidas div {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--chip);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0.55;
+  transition: opacity 0.3s, background 0.3s;
+}
+.vidas div.is-atual {
+  opacity: 1;
+  background: var(--green-weak);
+}
+.vidas span {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.vidas strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.vidas div.is-atual strong {
+  color: var(--green);
+}
+
+/* financiamento: duelo de parcelas */
+.duelo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.duelo__lado {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 22px 24px;
+  border-radius: 16px;
+  border: 1px solid var(--stage-line);
+  background: rgba(255, 255, 255, 0.02);
+}
+.duelo__lado.is-consorcio {
+  border-color: rgba(61, 197, 127, 0.45);
+  background: rgba(61, 197, 127, 0.06);
+}
+.duelo__nome {
+  font-size: 13px;
+  color: var(--stage-ink-2);
+}
+.duelo__parcela {
+  margin: 6px 0 4px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.is-consorcio .duelo__parcela {
+  color: var(--green-on-dark);
+}
+.duelo__parcela.is-red {
+  color: var(--red-on-dark);
+}
+.duelo__sub {
+  font-size: 12.5px;
+  color: var(--stage-ink-3);
+}
+.is-taxa {
+  background: #6b6e77;
+}
+
+/* resumo: cenários de contemplação */
+.folha__hero {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin: 22px 0 18px;
+  padding: 18px 0;
+}
+.folha__hero .is-green {
+  color: var(--green);
+}
+.folha__hero .is-dim {
+  color: var(--ink-3);
+}
+.folha__stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 18px;
+}
+.folha__stats .is-red {
+  color: #b3261e;
+}
+.cenarios .olho {
+  color: var(--ink-3);
+  margin: 0 0 6px;
+}
+.cenarios table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.cenarios th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--ink-3);
+  padding: 0 0 6px;
+}
+.cenarios td {
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+  font-weight: 500;
+}
+.cenarios td.is-green {
+  color: var(--green);
+}
+.cenarios tr.is-atual td {
+  font-weight: 700;
+}
+
+/* perfil do cliente para o PDF */
+.perfis {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.perfil {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  transition: border-color 0.2s, background 0.2s;
+}
+.perfil:hover {
+  background: var(--chip);
+}
+.perfil:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.perfil strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.perfil span {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.perfil[aria-checked='true'] {
+  border-color: var(--ink);
+  background: var(--chip);
+}
+
+@media (max-width: 1100px) {
+  .tempo__nums {
+    grid-template-columns: repeat(2, max-content);
+  }
+  .degrau strong {
+    font-size: 20px;
+  }
+}
+@media (max-width: 1560px) {
+  .marca__sub {
+    display: none;
+  }
+}

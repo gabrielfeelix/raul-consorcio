@@ -1,5 +1,6 @@
 import { planoParcelas } from './antecipacao';
 import {
+  aliquotaIR,
   aplicarAportes,
   fatorCorrecao,
   resumoFinanciamento,
@@ -28,10 +29,21 @@ export interface Parametros {
   descontarIR: boolean;
   jurosFinanciamento: number;
   entradaFinanciamento: number;
+  /** Prazo do financiamento em meses (costuma ser maior que o do consórcio). */
+  prazoFinanciamento: number;
   antecipar: boolean;
   antecipPctPorParcela: number;
+  /** Quantas parcelas antecipar: 1 a 3. */
   antecipParcelas: number;
-  antecipTaxaResultante: number;
+  /** Taxa de administração total do plano ao antecipar 1, 2 ou 3 parcelas (tabela da administradora). */
+  antecipTaxas: number[];
+}
+
+/** Taxa total (em pontos) quando o cliente antecipa `n` parcelas; 0 parcelas = taxa cheia. */
+export function taxaAntecipada(p: Parametros, n: number = p.antecipParcelas): number {
+  const k = Math.min(3, Math.max(0, Math.round(n)));
+  if (k === 0) return p.taxaAdm;
+  return p.antecipTaxas[k - 1] ?? p.taxaAdm;
 }
 
 export interface Simulacao {
@@ -39,7 +51,10 @@ export interface Simulacao {
   contemplacao: number;
   /** Parcela paga em cada mês (índice 1..prazo; índice 0 = 0), já reajustada e com seguro. */
   parcela: number[];
-  /** Crédito corrigido no fim de cada mês (0..prazo). */
+  /**
+   * Valor da carta no fim de cada mês (0..prazo). Duas vidas: até a contemplação corrige pelo INCC;
+   * depois, se o cliente não usar a carta, ela rende a Selic (líquida de IR quando descontarIR).
+   */
   credito: number[];
   /** Total desembolsado acumulado (0..prazo). */
   desembolsado: number[];
@@ -75,8 +90,8 @@ export function simular(p: Parametros, antecipar: boolean = p.antecipar): Simula
     antecipar
       ? {
           pctPorParcela: pct(p.antecipPctPorParcela),
-          parcelasAntecipadas: p.antecipParcelas,
-          taxaAdmResultante: pct(p.antecipTaxaResultante),
+          parcelasAntecipadas: Math.min(3, Math.max(1, Math.round(p.antecipParcelas))),
+          taxaAdmResultante: pct(taxaAntecipada(p)),
         }
       : null,
   );
@@ -104,10 +119,7 @@ export function simular(p: Parametros, antecipar: boolean = p.antecipar): Simula
     taxasPagas.push(taxasPagas[k - 1] + (plano.taxaAdm[k - 1] + plano.fundoReserva[k - 1] + seg) * f);
   }
 
-  const credito: number[] = [];
-  // Até a contemplação: a carta corrigida pelo INCC. Depois: a carta vira o imóvel, e o INCC segue como
-  // estimativa do valor dele. (A carta não "rende" depois de usada.)
-  for (let m = 0; m <= prazo; m++) credito.push(p.valorCarta * fatorCorrecao(incc, m, p.reajuste));
+  const credito = curvaCarta(p, c, prazo);
 
   const aportes = parcela.slice(1);
   const taxaCdb = pct(p.cdi) * pct(p.cdbPctCdi);
@@ -142,6 +154,38 @@ export function simular(p: Parametros, antecipar: boolean = p.antecipar): Simula
   };
 }
 
+/**
+ * A carta nas duas vidas, contemplada no mês `c`:
+ * até c, corrige pelo INCC (igual à parcela); depois de c, rende a Selic, como dinheiro aplicado.
+ */
+export function curvaCarta(p: Parametros, c: number, prazo: number = Math.round(p.prazo)): number[] {
+  const incc = pct(p.incc);
+  const selicMes = Math.pow(1 + pct(p.selic), 1 / 12) - 1;
+  const naContemplacao = p.valorCarta * fatorCorrecao(incc, c, p.reajuste);
+  const out: number[] = [];
+  for (let m = 0; m <= prazo; m++) {
+    if (m <= c) {
+      out.push(p.valorCarta * fatorCorrecao(incc, m, p.reajuste));
+      continue;
+    }
+    const meses = m - c;
+    const ganho = naContemplacao * (Math.pow(1 + selicMes, meses) - 1);
+    out.push(naContemplacao + (p.descontarIR ? ganho * (1 - aliquotaIR(meses * 30)) : ganho));
+  }
+  return out;
+}
+
+/** Cenários de contemplação: valor da carta no mês em que sai e no fim do plano, se ficar aplicada. */
+export function cenarios(p: Parametros, meses: number[]) {
+  const prazo = Math.max(1, Math.round(p.prazo));
+  return meses
+    .filter((c) => c >= 1 && c <= prazo)
+    .map((c) => {
+      const curva = curvaCarta(p, c, prazo);
+      return { mes: c, naContemplacao: curva[c], noFim: curva[prazo] };
+    });
+}
+
 export interface ComparacaoFinanciamento {
   entrada: number;
   financiado: number;
@@ -149,11 +193,11 @@ export interface ComparacaoFinanciamento {
   price: ReturnType<typeof resumoFinanciamento> & { tabela: LinhaFinanciamento[] };
 }
 
-/** Financiamento do mesmo imóvel (valor da carta), com entrada, no mesmo prazo. */
+/** Financiamento do mesmo valor (valor da carta), com entrada, no prazo típico do financiamento. */
 export function compararFinanciamento(p: Parametros): ComparacaoFinanciamento {
   const entrada = p.valorCarta * pct(p.entradaFinanciamento);
   const financiado = p.valorCarta - entrada;
-  const n = Math.max(1, Math.round(p.prazo));
+  const n = Math.max(1, Math.round(p.prazoFinanciamento || p.prazo));
   const sac = tabelaSAC(financiado, pct(p.jurosFinanciamento), n);
   const price = tabelaPrice(financiado, pct(p.jurosFinanciamento), n);
   return {

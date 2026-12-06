@@ -21,8 +21,10 @@ export const PADRAO: Parametros = {
   descontarIR: true,
   jurosFinanciamento: 12,
   entradaFinanciamento: 20,
+  prazoFinanciamento: 420,
   antecipar: false,
   antecipPctPorParcela: 1,
   antecipParcelas: 2,
-  antecipTaxaResultante: 19,
+  // hipótese até o Raul mandar a tabela real: cada parcela antecipada derruba 1,5 ponto da taxa
+  antecipTaxas: [20.5, 19, 17.5],
 };

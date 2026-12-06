@@ -14,8 +14,8 @@ describe('derivados', () => {
     expect(b.baseCarta).toBe(sim.credito[24]);
     expect(b.taxaCarta).toBe(0.06);
     expect(b.vezes).toBeGreaterThan(1);
-    // depois da contemplação o imóvel segue o INCC, não a Selic
-    expect(baseDeCalculo(sim, sim.contemplacao + 1, sim.taxaCdb, 0.06).taxaCarta).toBe(0.06);
+    // depois da contemplação a carta rende a Selic
+    expect(baseDeCalculo(sim, sim.contemplacao + 1, sim.taxaCdb, 0.06, 0.15).taxaCarta).toBe(0.15);
   });
 });
 

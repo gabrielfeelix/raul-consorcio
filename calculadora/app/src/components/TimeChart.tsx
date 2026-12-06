@@ -38,7 +38,8 @@ export function TimeChart({ sim, mes, onMes, ate }: Props) {
   const H = Math.max(180, h);
   const cred = sim.credito.slice(0, fim + 1);
   const pago = sim.desembolsado.slice(0, fim + 1);
-  const maxV = Math.max(...cred, ...pago);
+  const cdb = sim.cdb.slice(0, fim + 1);
+  const maxV = Math.max(...cred, ...pago, ...cdb);
   const passo = passoBonito(maxV);
   const yMax = Math.ceil((maxV * 1.06) / passo) * passo;
   const x = (m: number) => L + (m / fim) * (W - L - R);
@@ -103,7 +104,7 @@ export function TimeChart({ sim, mes, onMes, ate }: Props) {
       aria-valuemin={1}
       aria-valuemax={sim.prazo}
       aria-valuenow={mes}
-      aria-valuetext={`Mês ${mes}: você pagou ${reais(sim.desembolsado[mes])}, a carta vale ${reais(sim.credito[mes])}`}
+      aria-valuetext={`Mês ${mes}: você pagou ${reais(sim.desembolsado[mes])}, a carta vale ${reais(sim.credito[mes])}, no CDB ${reais(sim.cdb[mes])}`}
       onKeyDown={onKey}
     >
       {w > 0 && (
@@ -158,7 +159,7 @@ export function TimeChart({ sim, mes, onMes, ate }: Props) {
             <>
               <line x1={x(c)} x2={x(c)} y1={22} y2={baseY} className="tchart__contem" />
               <text x={x(c) + 10} y={14} className="tchart__fasel tchart__fasel--sel" textAnchor={x(c) + (W < 560 ? 150 : 400) > W ? 'end' : 'start'} dx={x(c) + (W < 560 ? 150 : 400) > W ? -20 : 0}>
-                {`Contemplação, mês ${c}: a carta vira o imóvel`}
+                {`Contemplação, mês ${c}: a carta passa a render a Selic`}
               </text>
             </>
           )}
@@ -166,6 +167,7 @@ export function TimeChart({ sim, mes, onMes, ate }: Props) {
           <path d={areaCred} className="tchart__cred-area" />
           <path d={areaPago} className="tchart__pago-area" />
           <path d={linha(pago)} className="tchart__pago" />
+          <path d={linha(cdb)} className="tchart__cdb" />
           <path d={linha(cred)} className="tchart__cred" />
 
           {hv !== null && (
@@ -178,6 +180,7 @@ export function TimeChart({ sim, mes, onMes, ate }: Props) {
 
           <line x1={cx} x2={cx} y1={T - 4} y2={baseY} className="tchart__cursor" />
           <circle cx={cx} cy={yp} r={4.5} className="tchart__dot tchart__dot--pago" />
+          <circle cx={cx} cy={y(cdb[m])} r={4} className="tchart__dot tchart__dot--cdb" />
           <circle cx={cx} cy={yc} r={5.5} className="tchart__dot tchart__dot--cred" />
           <text x={lx} y={credY} textAnchor={labelLado} className="tchart__val tchart__val--cred">
             {reais(cred[m])}
@@ -205,7 +208,8 @@ export function TimeChart({ sim, mes, onMes, ate }: Props) {
           <strong>
             Mês {hv} <span>({duracao(hv)})</span>
           </strong>
-          <span className="is-cred">{hv >= c ? 'Imóvel' : 'Carta'} vale {reais(cred[hv])}</span>
+          <span className="is-cred">Carta vale {reais(cred[hv])}</span>
+          <span className="is-cdb">No CDB {reais(cdb[hv])}</span>
           <span className="is-pago">Você pagou {reais(pago[hv])}</span>
         </div>
       )}

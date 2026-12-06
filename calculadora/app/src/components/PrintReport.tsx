@@ -1,6 +1,7 @@
-import type { ComparacaoFinanciamento, Parametros, Simulacao } from '../lib/consorcio';
+import { cenarios, type ComparacaoFinanciamento, type Parametros, type Simulacao } from '../lib/consorcio';
 import { CONTATO } from '../lib/contato';
 import { duracao, porcento, reais, reaisCentavos } from '../lib/format';
+import { mesesCenario, parcelaReferencia, type Perfil } from '../steps/Steps';
 import { Chart } from './Chart';
 import { AVISO } from './Aviso';
 
@@ -12,62 +13,73 @@ interface Props {
   fin: ComparacaoFinanciamento;
   mes: number;
   cliente: string;
+  perfil: Perfil;
 }
 
+/** O que o cliente pode fazer com uma carta de imóvel (lista do Raul, reunião de 01/12). */
+const USOS = ['Comprar um imóvel, novo ou usado', 'Construir ou reformar', 'Quitar um financiamento', 'Vender a carta contemplada', 'Levantar capital para o seu negócio'];
+
+const CAMINHOS = [
+  { t: 'À vista', d: 'Você leva o imóvel na hora, mas tira de uma vez todo o dinheiro que tinha guardado.' },
+  { t: 'Financiamento', d: 'Você mora desde o começo, mas paga juros sobre o dinheiro emprestado, por muitos anos.' },
+  { t: 'Consórcio', d: 'Você não pega o imóvel na hora, mas paga bem menos: não tem juros, só a taxa da administradora.' },
+];
+
 /**
- * PDF para o cliente levar para casa. Ordem pensada para quem quer comprar um imóvel:
- * o plano → a carta no tempo → contra o financiamento (a alternativa real) → custo de verdade → a parcela no tempo → contato.
- * Sem CDB: comparar rendimento não é a conversa de quem quer o imóvel. Uma página A4.
+ * PDF para o cliente levar. Uma página A4, fundo branco (gasta pouca tinta), logo do Raul.
+ * Mostra só a porcentagem das taxas e só o primeiro reajuste. O bloco de comparação muda com o perfil.
  */
-export function PrintReport({ p, sim, sem, com, fin, mes, cliente }: Props) {
+export function PrintReport({ p, sim, fin, mes, cliente, perfil }: Props) {
   const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
   const pago = sim.desembolsado[mes];
-  const n = Math.max(1, Math.round(p.antecipParcelas));
-  const parcela = sim.parcela[p.antecipar ? Math.min(sim.prazo, n + 1) : 1];
-  const vsSac = fin.sac.totalJuros - sim.custoTaxasHoje;
-  const parcelaSac = fin.sac.tabela[0]?.parcela ?? 0;
-  const economiaAnt = sem.totalPagoHoje - com.totalPagoHoje;
-  const c = sim.contemplacao;
-  const contemplada = mes >= c;
-  const pctTaxas = Math.round((sim.custoTaxasHoje / p.valorCarta) * 1000) / 10;
+  const parcela = parcelaReferencia(p, sim);
+  const cen = cenarios(p, mesesCenario(sim));
+  const totalSac = fin.entrada + fin.sac.totalPago;
+  const fim = sim.prazo;
 
-  const motivos = [
-    {
-      t: 'Contra o financiamento',
-      v: vsSac >= 0 ? `${reais(vsSac)} a menos` : `${reais(-vsSac)} a mais`,
-      d: `Sem juros. A parcela começa em ${reaisCentavos(parcela)}, contra ${reaisCentavos(parcelaSac)} na 1ª do financiamento SAC. Juros do SAC: ${reais(fin.sac.totalJuros)}.`,
-    },
-    {
-      t: 'Custo real, em dinheiro de hoje',
-      v: reais(sim.totalPagoHoje),
-      d: `${reais(p.valorCarta)} de carta e ${reais(sim.custoTaxasHoje)} de taxas (${porcento(pctTaxas)} em ${duracao(sim.prazo)}). As parcelas sobem com o INCC, junto com a carta.`,
-    },
-    p.antecipar
+  const comparacao =
+    perfil === 'guardar'
       ? {
-          t: 'Com a antecipação da taxa',
-          v: `${reais(economiaAnt)} a menos`,
-          d: `A taxa cai de ${porcento(sem.taxaAdmTotal * 100)} para ${porcento(com.taxaAdmTotal * 100)}; ${n === 1 ? 'a 1ª parcela fica' : `as ${n} primeiras ficam`} em ${reaisCentavos(com.parcela[1])}.`,
+          t: 'A carta contra o CDB',
+          itens: [
+            { k: `Carta no fim do plano`, v: reais(sim.credito[fim]), cls: 'pq-green' },
+            { k: `As mesmas parcelas no CDB`, v: reais(sim.cdb[fim]), cls: '' },
+          ],
+          texto: `No CDB, o rendimento é só sobre o que você já depositou. No consórcio, a correção é sobre o valor inteiro da carta, mesmo antes de você terminar de pagar. Depois da contemplação, a carta passa a render a Selic.`,
         }
-      : {
-          t: 'Contemplação simulada',
-          v: `Mês ${c}`,
-          d: `Em ${duracao(c)}, com a carta em ${reais(sim.credito[c])}. Com lance, pode acontecer antes.`,
-        },
-  ];
-
-  // a parcela ao longo do plano (valores do ano, com o reajuste estimado pelo INCC)
-  const marcos = [1, 61, 121, 181, sim.prazo]
-    .filter((k, i, a) => k <= sim.prazo && a.indexOf(k) === i)
-    .map((k) => ({ k, rotulo: k === 1 ? 'Hoje' : k === sim.prazo ? 'Última' : `Em ${Math.round((k - 1) / 12)} anos`, v: sim.parcela[k] }));
+      : perfil === 'financiar'
+        ? {
+            t: 'Consórcio ou financiamento',
+            itens: [
+              { k: 'Parcela no consórcio', v: reaisCentavos(parcela), cls: 'pq-green' },
+              { k: `1ª parcela do financiamento`, v: reaisCentavos(fin.sac.primeiraParcela), cls: 'pq-red' },
+              { k: 'Prazo', v: `${sim.prazo} contra ${fin.sac.tabela.length} meses`, cls: '' },
+              { k: 'Juros do financiamento', v: reais(fin.sac.totalJuros), cls: 'pq-red' },
+            ],
+            texto: `No financiamento você mora desde o começo, mas paga juros. No consórcio não existe juros e não tem entrada.`,
+          }
+        : {
+            t: 'O mesmo imóvel, de três jeitos',
+            itens: [
+              { k: 'À vista', v: reais(p.valorCarta), cls: '' },
+              { k: 'Consórcio, no total', v: reais(sim.totalPagoHoje), cls: 'pq-green' },
+              { k: 'Financiamento, no total', v: reais(totalSac), cls: 'pq-red' },
+            ],
+            texto: `Valores em dinheiro de hoje. O financiamento soma a entrada e os juros.`,
+          };
 
   return (
     <div className="print" aria-hidden="true">
+      <img className="pq-marca-agua" src="/marca/rc-escuro.svg" alt="" />
       <header className="pq-head">
         <div className="pq-brand">
-          <strong className="pq-nome">
-            <b>Raul</b> Consórcio
-          </strong>
-          <span>Menos impulsividade. Mais estratégia.</span>
+          <img src="/marca/rc-escuro.svg" alt="" />
+          <div>
+            <strong className="pq-nome">
+              <b>Raul</b> Consórcio
+            </strong>
+            <span>Menos impulsividade. Mais estratégia.</span>
+          </div>
         </div>
         <div className="pq-meta">
           {cliente.trim() ? `Simulação para ${cliente.trim()}` : 'Simulação personalizada'} · {hoje}
@@ -75,18 +87,17 @@ export function PrintReport({ p, sim, sem, com, fin, mes, cliente }: Props) {
       </header>
 
       <h1 className="pq-title">
-        Consórcio de imóvel de {reais(p.valorCarta)}, em {p.prazo} meses
+        Carta de crédito de {reais(p.valorCarta)}, em {p.prazo} meses
       </h1>
       <p className="pq-sub">
-        Parcela de {reaisCentavos(parcela)} por mês{p.antecipar ? ' (com antecipação da taxa)' : ''}, com reajuste anual pelo INCC. Sem juros e sem entrada.
+        Parcela de {reaisCentavos(parcela)} por mês{p.antecipar ? ', com antecipação da taxa' : ''}. Taxa de administração de {porcento(sim.taxaAdmTotal * 100)}. A parcela tem um
+        reajuste por ano, pelo INCC.
       </p>
 
       <section className="pq-hero">
         <div>
-          <span>
-            No mês {mes} ({duracao(mes)}), {contemplada ? 'o imóvel vale, estimado pelo INCC' : 'a sua carta vale'}
-          </span>
-          <strong className="pq-red">{reais(sim.credito[mes])}</strong>
+          <span>No mês {mes} ({duracao(mes)}), a sua carta vale</span>
+          <strong className="pq-green">{reais(sim.credito[mes])}</strong>
         </div>
         <div>
           <span>E você terá pago</span>
@@ -95,12 +106,17 @@ export function PrintReport({ p, sim, sem, com, fin, mes, cliente }: Props) {
       </section>
 
       <section className="pq-chart">
-        <Chart sim={sim} mes={mes} width={690} height={230} variant="print" ate={sim.prazo} comCdb={false} />
+        <Chart sim={sim} mes={mes} width={690} height={190} variant="print" ate={sim.prazo} comCdb={perfil === 'guardar'} />
         <div className="pq-legend">
           <span>
-            <i className="pq-k pq-k--carta" />
-            Carta, depois o imóvel
+            <i className="pq-k pq-k--carta" />A carta: INCC até a contemplação, Selic depois
           </span>
+          {perfil === 'guardar' && (
+            <span>
+              <i className="pq-k pq-k--cdb" />
+              As mesmas parcelas no CDB
+            </span>
+          )}
           <span>
             <i className="pq-k pq-k--pago" />
             Quanto você pagou
@@ -108,27 +124,59 @@ export function PrintReport({ p, sim, sem, com, fin, mes, cliente }: Props) {
         </div>
       </section>
 
-      <h2 className="pq-h2">Por que o consórcio</h2>
-      <section className="pq-motivos">
-        {motivos.map((m) => (
-          <div key={m.t} className="pq-motivo">
-            <span>{m.t}</span>
-            <strong>{m.v}</strong>
-            <p>{m.d}</p>
+      <div className="pq-duas">
+        <section>
+          <h2 className="pq-h2">Se for contemplado</h2>
+          <table className="pq-cen">
+            <thead>
+              <tr>
+                <th>No mês</th>
+                <th>A carta vale</th>
+                <th>Sem usar, no fim</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cen.map((c) => (
+                <tr key={c.mes}>
+                  <td>{c.mes}</td>
+                  <td>{reais(c.naContemplacao)}</td>
+                  <td className="pq-green">{reais(c.noFim)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="pq-nota">Quanto antes a contemplação, mais a carta rende até o fim do plano. O lance ajuda a antecipar.</p>
+        </section>
+        <section>
+          <h2 className="pq-h2">{comparacao.t}</h2>
+          <dl className="pq-cmp">
+            {comparacao.itens.map((i) => (
+              <div key={i.k}>
+                <dt>{i.k}</dt>
+                <dd className={i.cls}>{i.v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="pq-nota">{comparacao.texto}</p>
+        </section>
+      </div>
+
+      <h2 className="pq-h2">À vista, financiamento ou consórcio</h2>
+      <section className="pq-caminhos">
+        {CAMINHOS.map((c) => (
+          <div key={c.t}>
+            <strong>{c.t}</strong>
+            <p>{c.d}</p>
           </div>
         ))}
       </section>
 
-      <h2 className="pq-h2">A parcela ao longo do plano</h2>
-      <section className="pq-parcelas">
-        {marcos.map((m) => (
-          <div key={m.k}>
-            <span>{m.rotulo}</span>
-            <strong>{reaisCentavos(m.v)}</strong>
-          </div>
+      <h2 className="pq-h2">O que dá para fazer com a carta</h2>
+      <ul className="pq-usos">
+        {USOS.map((u) => (
+          <li key={u}>{u}</li>
         ))}
-      </section>
-      <p className="pq-nota">Reajuste estimado pelo INCC de {porcento(p.incc)} ao ano. Em dinheiro de hoje, a parcela fica a mesma do começo ao fim.</p>
+      </ul>
 
       {CONTATO.whatsapp && (
         <section className="pq-contato">
@@ -145,9 +193,9 @@ export function PrintReport({ p, sim, sem, com, fin, mes, cliente }: Props) {
 
       <footer className="pq-foot">
         <p className="pq-premissas">
-          Premissas: taxa de administração {porcento(sim.taxaAdmTotal * 100)}, fundo de reserva {porcento(p.fundoReserva)}, INCC {porcento(p.incc)} a.a. sobre carta e parcelas (depois da
-          contemplação, como estimativa do valor do imóvel). Financiamento SAC com {porcento(p.entradaFinanciamento)} de entrada e juros de {porcento(p.jurosFinanciamento)} a.a., valores de
-          hoje, sem seguros nem TR.
+          Premissas: fundo de reserva {porcento(p.fundoReserva)}; INCC {porcento(p.incc)} ao ano sobre a carta até a contemplação e sobre a parcela; Selic {porcento(p.selic)} ao ano sobre
+          a carta depois da contemplação{p.descontarIR ? ', já sem imposto' : ''}. Financiamento SAC com {porcento(p.entradaFinanciamento)} de entrada, juros de {porcento(p.jurosFinanciamento)}{' '}
+          ao ano, {fin.sac.tabela.length} meses, sem seguros nem TR.
         </p>
         <p className="pq-aviso">{AVISO}</p>
       </footer>
