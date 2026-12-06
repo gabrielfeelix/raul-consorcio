@@ -1,12 +1,13 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { ImageUp, Link2, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, ImageUp, Link2, Plus, Trash2 } from 'lucide-react'
 import { Botao, Campo, cx, Marcador, Modal, PainelLateral, Segmentado } from '@/components/ds'
 import { CampoData } from '@/components/ds/controles'
 import { useAvisar } from '@/components/ds/Avisos'
+import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
 import { useLoja, useParceiroAtual } from '@/lib/loja'
-import { dataCurta, niveisOrdenados, plural, progressoCampanha, regraCampanha, seloCampanha, statusCampanha } from '@/lib/regras'
+import { data, dataCurta, niveisOrdenados, plural, progressoCampanha, regraCampanha, seloCampanha, statusCampanha } from '@/lib/regras'
 import type { Campanha, Nivel } from '@/lib/tipos'
 
 type Tamanho = 'destaque' | 'normal' | 'mini'
@@ -90,7 +91,15 @@ function FotoPremio({ c, className }: { c: Campanha; className?: string }) {
  * Cartão de campanha (rodada 3, ajuste de 06/12): cara de "feche X e ganhe", não de banner.
  * A foto do prêmio é um objeto dentro do cartão; o centro é a regra, o prêmio e o progresso do parceiro.
  */
-export function CartaoCampanha({ c, niveis, tamanho = 'normal', onClick, className }: { c: Campanha; niveis: Nivel[]; tamanho?: Tamanho; onClick?: () => void; className?: string }) {
+export function CartaoCampanha({ c, niveis, tamanho = 'normal', onClick, className, semDetalhe }: { c: Campanha; niveis: Nivel[]; tamanho?: Tamanho; onClick?: () => void; className?: string; semDetalhe?: boolean }) {
+  const [detalhe, setDetalhe] = useState(false)
+  if (!onClick && !semDetalhe)
+    return (
+      <>
+        <CartaoCampanha c={c} niveis={niveis} tamanho={tamanho} className={className} onClick={() => setDetalhe(true)} />
+        <DetalheCampanha c={c} niveis={niveis} aberto={detalhe} onFechar={() => setDetalhe(false)} />
+      </>
+    )
   const Raiz = onClick ? 'button' : 'div'
   const base = cx('group flex w-full overflow-hidden rounded-[16px] bg-panel text-left shadow-card', onClick && 'clicavel hover:bg-sunken/40', className)
 
@@ -100,13 +109,14 @@ export function CartaoCampanha({ c, niveis, tamanho = 'normal', onClick, classNa
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex flex-wrap items-center gap-2">
             <SeloCampanha c={c} />
-            <span className="text-[12.5px] font-medium text-faint">{c.nome}</span>
           </span>
           <span className="mt-6 text-[15px] font-medium text-dim">{regraCampanha(c)}</span>
           <span className="mt-1 font-title text-[44px] leading-[1.02] font-semibold tracking-[-0.035em] text-ink">{c.premio}</span>
-          {c.descricao && <span className="mt-3 max-w-[46ch] text-[13.5px] leading-relaxed text-dim">{c.descricao}</span>}
           <span className="mt-auto block pt-6">
-            <Progresso c={c} niveis={niveis} />
+            <Progresso c={c} niveis={niveis} compacto />
+          </span>
+          <span className="mt-5 inline-flex items-center gap-1 text-[13px] font-semibold text-ink">
+            Ver como funciona <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </span>
         </span>
         <FotoPremio c={c} className="aspect-[4/3] w-full shrink-0 sm:aspect-auto sm:w-[44%] sm:self-stretch" />
@@ -139,6 +149,109 @@ export function CartaoCampanha({ c, niveis, tamanho = 'normal', onClick, classNa
         </span>
       </span>
     </Raiz>
+  )
+}
+
+/* ---------------- Detalhe da campanha (modal) ---------------- */
+
+function Pergunta({ p, r }: { p: string; r: string }) {
+  const [aberta, setAberta] = useState(false)
+  return (
+    <div className="rounded-[12px] bg-sunken">
+      <button type="button" onClick={() => setAberta(!aberta)} aria-expanded={aberta} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[13.5px] font-semibold text-ink">
+        {p}
+        <ChevronDown className={cx('h-4 w-4 shrink-0 text-dim transition-transform', aberta && 'rotate-180')} />
+      </button>
+      {aberta && <p className="entra-pagina px-4 pb-3.5 text-[13px] leading-relaxed text-dim">{r}</p>}
+    </div>
+  )
+}
+
+/** Tudo sobre a campanha: o que ganha, o passo a passo, as regras e as dúvidas. Os cartões ficam enxutos e o detalhe mora aqui. */
+export function DetalheCampanha({ c, niveis, aberto, onFechar }: { c: Campanha; niveis: Nivel[]; aberto: boolean; onFechar: () => void }) {
+  const parceiro = useParceiroAtual()
+  const st = statusCampanha(c)
+  const m = Math.max(1, c.meta || 1)
+  const passos = [
+    { t: 'Indique quem você conhece', d: 'Pelo botão Indicar alguém. Leva um minuto.' },
+    { t: 'O Raul conversa e fecha o contrato', d: `Valem os contratos de indicação fechados de ${dataCurta(c.inicio)} a ${dataCurta(c.fim)}.` },
+    c.tipo === 'sorteio'
+      ? { t: 'Cada contrato vira um cupom', d: m === 1 ? 'Com 1 contrato você já concorre. Quanto mais contratos, mais cupons.' : `Com ${m} contratos você entra no sorteio.` }
+      : { t: `Bateu ${m} ${m === 1 ? 'contrato' : 'contratos'}, o prêmio é seu`, d: 'O Raul entra em contato para combinar a entrega.' },
+  ]
+  const duvidas = [
+    { p: 'Indicações antigas contam?', r: 'Conta a data em que o contrato fecha. Se você indicou antes e o contrato fechar dentro do período, vale.' },
+    { p: 'E se o contrato fechar depois do fim?', r: `Não entra nesta campanha. O período vai até ${data(c.fim)}.` },
+    { p: 'Quem pode participar?', r: c.niveis.length === 0 ? 'Todos os parceiros, de qualquer nível.' : `Parceiros do nível ${quemParticipa(c, niveis)}.` },
+    { p: 'A campanha muda minha comissão?', r: 'Não. A comissão do contrato continua a do seu nível; o prêmio da campanha vem além dela.' },
+  ]
+  return (
+    <Modal
+      aberto={aberto}
+      onFechar={onFechar}
+      titulo={c.nome}
+      largura={620}
+      rodape={
+        <>
+          <Botao variante="secundario" onClick={onFechar}>
+            Fechar
+          </Botao>
+          {parceiro && st !== 'encerrada' && (
+            <Botao
+              variante="marca"
+              onClick={() => {
+                onFechar()
+                abrirNovaIndicacao()
+              }}
+            >
+              <Plus /> Indicar alguém
+            </Botao>
+          )}
+        </>
+      }
+    >
+      <div className="flex flex-col gap-6">
+        <FotoPremio c={c} className="aspect-[2/1] w-full rounded-[16px]" />
+        <div className="flex flex-col items-center text-center">
+          <SeloCampanha c={c} />
+          <p className="mt-4 text-[14px] font-medium text-dim">{regraCampanha(c)}</p>
+          <p className="mt-1 font-title text-[34px] leading-tight font-semibold tracking-[-0.03em]">{c.premio}</p>
+        </div>
+        {parceiro && st !== 'agendada' && (
+          <div className="rounded-[14px] bg-sunken p-4">
+            <Progresso c={c} niveis={niveis} />
+          </div>
+        )}
+        <div>
+          <p className="mb-3 font-title text-[15px] font-semibold">Como participar</p>
+          <ol className="flex flex-col gap-3">
+            {passos.map((x, k) => (
+              <li key={k} className="flex gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-on-ink">{k + 1}</span>
+                <span>
+                  <span className="block text-[14px] font-semibold">{x.t}</span>
+                  <span className="block text-[13px] text-dim">{x.d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        {c.descricao && (
+          <div>
+            <p className="mb-1.5 font-title text-[15px] font-semibold">Detalhes</p>
+            <p className="text-[13.5px] leading-relaxed text-dim">{c.descricao}</p>
+          </div>
+        )}
+        <div>
+          <p className="mb-3 font-title text-[15px] font-semibold">Dúvidas</p>
+          <div className="flex flex-col gap-2">
+            {duvidas.map((d) => (
+              <Pergunta key={d.p} {...d} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </Modal>
   )
 }
 
@@ -338,7 +451,7 @@ export function PainelCampanha({ campanha, aberto, onFechar }: { campanha?: Camp
         </Campo>
         <div>
           <p className="mb-2 text-[13px] font-medium text-soft">Como o parceiro vai ver</p>
-          <CartaoCampanha c={previa} niveis={dados.niveis} />
+          <CartaoCampanha c={previa} niveis={dados.niveis} semDetalhe />
         </div>
         {erro && <p className="text-[13px] font-medium text-danger">{erro}</p>}
       </div>

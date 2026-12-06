@@ -8,9 +8,9 @@ import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
 import { InsigniaNivel } from '@/components/niveis/Insignia'
 import { ComoFunciona } from '@/components/niveis/ComoFunciona'
 import { NovoNivel } from './NovoNivel'
-import { BarraProgresso, Botao, BotaoLink, Card, Estatistica, Numero, PageHeader, Recebimento } from '@/components/ds'
+import { BarraProgresso, Botao, BotaoLink, Card, Estatistica, ItemLista, Lista, Modal, Numero, PageHeader, Recebimento } from '@/components/ds'
 import { useLoja, useParceiroAtual } from '@/lib/loja'
-import { baseComissao, campanhasDoParceiro, comissao, diasAte, fechouContrato, nivelDoParceiro, ordenarParaDestaque, pagamentos, primeiroNome, reais, statusCampanha } from '@/lib/regras'
+import { baseComissao, campanhasDoParceiro, comissao, dataCurta, diasAte, fechouContrato, nivelDoParceiro, ordenarParaDestaque, pagamentos, primeiroNome, reais, statusCampanha } from '@/lib/regras'
 import type { Nivel } from '@/lib/tipos'
 
 const comoGanha = (n: Nivel) => `${reais(n.valorFixo)} + ${reais(n.valorPor100k)} a cada R$ 100 mil`
@@ -27,6 +27,7 @@ export function InicioParceiro() {
   const parceiro = useParceiroAtual()
   const [sugerindo, setSugerindo] = useState(false)
   const [ajuda, setAjuda] = useState(false)
+  const [vendoPagamentos, setVendoPagamentos] = useState(false)
   if (!parceiro) return null
 
   const minhas = dados.indicacoes.filter((i) => i.parceiroId === parceiro.id)
@@ -75,14 +76,10 @@ export function InicioParceiro() {
           {proximoPag ? (
             <>
               <Recebimento valor={<Numero valor={proximoPag.valor} formato={reais} />} data={proximoPag.previsto} desde={proximoPag.indicacao.fechadoEm} />
-              <p className="mt-4 text-[13px] text-dim">
-                Comissão da indicação de <b className="font-semibold text-soft">{primeiroNome(proximoPag.indicacao.nome)}</b>, no nível {proximoPag.nivel.nome}.
-              </p>
-              {aReceber.length > 1 && <p className="mt-1 text-[13px] text-dim">Depois dela, mais {aReceber.length - 1} {aReceber.length - 1 === 1 ? 'comissão agendada' : 'comissões agendadas'}.</p>}
-              <Link href="/indicacoes" className="mt-auto flex w-full items-center justify-between rounded-[12px] bg-sunken px-4 py-3 text-[13px] transition-colors hover:bg-sunken-2">
-                <span className="text-dim">Já recebido no programa</span>
-                <b className="font-semibold text-ok tabular-nums">{reais(recebido)}</b>
-              </Link>
+              <button onClick={() => setVendoPagamentos(true)} className="clicavel mt-auto flex w-full items-center justify-between rounded-[12px] bg-sunken px-4 py-3 text-[13px] hover:bg-sunken-2">
+                <span className="font-semibold text-ink">Ver todos os pagamentos</span>
+                <ArrowRight className="h-4 w-4 text-dim" />
+              </button>
             </>
           ) : (
             <>
@@ -167,9 +164,9 @@ export function InicioParceiro() {
             </span>
           </div>
           {outras.slice(0, 2).map((c) => (
-            <Link key={c.id} href="/campanhas" className="block flex-1">
+            <div key={c.id} className="flex-1">
               <CartaoCampanha c={c} niveis={dados.niveis} tamanho="mini" className="h-full" />
-            </Link>
+            </div>
           ))}
           {outras.length === 0 && (
             <button onClick={() => setSugerindo(true)} className="clicavel flex flex-1 flex-col items-center justify-center gap-2 rounded-[16px] bg-panel p-6 text-center text-[13.5px] text-dim shadow-card hover:text-ink">
@@ -209,6 +206,45 @@ export function InicioParceiro() {
       {parceiro.viuTour && <NovoNivel parceiro={parceiro} />}
       <ModalSugestao parceiroId={parceiro.id} aberto={sugerindo} onFechar={() => setSugerindo(false)} />
       <ComoFunciona aberto={ajuda} onFechar={() => setAjuda(false)} />
+      <Modal aberto={vendoPagamentos} onFechar={() => setVendoPagamentos(false)} titulo="Seus pagamentos" subtitulo="O valor de cada comissão e quando cai na sua conta. O prazo vem do nível em que o contrato fechou." largura={520}>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-[14px] bg-sunken p-4">
+            <Estatistica rotulo="A receber" valor={reais(totalAReceber)} tamanho="sm" />
+          </div>
+          <div className="rounded-[14px] bg-sunken p-4">
+            <Estatistica rotulo="Já recebido" valor={reais(recebido)} tamanho="sm" tom="ok" />
+          </div>
+        </div>
+        <p className="mt-5 mb-2 text-[13px] font-semibold">Agendados</p>
+        <Lista>
+          {aReceber.map((p) => (
+            <ItemLista
+              key={p.indicacao.id}
+              href={`/indicacoes/${p.indicacao.id}`}
+              titulo={reais(p.valor)}
+              sub={`Indicação de ${p.indicacao.nome} · nível ${p.nivel.nome}`}
+              fim={
+                <span className="text-[12.5px]">
+                  <span className="block font-semibold text-ink">{dataCurta(p.previsto)}</span>
+                  <span className={diasAte(p.previsto) < 0 ? 'text-warn' : 'text-dim'}>{diasAte(p.previsto) < 0 ? 'processando' : diasAte(p.previsto) === 0 ? 'hoje' : `em ${diasAte(p.previsto)} dias`}</span>
+                </span>
+              }
+            />
+          ))}
+        </Lista>
+        {meusPags.some((p) => p.pago) && (
+          <>
+            <p className="mt-5 mb-2 text-[13px] font-semibold">Recebidos</p>
+            <Lista>
+              {meusPags
+                .filter((p) => p.pago)
+                .map((p) => (
+                  <ItemLista key={p.indicacao.id} href={`/indicacoes/${p.indicacao.id}`} titulo={reais(p.valor)} sub={`Indicação de ${p.indicacao.nome}`} fim={<span className="text-[12.5px] text-ok">pago {dataCurta(p.indicacao.pagoEm)}</span>} />
+                ))}
+            </Lista>
+          </>
+        )}
+      </Modal>
     </>
   )
 }

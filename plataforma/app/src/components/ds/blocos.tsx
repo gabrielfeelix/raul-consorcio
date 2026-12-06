@@ -346,10 +346,6 @@ export function Recebimento({ valor, data, desde, rotulo = 'Próximo pagamento',
           <span className="relative block h-2 rounded-full bg-sunken hachura">
             <span className={cx('cresce-x-lento absolute inset-y-0 left-0 rounded-full', dias < 0 ? 'bg-warn' : 'bg-ink')} style={{ width: `${pct}%` }} />
           </span>
-          <span className="mt-1.5 flex justify-between text-[11.5px] text-faint">
-            <span>Fechado em {new Date(ini!).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '')}</span>
-            <span>Pagamento</span>
-          </span>
         </span>
       )}
     </div>
