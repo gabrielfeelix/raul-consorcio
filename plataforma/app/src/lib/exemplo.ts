@@ -5,7 +5,7 @@
 import type { Campanha, Dados, Etapa, Evento, Indicacao, Nivel, Parceiro, Permissoes, TipoBem, Usuario } from './tipos'
 import { comissao, dataPagamento, ETAPA_POR_ID, nivelPorFechadas } from './regras'
 
-export const VERSAO_DADOS = 5
+export const VERSAO_DADOS = 6
 
 /** Proposta inicial de níveis. Valores provisórios: o Raul vai passar os definitivos. */
 export const NIVEIS_PADRAO: Nivel[] = [
@@ -216,10 +216,10 @@ export function gerarExemplo(agora = new Date()): Dados {
     return x.toISOString()
   }
   const campanhas: Campanha[] = [
-    { id: 'c_iphone', nome: 'Dezembro premiado', premio: 'iPhone 16', descricao: 'Quem fechar 2 contratos até o fim da campanha concorre a um iPhone 16.', inicio: dia(-20), fim: dia(5), niveis: [], imagem: FOTOS.iphone, criadaEm: dia(-21) },
-    { id: 'c_jantar', nome: 'Natal em família', premio: 'Jantar para dois', descricao: 'Cada contrato fechado até o Natal vale um cupom para o sorteio do jantar no Vecchio Sogno.', inicio: dia(-1), fim: dia(20), niveis: [], imagem: FOTOS.jantar, criadaEm: dia(-1) },
-    { id: 'c_viagem', nome: 'Rumo ao Platinum', premio: 'Final de semana na praia', descricao: 'Para quem é Ouro: chegue ao Platinum até março e ganhe um final de semana com acompanhante.', inicio: dia(26), fim: dia(120), niveis: ['ouro'], imagem: FOTOS.praia, criadaEm: dia(-3) },
-    { id: 'c_nov', nome: 'Novembro em dobro', premio: 'Comissão em dobro', descricao: 'Contratos fechados em novembro pagaram comissão em dobro.', inicio: dia(-40), fim: dia(-8), niveis: [], imagem: FOTOS.dobro, criadaEm: dia(-42) },
+    { id: 'c_iphone', nome: 'Dezembro premiado', premio: 'iPhone 16', descricao: 'Vale para contratos de indicação fechados entre o início e o fim da campanha. O iPhone é entregue em até 15 dias.', inicio: dia(-20), fim: dia(5), niveis: [], meta: 2, tipo: 'ganha', imagem: FOTOS.iphone, criadaEm: dia(-21) },
+    { id: 'c_jantar', nome: 'Natal em família', premio: 'Jantar para dois', descricao: 'Sorteio no dia 27 de dezembro, ao vivo no Instagram do Raul. Jantar para dois no Vecchio Sogno.', inicio: dia(-1), fim: dia(20), niveis: [], meta: 1, tipo: 'sorteio', imagem: FOTOS.jantar, criadaEm: dia(-1) },
+    { id: 'c_viagem', nome: 'Rumo ao Platinum', premio: 'Final de semana na praia', descricao: 'Para quem é Ouro: chegue ao Platinum até março e ganhe um final de semana com acompanhante.', inicio: dia(26), fim: dia(120), niveis: ['ouro'], meta: 4, tipo: 'ganha', imagem: FOTOS.praia, criadaEm: dia(-3) },
+    { id: 'c_nov', nome: 'Novembro em dobro', premio: 'Comissão em dobro', descricao: 'Contratos fechados em novembro pagaram comissão em dobro.', inicio: dia(-40), fim: dia(-8), niveis: [], meta: 1, tipo: 'ganha', imagem: FOTOS.dobro, criadaEm: dia(-42) },
   ]
   const sugestoes = parceiros[0] ? [{ id: 'sg1', parceiroId: parceiros[0].id, texto: 'Uma campanha de Dia das Mães, com um vale-presente para quem indicar.', em: dia(-2), lida: false }] : []
 

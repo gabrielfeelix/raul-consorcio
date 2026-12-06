@@ -2,23 +2,21 @@
 
 import { useRef, useState } from 'react'
 import { ImageUp, Link2, Trash2 } from 'lucide-react'
-import { Botao, Campo, cx, Marcador, Modal, PainelLateral } from '@/components/ds'
+import { Botao, Campo, cx, Marcador, Modal, PainelLateral, Segmentado } from '@/components/ds'
 import { CampoData } from '@/components/ds/controles'
 import { useAvisar } from '@/components/ds/Avisos'
-import { useLoja } from '@/lib/loja'
-import { dataCurta, niveisOrdenados, plural, seloCampanha, statusCampanha } from '@/lib/regras'
+import { useLoja, useParceiroAtual } from '@/lib/loja'
+import { dataCurta, niveisOrdenados, plural, progressoCampanha, regraCampanha, seloCampanha, statusCampanha } from '@/lib/regras'
 import type { Campanha, Nivel } from '@/lib/tipos'
 
 type Tamanho = 'destaque' | 'normal' | 'mini'
 
-const ALTURA: Record<Tamanho, string> = { destaque: 'min-h-[340px]', normal: 'min-h-[232px]', mini: 'min-h-[150px]' }
-
-/** Selo por cima da foto: vidro escuro, ponto colorido. "Termina em X dias" em âmbar, "Nova" em branco, ativa em verde. */
+/** Selo de prazo: ponto colorido + texto. "Termina em X dias" em âmbar, ativa em verde, futura em cinza. */
 export function SeloCampanha({ c, className }: { c: Campanha; className?: string }) {
   const s = seloCampanha(c)
   return (
-    <span className={cx('inline-flex h-7 items-center gap-2 rounded-full bg-black/55 px-3 text-[12px] font-semibold text-white backdrop-blur-md', className)}>
-      <span className={cx('h-1.5 w-1.5 rounded-full', s.tom === 'ok' && 'bg-[#3dcb82]', s.tom === 'aviso' && 'bg-[#f0ae4a]', s.tom === 'nova' && 'bg-white', s.tom === 'neutro' && 'bg-white/50')} />
+    <span className={cx('inline-flex h-7 items-center gap-2 rounded-full bg-sunken px-3 text-[12px] font-semibold whitespace-nowrap', s.tom === 'aviso' ? 'text-warn' : s.tom === 'neutro' ? 'text-dim' : 'text-ink', className)}>
+      <span className={cx('h-1.5 w-1.5 rounded-full', s.tom === 'ok' && 'bg-ok', s.tom === 'aviso' && 'bg-warn', s.tom === 'nova' && 'bg-ink', s.tom === 'neutro' && 'bg-faint')} />
       {s.texto}
     </span>
   )
@@ -28,45 +26,117 @@ export function quemParticipa(c: Campanha, niveis: Nivel[]) {
   return c.niveis.length === 0 ? 'Todos os níveis' : niveisOrdenados(niveis).filter((n) => c.niveis.includes(n.id)).map((n) => n.nome).join(', ')
 }
 
-/**
- * Cartão de campanha (referência App Store): a foto do prêmio ocupa o cartão, título por cima de um degradê.
- * Agendada fica em preto e branco ("vai começar"); encerrada, apagada.
- */
-export function CartaoCampanha({ c, niveis, tamanho = 'normal', onClick, className, acao }: { c: Campanha; niveis: Nivel[]; tamanho?: Tamanho; onClick?: () => void; className?: string; acao?: React.ReactNode }) {
-  const st = statusCampanha(c)
-  const Raiz = onClick ? 'button' : 'div'
+/** A meta em casinhas: uma por contrato. Cheias = fechados no período. */
+function Casinhas({ feitos, meta, ok }: { feitos: number; meta: number; ok: boolean }) {
+  const n = Math.min(meta, 10)
   return (
-    <Raiz
-      type={onClick ? 'button' : undefined}
-      onClick={onClick}
-      className={cx('group relative isolate flex w-full flex-col justify-between overflow-hidden rounded-[16px] bg-sunken text-left text-white', ALTURA[tamanho], onClick && 'clicavel', className)}
-    >
-      {c.imagem ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={c.imagem}
-          alt=""
-          className={cx('absolute inset-0 -z-10 h-full w-full object-cover transition-transform duration-700 ease-suave group-hover:scale-[1.03]', st === 'agendada' && 'grayscale', st === 'encerrada' && 'opacity-50 grayscale')}
-        />
-      ) : (
-        <span className="absolute inset-0 -z-10 bg-gradient-to-br from-[#2a2a2e] to-[#121214]" />
-      )}
-      <span className="vela-foto absolute inset-0 -z-10" />
+    <span className="flex gap-1.5" aria-hidden>
+      {Array.from({ length: n }, (_, k) => (
+        <span key={k} className={cx('h-2.5 flex-1 rounded-full', k < feitos ? (ok ? 'bg-ok' : 'bg-ink') : 'hachura bg-sunken')} />
+      ))}
+    </span>
+  )
+}
 
-      <span className={cx('flex items-start justify-between gap-2', tamanho === 'mini' ? 'p-3' : 'p-4')}>
-        <SeloCampanha c={c} />
-        {acao}
-      </span>
-
-      <span className={cx('flex flex-col', tamanho === 'destaque' ? 'items-center px-8 pb-8 text-center' : tamanho === 'mini' ? 'px-4 pb-3.5' : 'px-5 pb-5')}>
-        <span className={cx('font-medium text-white/75', tamanho === 'destaque' ? 'text-[14px]' : 'text-[12.5px]')}>{c.nome}</span>
-        <span className={cx('mt-1 font-title leading-[1.05] font-bold tracking-[-0.025em]', tamanho === 'destaque' ? 'text-[40px]' : tamanho === 'mini' ? 'text-[18px]' : 'text-[24px]')}>{c.premio}</span>
-        {tamanho !== 'mini' && c.descricao && <span className={cx('mt-2 leading-snug text-white/80', tamanho === 'destaque' ? 'max-w-[46ch] text-[14.5px]' : 'line-clamp-2 text-[13px]')}>{c.descricao}</span>}
-        {tamanho !== 'mini' && (
-          <span className={cx('mt-3 text-[12px] font-medium text-white/60')}>
-            {dataCurta(c.inicio)} a {dataCurta(c.fim)} · {quemParticipa(c, niveis)}
+/** O que o parceiro já fez na campanha (ou, para o Raul, a regra e o período). */
+function Progresso({ c, niveis, compacto }: { c: Campanha; niveis: Nivel[]; compacto?: boolean }) {
+  const { dados } = useLoja()
+  const parceiro = useParceiroAtual()
+  const st = statusCampanha(c)
+  if (st === 'agendada' || !parceiro)
+    return (
+      <p className={cx('text-dim', compacto ? 'text-[12px]' : 'text-[13px]')}>
+        {dataCurta(c.inicio)} a {dataCurta(c.fim)} · {quemParticipa(c, niveis)}
+      </p>
+    )
+  const p = progressoCampanha(dados, c, parceiro.id)
+  const texto =
+    st === 'encerrada'
+      ? p.bateu
+        ? c.tipo === 'sorteio' ? 'Você participou do sorteio' : 'Você ganhou esta campanha'
+        : `Você fechou ${p.fechados} de ${p.meta}`
+      : p.bateu
+        ? c.tipo === 'sorteio' ? `Você já está concorrendo${p.fechados > 1 ? ` com ${p.fechados} cupons` : ''}` : 'Meta batida: o prêmio é seu'
+        : c.tipo === 'sorteio' ? `Feche ${p.faltam} ${p.faltam === 1 ? 'contrato' : 'contratos'} até ${dataCurta(c.fim)} para concorrer` : `Falta${p.faltam > 1 ? 'm' : ''} ${p.faltam} ${p.faltam === 1 ? 'contrato' : 'contratos'} · até ${dataCurta(c.fim)}`
+  return (
+    <div>
+      {!compacto && (
+        <p className="mb-2 flex items-baseline justify-between text-[12.5px]">
+          <span className="font-medium text-dim">Seu progresso</span>
+          <span className="font-semibold text-ink tabular-nums">
+            {p.fechados} de {p.meta}
           </span>
-        )}
+        </p>
+      )}
+      <Casinhas feitos={p.fechados} meta={p.meta} ok={p.bateu} />
+      <p className={cx('mt-2 font-medium', compacto ? 'text-[12px]' : 'text-[13px]', p.bateu ? 'text-ok' : 'text-soft')}>{texto}</p>
+    </div>
+  )
+}
+
+function FotoPremio({ c, className }: { c: Campanha; className?: string }) {
+  const st = statusCampanha(c)
+  return (
+    <span className={cx('relative block overflow-hidden rounded-[14px] bg-sunken', className)}>
+      {c.imagem && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={c.imagem} alt={c.premio} className={cx('absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-suave group-hover:scale-[1.04]', st === 'agendada' && 'grayscale', st === 'encerrada' && 'opacity-60 grayscale')} />
+      )}
+    </span>
+  )
+}
+
+/**
+ * Cartão de campanha (rodada 3, ajuste de 06/12): cara de "feche X e ganhe", não de banner.
+ * A foto do prêmio é um objeto dentro do cartão; o centro é a regra, o prêmio e o progresso do parceiro.
+ */
+export function CartaoCampanha({ c, niveis, tamanho = 'normal', onClick, className }: { c: Campanha; niveis: Nivel[]; tamanho?: Tamanho; onClick?: () => void; className?: string }) {
+  const Raiz = onClick ? 'button' : 'div'
+  const base = cx('group flex w-full overflow-hidden rounded-[16px] bg-panel text-left shadow-card', onClick && 'clicavel hover:bg-sunken/40', className)
+
+  if (tamanho === 'destaque')
+    return (
+      <Raiz type={onClick ? 'button' : undefined} onClick={onClick} className={cx(base, 'flex-col gap-6 p-6 sm:flex-row sm:p-7')}>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="flex flex-wrap items-center gap-2">
+            <SeloCampanha c={c} />
+            <span className="text-[12.5px] font-medium text-faint">{c.nome}</span>
+          </span>
+          <span className="mt-6 text-[15px] font-medium text-dim">{regraCampanha(c)}</span>
+          <span className="mt-1 font-title text-[44px] leading-[1.02] font-semibold tracking-[-0.035em] text-ink">{c.premio}</span>
+          {c.descricao && <span className="mt-3 max-w-[46ch] text-[13.5px] leading-relaxed text-dim">{c.descricao}</span>}
+          <span className="mt-auto block pt-6">
+            <Progresso c={c} niveis={niveis} />
+          </span>
+        </span>
+        <FotoPremio c={c} className="aspect-[4/3] w-full shrink-0 sm:aspect-auto sm:w-[44%] sm:self-stretch" />
+      </Raiz>
+    )
+
+  if (tamanho === 'mini')
+    return (
+      <Raiz type={onClick ? 'button' : undefined} onClick={onClick} className={cx(base, 'items-center gap-4 p-3 pr-4')}>
+        <FotoPremio c={c} className="h-[84px] w-[84px] shrink-0 rounded-[12px]" />
+        <span className="min-w-0 flex-1">
+          <SeloCampanha c={c} className="h-6 px-2.5 text-[11.5px]" />
+          <span className="mt-1.5 block truncate font-title text-[16px] leading-tight font-semibold text-ink">{c.premio}</span>
+          <span className="mt-0.5 block truncate text-[12.5px] text-dim">{regraCampanha(c)}</span>
+        </span>
+      </Raiz>
+    )
+
+  return (
+    <Raiz type={onClick ? 'button' : undefined} onClick={onClick} className={cx(base, 'flex-col p-3')}>
+      <FotoPremio c={c} className="aspect-[21/9] w-full" />
+      <span className="flex flex-1 flex-col px-2.5 pt-4 pb-2">
+        <span className="flex items-center justify-between gap-2">
+          <SeloCampanha c={c} />
+        </span>
+        <span className="mt-3 text-[13px] font-medium text-dim">{regraCampanha(c)}</span>
+        <span className="mt-0.5 font-title text-[24px] leading-tight font-semibold tracking-[-0.025em] text-ink">{c.premio}</span>
+        <span className="mt-auto block pt-4">
+          <Progresso c={c} niveis={niveis} compacto />
+        </span>
       </span>
     </Raiz>
   )
@@ -180,16 +250,18 @@ export function PainelCampanha({ campanha, aberto, onFechar }: { campanha?: Camp
   const [inicio, setInicio] = useState(campanha?.inicio.slice(0, 10) ?? hojeISO())
   const [fim, setFim] = useState(campanha?.fim.slice(0, 10) ?? emDias(30))
   const [niveis, setNiveis] = useState<string[]>(campanha?.niveis ?? [])
+  const [meta, setMeta] = useState(campanha?.meta ?? 2)
+  const [tipo, setTipo] = useState<Campanha['tipo']>(campanha?.tipo ?? 'ganha')
   const [erro, setErro] = useState('')
   const [confirmando, setConfirmando] = useState(false)
 
-  const previa: Campanha = { id: campanha?.id ?? 'previa', nome: nome || 'Nome da campanha', premio: premio || 'Prêmio', descricao, imagem, inicio: `${inicio}T00:00:00`, fim: `${fim}T23:59:00`, niveis, criadaEm: campanha?.criadaEm ?? new Date().toISOString() }
+  const previa: Campanha = { id: campanha?.id ?? 'previa', nome: nome || 'Nome da campanha', premio: premio || 'Prêmio', descricao, imagem, meta, tipo, inicio: `${inicio}T00:00:00`, fim: `${fim}T23:59:00`, niveis, criadaEm: campanha?.criadaEm ?? new Date().toISOString() }
 
   function salvar() {
     if (!premio.trim() || !nome.trim()) return setErro('Dê um nome e diga qual é o prêmio.')
     if (!imagem) return setErro('Envie a foto do prêmio: é ela que chama a atenção do parceiro.')
     if (fim < inicio) return setErro('O fim tem que ser depois do início.')
-    salvarCampanha({ id: campanha?.id, nome: nome.trim(), premio: premio.trim(), descricao: descricao.trim(), imagem, inicio: `${inicio}T00:00:00`, fim: `${fim}T23:59:00`, niveis })
+    salvarCampanha({ id: campanha?.id, nome: nome.trim(), premio: premio.trim(), descricao: descricao.trim(), imagem, meta: Math.max(1, meta), tipo, inicio: `${inicio}T00:00:00`, fim: `${fim}T23:59:00`, niveis })
     avisar?.(campanha ? 'Campanha atualizada' : 'Campanha publicada: os parceiros foram avisados')
     onFechar()
   }
@@ -229,8 +301,23 @@ export function PainelCampanha({ campanha, aberto, onFechar }: { campanha?: Camp
             <input className="campo" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Dezembro premiado" />
           </Campo>
         </div>
-        <Campo rotulo="Como funciona">
-          <textarea className="campo min-h-[76px] py-2" value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: quem fechar 2 contratos até o fim do mês ganha um iPhone." />
+        <div className="grid gap-4 sm:grid-cols-[150px_1fr]">
+          <Campo rotulo="Meta (contratos)" dica="Fechados dentro do período.">
+            <input className="campo" type="number" min={1} max={20} value={meta} onChange={(e) => setMeta(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} />
+          </Campo>
+          <Campo rotulo="Ao bater a meta" grupo>
+            <Segmentado
+              opcoes={[
+                { id: 'ganha' as const, rotulo: 'Ganha o prêmio' },
+                { id: 'sorteio' as const, rotulo: 'Concorre no sorteio' },
+              ]}
+              valor={tipo}
+              onChange={setTipo}
+            />
+          </Campo>
+        </div>
+        <Campo rotulo="Detalhes">
+          <textarea className="campo min-h-[76px] py-2" value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: vale para contratos de indicação fechados até 31/12." />
         </Campo>
         <div className="grid grid-cols-2 gap-3">
           <Campo rotulo="Começa em" grupo>

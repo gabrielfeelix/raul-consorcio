@@ -21,8 +21,17 @@ export function EtapaParceiro({ etapa }: { etapa: Etapa }) {
   return <Pilula tom={TOM_ETAPA[etapa]}>{ETAPA_POR_ID[etapa].rotuloParceiro}</Pilula>
 }
 
+/** O que cada fase quer dizer, em uma linha, para o parceiro entender sem perguntar (Raul, 55:00). */
+export const DESCRICAO_PARCEIRO: Partial<Record<Etapa, string>> = {
+  nova: 'O Raul recebeu sua indicação',
+  contato: 'Primeira conversa com a pessoa',
+  negociacao: 'Montando a proposta certa',
+  fechado: 'Sua comissão foi agendada',
+  pago: 'O dinheiro caiu na sua conta',
+}
+
 /** Passo a passo que o parceiro vê: Recebida → Raul fez contato → Negociação → Contrato fechado → Comissão recebida. */
-export function PassosParceiro({ etapa, className, rotulos = false }: { etapa: Etapa; className?: string; rotulos?: boolean }) {
+export function PassosParceiro({ etapa, className, rotulos = false, descricoes = false }: { etapa: Etapa; className?: string; rotulos?: boolean; descricoes?: boolean }) {
   const pos = etapa === 'sem_resposta' ? 1 : etapa === 'perdido' ? -1 : TRILHA_PARCEIRO.indexOf(etapa)
   return (
     <div className={cx('flex items-start gap-1', className)}>
@@ -30,7 +39,7 @@ export function PassosParceiro({ etapa, className, rotulos = false }: { etapa: E
         const feito = pos >= 0 && k <= pos
         return (
           <div key={e} className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span className="block h-1 overflow-hidden rounded-full bg-sunken-2">
+            <span className="block h-1.5 overflow-hidden rounded-full bg-sunken-2">
               {feito && <span className={cx('cresce-x block h-full rounded-full', etapa === 'sem_resposta' && k === pos ? 'bg-warn' : k >= 3 ? 'bg-ok' : 'bg-ink')} style={{ animationDelay: `${k * 90}ms` }} />}
             </span>
             {rotulos && (
@@ -39,6 +48,7 @@ export function PassosParceiro({ etapa, className, rotulos = false }: { etapa: E
                 <span className="truncate">{ETAPA_POR_ID[e].rotuloParceiro}</span>
               </span>
             )}
+            {descricoes && <span className={cx('hidden text-[11.5px] leading-snug sm:block', feito ? 'text-dim' : 'text-faint/70')}>{DESCRICAO_PARCEIRO[e]}</span>}
           </div>
         )
       })}

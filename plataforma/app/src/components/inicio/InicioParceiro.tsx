@@ -8,9 +8,9 @@ import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
 import { InsigniaNivel } from '@/components/niveis/Insignia'
 import { ComoFunciona } from '@/components/niveis/ComoFunciona'
 import { NovoNivel } from './NovoNivel'
-import { BarraProgresso, Botao, BotaoLink, Card, ContagemData, Estatistica, Numero, PageHeader } from '@/components/ds'
+import { BarraProgresso, Botao, BotaoLink, Card, Estatistica, Numero, PageHeader, Recebimento } from '@/components/ds'
 import { useLoja, useParceiroAtual } from '@/lib/loja'
-import { baseComissao, campanhasDoParceiro, comissao, data, diasAte, fechouContrato, nivelDoParceiro, ordenarParaDestaque, pagamentos, primeiroNome, reais, statusCampanha } from '@/lib/regras'
+import { baseComissao, campanhasDoParceiro, comissao, diasAte, fechouContrato, nivelDoParceiro, ordenarParaDestaque, pagamentos, primeiroNome, reais, statusCampanha } from '@/lib/regras'
 import type { Nivel } from '@/lib/tipos'
 
 const comoGanha = (n: Nivel) => `${reais(n.valorFixo)} + ${reais(n.valorPor100k)} a cada R$ 100 mil`
@@ -71,24 +71,24 @@ export function InicioParceiro() {
           )}
         </div>
 
-        <Card data-tour="card-receber" className="flex flex-col items-center p-6 text-center">
-          <p className="text-[13px] font-medium text-dim">Próximo pagamento</p>
+        <Card data-tour="card-receber" className="flex flex-col p-6">
           {proximoPag ? (
             <>
-              <ContagemData data={proximoPag.previsto} className="mt-4" />
-              <p className="mt-5 font-title text-[40px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
-                <Numero valor={proximoPag.valor} formato={reais} />
+              <Recebimento valor={<Numero valor={proximoPag.valor} formato={reais} />} data={proximoPag.previsto} desde={proximoPag.indicacao.fechadoEm} />
+              <p className="mt-4 text-[13px] text-dim">
+                Comissão da indicação de <b className="font-semibold text-soft">{primeiroNome(proximoPag.indicacao.nome)}</b>, no nível {proximoPag.nivel.nome}.
               </p>
-              <p className="mt-2 text-[13px] text-dim">
-                Indicação de {primeiroNome(proximoPag.indicacao.nome)} · {data(proximoPag.previsto)}
-              </p>
+              {aReceber.length > 1 && <p className="mt-1 text-[13px] text-dim">Depois dela, mais {aReceber.length - 1} {aReceber.length - 1 === 1 ? 'comissão agendada' : 'comissões agendadas'}.</p>}
               <Link href="/indicacoes" className="mt-auto flex w-full items-center justify-between rounded-[12px] bg-sunken px-4 py-3 text-[13px] transition-colors hover:bg-sunken-2">
                 <span className="text-dim">Já recebido no programa</span>
                 <b className="font-semibold text-ok tabular-nums">{reais(recebido)}</b>
               </Link>
             </>
           ) : (
-            <p className="my-auto max-w-[30ch] py-8 text-[13.5px] text-dim">Quando um contrato de indicação sua fechar, a data e o valor aparecem aqui, com a contagem dos dias.</p>
+            <>
+              <p className="text-[13px] font-medium text-dim">Próximo pagamento</p>
+              <p className="my-auto max-w-[32ch] py-8 text-[13.5px] text-dim">Quando um contrato de indicação sua fechar, o valor e a data aparecem aqui.</p>
+            </>
           )}
         </Card>
       </div>

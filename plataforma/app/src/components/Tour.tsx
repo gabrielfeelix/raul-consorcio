@@ -7,6 +7,7 @@ import { Botao, cx, Portal } from '@/components/ds'
 import { useLoja, useParceiroAtual } from '@/lib/loja'
 import { niveisOrdenados } from '@/lib/regras'
 import { Selo } from './layout/Marca'
+import { ComoFunciona } from './niveis/ComoFunciona'
 
 interface Passo {
   alvo?: string
@@ -24,6 +25,8 @@ export function Tour() {
   const caminho = usePathname()
   const router = useRouter()
   const [ativo, setAtivo] = useState(false)
+  // primeiro o modal ilustrado (como funciona), depois o tour pela tela
+  const [apresentando, setApresentando] = useState(false)
   const [i, setI] = useState(0)
   const [ret, setRet] = useState<DOMRect | null>(null)
 
@@ -33,6 +36,7 @@ export function Tour() {
       titulo: `Bem-vindo, ${parceiro?.nome.split(' ')[0] ?? ''}`,
       texto: 'Todo cliente do Raul pode ser parceiro: você indica quem conhece, o Raul conduz a conversa e você recebe quando o contrato fecha. Em seis passos, veja onde fica cada coisa.',
     },
+    { alvo: 'card-campanha', titulo: 'Campanhas', texto: 'A campanha mais urgente ou mais nova fica em destaque aqui, com a foto do prêmio. As outras ficam ao lado e na tela Campanhas.' },
     { alvo: 'btn-indicar', titulo: 'Indicar leva cerca de 1 minuto', texto: 'Basta o nome, o telefone e quem é a pessoa: “meu pai”, “cunhado, quer sair do aluguel”. Quanto mais contexto, melhor o Raul conduz a conversa.' },
     {
       alvo: 'card-nivel',
@@ -48,8 +52,8 @@ export function Tour() {
 
   const iniciar = useCallback(() => {
     if (caminho !== '/inicio') router.push('/inicio')
-    setI(0)
-    setAtivo(true)
+    setI(1)
+    setApresentando(true)
   }, [caminho, router])
 
   useEffect(() => {
@@ -60,7 +64,10 @@ export function Tour() {
 
   useEffect(() => {
     if (parceiro && !parceiro.viuTour && caminho === '/inicio') {
-      const t = setTimeout(() => setAtivo(true), 600)
+      const t = setTimeout(() => {
+        setI(1)
+        setApresentando(true)
+      }, 600)
       return () => clearTimeout(t)
     }
   }, [parceiro, caminho])
@@ -85,6 +92,17 @@ export function Tour() {
     if (parceiro) marcarTourVisto(parceiro.id)
   }
 
+  if (apresentando)
+    return (
+      <ComoFunciona
+        aberto
+        onFechar={() => {
+          setApresentando(false)
+          if (parceiro && !parceiro.viuTour) marcarTourVisto(parceiro.id)
+        }}
+        onTerminar={() => setAtivo(true)}
+      />
+    )
   if (!ativo || !passo) return null
 
   const pad = 8

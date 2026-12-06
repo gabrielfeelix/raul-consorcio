@@ -340,3 +340,17 @@ export function acessoDe(permissoes: Permissoes | undefined, funcao: Funcao, tel
   if (funcao === 'admin') return 'editar'
   return permissoes?.[funcao]?.[tela] ?? 'nenhum'
 }
+
+/** Contratos do parceiro fechados dentro do período da campanha, e quanto falta para a meta. */
+export function progressoCampanha(dados: Dados, c: Campanha, parceiroId: string) {
+  const fechados = dados.indicacoes.filter((i) => i.parceiroId === parceiroId && fechouContrato(i) && dentro(i.fechadoEm, new Date(c.inicio), new Date(c.fim))).length
+  const meta = Math.max(1, c.meta || 1)
+  return { fechados, meta, faltam: Math.max(0, meta - fechados), bateu: fechados >= meta }
+}
+
+/** A regra em uma frase: "Feche 2 contratos e ganhe" / "Cada contrato vale um cupom". */
+export function regraCampanha(c: Campanha) {
+  const m = Math.max(1, c.meta || 1)
+  if (c.tipo === 'sorteio') return m === 1 ? 'Cada contrato fechado vale um cupom no sorteio' : `Feche ${m} contratos e concorra`
+  return m === 1 ? 'Feche 1 contrato e ganhe' : `Feche ${m} contratos e ganhe`
+}

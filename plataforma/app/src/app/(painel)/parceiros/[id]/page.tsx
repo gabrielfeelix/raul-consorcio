@@ -106,7 +106,7 @@ export default function ParceiroDetalhe({ params }: { params: Promise<{ id: stri
               <Vazio titulo={todas.length ? 'Nenhuma indicação neste filtro' : `${primeiroNome(p.nome)} ainda não indicou ninguém`} texto={todas.length ? undefined : 'Você pode cadastrar uma indicação em nome dele pelo botão acima.'} />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-[13.5px] md:min-w-[720px]">
+                <table className="w-full text-[13.5px] md:min-w-[760px] [&_td]:whitespace-nowrap">
                   <thead>
                     <tr className="text-left text-[12px] text-faint">
                       <th className="px-4 py-2.5 font-medium sm:px-5">Indicado</th>

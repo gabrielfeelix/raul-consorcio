@@ -252,7 +252,7 @@ const MES = (d: Date) => d.toLocaleDateString('pt-BR', { month: 'short' }).repla
  * Folha de calendário com os dias que faltam (referência: calendário de destacar).
  * Duas folhas atrás sugerem o bloco; o número grande é o que importa.
  */
-export function ContagemData({ data, className }: { data: string; className?: string }) {
+export function ContagemData({ data, className, compacta }: { data: string; className?: string; compacta?: boolean }) {
   const alvo = new Date(data)
   const hoje = new Date()
   hoje.setHours(0, 0, 0, 0)
@@ -260,15 +260,19 @@ export function ContagemData({ data, className }: { data: string; className?: st
   b.setHours(0, 0, 0, 0)
   const dias = Math.round((b.getTime() - hoje.getTime()) / 86_400_000)
   return (
-    <div className={cx('relative h-[150px] w-[132px] shrink-0', className)} aria-label={dias <= 0 ? 'Pagamento previsto para hoje' : `Faltam ${dias} dias`}>
+    <div className={cx('relative shrink-0', compacta ? 'h-[112px] w-[96px]' : 'h-[150px] w-[132px]', className)} aria-label={dias < 0 ? 'Pagamento em processamento' : dias === 0 ? 'Previsto para hoje' : `Faltam ${dias} dias`}>
       <span className="absolute inset-x-2 top-3 bottom-0 rotate-[4deg] rounded-[16px] bg-sunken-2/60" />
       <span className="absolute inset-x-1 top-1.5 bottom-1 -rotate-[2deg] rounded-[16px] bg-sunken-2" />
       <span className="absolute inset-0 flex flex-col overflow-hidden rounded-[16px] bg-ink text-on-ink shadow-[0_18px_40px_-18px_rgb(0_0_0/0.6)]">
-        <span className="flex h-8 items-center justify-center bg-on-ink/[0.08] text-[11.5px] font-semibold tracking-[0.08em] uppercase opacity-75">
+        <span className={cx('flex items-center justify-center bg-on-ink/[0.08] font-semibold tracking-[0.08em] uppercase opacity-75', compacta ? 'h-6 text-[10px]' : 'h-8 text-[11.5px]')}>
           {alvo.getDate()} {MES(alvo)}
         </span>
         <span className="flex flex-1 flex-col items-center justify-center">
-          <span className="font-title text-[56px] leading-none font-bold tracking-[-0.05em] tabular-nums">{dias <= 0 ? 'Hoje' : dias}</span>
+          {dias < 0 ? (
+            <span className={cx('px-2 text-center font-title leading-tight font-bold', compacta ? 'text-[13px]' : 'text-[17px]')}>Em processamento</span>
+          ) : (
+            <span className={cx('font-title leading-none font-bold tracking-[-0.05em] tabular-nums', compacta ? (dias === 0 ? 'text-[28px]' : 'text-[38px]') : dias === 0 ? 'text-[40px]' : 'text-[56px]')}>{dias === 0 ? 'Hoje' : dias}</span>
+          )}
           {dias > 0 && <span className="mt-1 text-[12.5px] font-semibold opacity-70">{dias === 1 ? 'dia' : 'dias'}</span>}
         </span>
       </span>
@@ -308,5 +312,46 @@ export function PainelLateral({ aberto, onFechar, titulo, subtitulo, children, r
         </div>
       </div>
     </Portal>
+  )
+}
+
+/* ---------------- Recebimento (valor + data) ---------------- */
+
+const dataLonga = (d: Date) => d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })
+
+/**
+ * Próximo pagamento como um componente só (pedido de 06/12): o valor é o protagonista, a data vem logo abaixo,
+ * e uma linha do fechamento até o pagamento mostra a data se aproximando.
+ */
+export function Recebimento({ valor, data, desde, rotulo = 'Próximo pagamento', tamanho = 'lg', className }: { valor: ReactNode; data: string; desde?: string; rotulo?: ReactNode; tamanho?: 'md' | 'lg'; className?: string }) {
+  const alvo = new Date(data)
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+  const b = new Date(alvo)
+  b.setHours(0, 0, 0, 0)
+  const dias = Math.round((b.getTime() - hoje.getTime()) / 86_400_000)
+  const ini = desde ? new Date(desde).getTime() : undefined
+  const pct = ini !== undefined ? Math.max(4, Math.min(100, ((Date.now() - ini) / Math.max(1, alvo.getTime() - ini)) * 100)) : undefined
+  const quando = dias < 0 ? 'em processamento' : dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`
+  return (
+    <div className={cx('flex flex-col', className)}>
+      <span className="text-[13px] font-medium text-dim">{rotulo}</span>
+      <span className={cx('mt-2 font-title leading-none font-semibold tracking-[-0.035em] text-ink tabular-nums', tamanho === 'lg' ? 'text-[48px]' : 'text-[34px]')}>{valor}</span>
+      <span className={cx('mt-3 flex flex-wrap items-baseline gap-x-2', tamanho === 'lg' ? 'text-[16px]' : 'text-[14px]')}>
+        <span className="font-semibold text-ink">{dataLonga(alvo)}</span>
+        <span className={cx('font-medium', dias < 0 ? 'text-warn' : dias <= 7 ? 'text-ok' : 'text-dim')}>{quando}</span>
+      </span>
+      {pct !== undefined && (
+        <span className="mt-4 block">
+          <span className="relative block h-2 rounded-full bg-sunken hachura">
+            <span className={cx('cresce-x-lento absolute inset-y-0 left-0 rounded-full', dias < 0 ? 'bg-warn' : 'bg-ink')} style={{ width: `${pct}%` }} />
+          </span>
+          <span className="mt-1.5 flex justify-between text-[11.5px] text-faint">
+            <span>Fechado em {new Date(ini!).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '')}</span>
+            <span>Pagamento</span>
+          </span>
+        </span>
+      )}
+    </div>
   )
 }

@@ -16,14 +16,15 @@ const ICONES = {
 
 const CANAL: Record<string, string> = { whatsapp: 'WhatsApp', ligacao: 'Ligação', email: 'E-mail', presencial: 'Presencial' }
 
-export function LinhaDoTempo({ eventos, editavel, onAlternar }: { eventos: Evento[]; editavel?: boolean; onAlternar?: (id: string) => void }) {
-  const lista = [...eventos].filter((e) => new Date(e.em) <= new Date()).sort((a, b) => b.em.localeCompare(a.em))
+/** `espacado`: mais ar entre os passos e texto maior (visão do parceiro, pedido do Raul). */
+export function LinhaDoTempo({ eventos, editavel, onAlternar, espacado, limite }: { eventos: Evento[]; editavel?: boolean; onAlternar?: (id: string) => void; espacado?: boolean; limite?: number }) {
+  const lista = [...eventos].filter((e) => new Date(e.em) <= new Date()).sort((a, b) => b.em.localeCompare(a.em)).slice(0, limite ?? Infinity)
   return (
     <ol className="relative">
       {lista.map((e, k) => {
         const Icone = e.tipo === 'contato' && e.canal === 'presencial' ? Users : ICONES[e.tipo]
         return (
-          <li key={e.id} className="group relative flex gap-3 pb-4">
+          <li key={e.id} className={cx('group relative flex gap-3', espacado ? 'pb-7' : 'pb-4')}>
             {k < lista.length - 1 && <span className="absolute top-8 left-[15px] h-[calc(100%-28px)] w-px bg-line" />}
             <span
               className={cx(
@@ -34,11 +35,11 @@ export function LinhaDoTempo({ eventos, editavel, onAlternar }: { eventos: Event
               <Icone className="h-[15px] w-[15px]" />
             </span>
             <div className="min-w-0 flex-1 pt-1">
-              <p className="text-[13.5px] text-ink">
+              <p className={cx('text-ink', espacado ? 'text-[14.5px] font-medium' : 'text-[13.5px]')}>
                 {e.texto}
                 {e.canal && e.tipo !== 'contato' && <span className="text-dim"> · {CANAL[e.canal]}</span>}
               </p>
-              <p className="text-[12px] text-faint">
+              <p className={cx('text-faint', espacado ? 'mt-0.5 text-[12.5px]' : 'text-[12px]')}>
                 {new Date(e.em).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).replace('.', '')}
                 {editavel && !e.visivelParceiro && <span className="ml-1.5 text-faint">· só você vê</span>}
               </p>

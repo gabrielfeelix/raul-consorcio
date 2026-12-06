@@ -5,10 +5,11 @@ import { Search, UserPlus, X } from 'lucide-react'
 import { Avatar, Botao, Card, cx, Medalha, PageHeader, Paginacao, Pilula, Progresso, useLinhaClicavel, usePaginacao, Vazio } from '@/components/ds'
 import { abrirNovoParceiro } from '@/components/acoes/Acoes'
 import { InsigniaNivel } from '@/components/niveis/Insignia'
-import { useLoja } from '@/lib/loja'
+import { useLoja, useAcesso } from '@/lib/loja'
 import { data, fechouContrato, formatarTelefone, niveisOrdenados, nivelDoParceiro, pagamentos, reais } from '@/lib/regras'
 
 export default function Parceiros() {
+  const podeEditar = useAcesso('parceiros') === 'editar'
   const { dados, sessao } = useLoja()
   const linha = useLinhaClicavel()
   const [q, setQ] = useState('')
@@ -43,9 +44,11 @@ export default function Parceiros() {
         title="Parceiros"
         subtitle={`Clientes que indicam. ${dados.parceiros.length} parceiros${pendentes ? `, ${pendentes === 1 ? '1 convite pendente' : `${pendentes} convites pendentes`}` : ''}.`}
         actions={
-          <Botao variante="marca" onClick={abrirNovoParceiro}>
-            <UserPlus /> Novo parceiro
-          </Botao>
+          podeEditar && (
+            <Botao variante="marca" onClick={abrirNovoParceiro}>
+              <UserPlus /> Novo parceiro
+            </Botao>
+          )
         }
       />
 

@@ -103,6 +103,10 @@ export interface Campanha {
   niveis: string[]
   /** Foto do prêmio: URL ou imagem enviada (data URL). */
   imagem: string
+  /** Meta: contratos fechados dentro do período para ganhar (ou concorrer). */
+  meta: number
+  /** Ganha direto ao bater a meta, ou concorre a um sorteio. */
+  tipo: 'ganha' | 'sorteio'
   /** Quando foi publicada (define o selo "Nova" e a notificação). */
   criadaEm: string
 }

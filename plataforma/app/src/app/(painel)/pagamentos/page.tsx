@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { AlertCircle, CalendarClock, Check, CheckCircle2, Pencil, RotateCcw, Wallet } from 'lucide-react'
 import { Avatar, Botao, BotaoIcone, CampoData, Card, cx, Medalha, Metrica, Modal, Numero, PageHeader, Paginacao, Segmentado, Selecao, useLinhaClicavel, usePaginacao, Vazio } from '@/components/ds'
 import { useAvisar } from '@/components/ds/Avisos'
-import { useLoja } from '@/lib/loja'
+import { useLoja, useAcesso } from '@/lib/loja'
 import type { Indicacao } from '@/lib/tipos'
 import { data, diasAte, niveisOrdenados, pagamentos, plural, reais, type Pagamento } from '@/lib/regras'
 
@@ -54,6 +54,7 @@ function Urgencia({ p }: { p: Pagamento }) {
 }
 
 export default function Pagamentos() {
+  const podeEditar = useAcesso('pagamentos') === 'editar'
   const { dados, moverEtapa, sessao, substituirIndicacao, reverterPagamento, editarPagamento } = useLoja()
   const avisar = useAvisar()
   const linha = useLinhaClicavel()
@@ -116,7 +117,7 @@ export default function Pagamentos() {
   }
 
   const acao = (p: Pagamento) =>
-    p.pago ? (
+    !podeEditar ? null : p.pago ? (
       <BotaoIcone rotulo="Editar pagamento" onClick={() => abrirEdicao(p)}>
         <Pencil />
       </BotaoIcone>

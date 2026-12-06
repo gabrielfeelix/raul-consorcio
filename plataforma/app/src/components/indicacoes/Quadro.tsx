@@ -7,7 +7,7 @@ import { Globe, MessageCircle, MoreHorizontal, Plus, Search, X } from 'lucide-re
 import { Avatar, Botao, Card, Contagem, cx, Flutuante, PageHeader, Paginacao, Segmentado, Selecao, useLinhaClicavel, usePaginacao } from '@/components/ds'
 import { useAvisar } from '@/components/ds/Avisos'
 import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
-import { useLoja } from '@/lib/loja'
+import { useLoja, useAcesso } from '@/lib/loja'
 import type { Etapa, Indicacao } from '@/lib/tipos'
 import { ETAPAS, ETAPA_POR_ID, formatarTelefone, haQuanto, linkWhatsApp, primeiroNome, reaisCurto, TIPOS_BEM } from '@/lib/regras'
 import { EtapaPilula } from './Etapa'
@@ -43,10 +43,11 @@ function Cartao({ i, onMover, arrastando, setArrastando }: { i: Indicacao; onMov
   const tipo = TIPOS_BEM.find((t) => t.id === i.tipoBem)?.rotulo
   const tentativas = i.eventos.filter((e) => e.tipo === 'sem_resposta').length
   const parada = estaParada(i)
+  const podeMover = useAcesso('indicacoes') === 'editar'
 
   return (
     <div
-      draggable
+      draggable={podeMover}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', i.id)
         e.dataTransfer.effectAllowed = 'move'
@@ -115,6 +116,7 @@ function Cartao({ i, onMover, arrastando, setArrastando }: { i: Indicacao; onMov
 }
 
 export function Quadro() {
+  const podeEditar = useAcesso('indicacoes') === 'editar'
   const { dados, moverEtapa, substituirIndicacao } = useLoja()
   const avisar = useAvisar()
   const busca = useSearchParams()
@@ -163,9 +165,11 @@ export function Quadro() {
               valor={vista}
               onChange={setVista}
             />
-            <Botao variante="marca" onClick={() => abrirNovaIndicacao()}>
-              <Plus /> Nova indicação
-            </Botao>
+            {podeEditar && (
+              <Botao variante="marca" onClick={() => abrirNovaIndicacao()}>
+                <Plus /> Nova indicação
+              </Botao>
+            )}
           </>
         }
       />
