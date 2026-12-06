@@ -92,8 +92,7 @@ export function TimeChart({ sim, mes, onMes, ate }: Props) {
   // rótulo do pago: abaixo do ponto, a menos que caia em cima da bolinha (perto da base); aí vai para cima
   const pagoBaixo = Math.max(yc + 22, yp + 20);
   const pagoY = pagoBaixo <= baseY - 28 ? pagoBaixo : yp - 12;
-  const credY = pagoY < yp ? Math.min(yc - 10, pagoY - 20) : yc - 10;
-
+  
   return (
     <div
       className={`tchart${ativo ? ' is-dragging' : ''}`}
@@ -150,16 +149,12 @@ export function TimeChart({ sim, mes, onMes, ate }: Props) {
             </text>
           ))}
 
-          {(!temC || x(c) - L > 270) && (
-            <text x={L} y={14} className="tchart__fasel">
-              Antes da contemplação
-            </text>
-          )}
+
           {temC && (
             <>
               <line x1={x(c)} x2={x(c)} y1={22} y2={baseY} className="tchart__contem" />
               <text x={x(c) + 10} y={14} className="tchart__fasel tchart__fasel--sel" textAnchor={x(c) + (W < 560 ? 150 : 400) > W ? 'end' : 'start'} dx={x(c) + (W < 560 ? 150 : 400) > W ? -20 : 0}>
-                {`Contemplação, mês ${c}: a carta passa a render a Selic`}
+                {`Contemplação`}
               </text>
             </>
           )}
@@ -182,9 +177,6 @@ export function TimeChart({ sim, mes, onMes, ate }: Props) {
           <circle cx={cx} cy={yp} r={4.5} className="tchart__dot tchart__dot--pago" />
           <circle cx={cx} cy={y(cdb[m])} r={4} className="tchart__dot tchart__dot--cdb" />
           <circle cx={cx} cy={yc} r={5.5} className="tchart__dot tchart__dot--cred" />
-          <text x={lx} y={credY} textAnchor={labelLado} className="tchart__val tchart__val--cred">
-            {reais(cred[m])}
-          </text>
           <text x={lx} y={pagoY} textAnchor={labelLado} className="tchart__val tchart__val--pago">
             {reais(pago[m])}
           </text>

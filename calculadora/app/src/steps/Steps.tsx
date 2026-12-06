@@ -215,31 +215,35 @@ export function ParcelaPanel({ p, set, setP, sem, com }: StepProps) {
 
 /* ================= 3. O tempo ================= */
 
-function usePlay(mes: number, setMes: (m: number) => void, prazo: number) {
+/** Reproduz o plano mês a mês: ~2,5 meses por segundo, com uma pausa na contemplação para o efeito aparecer. */
+function usePlay(mes: number, setMes: (m: number) => void, prazo: number, contemplacao: number) {
   const [tocando, setTocando] = useState(false);
-  const raf = useRef(0);
   const ref = useRef({ mes, setMes });
   ref.current = { mes, setMes };
   useEffect(() => {
     if (!tocando) return;
-    const reduz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduz) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       ref.current.setMes(prazo);
       setTocando(false);
       return;
     }
-    const inicio = ref.current.mes >= prazo ? 1 : ref.current.mes;
-    const t0 = performance.now();
-    const dur = 6000 * ((prazo - inicio) / prazo) + 400;
-    const passo = (t: number) => {
-      const k = Math.min(1, (t - t0) / dur);
-      ref.current.setMes(Math.round(inicio + (prazo - inicio) * k));
-      if (k < 1) raf.current = requestAnimationFrame(passo);
-      else setTocando(false);
+    let atual = ref.current.mes >= prazo ? 1 : ref.current.mes;
+    ref.current.setMes(atual);
+    // planos longos andam um pouco mais rápido depois da contemplação, para não passar de 1 minuto
+    const passoMs = (m: number) => (m < contemplacao ? 380 : prazo > 120 ? 160 : 260);
+    let timer = 0;
+    const tick = () => {
+      atual += 1;
+      ref.current.setMes(atual);
+      if (atual >= prazo) {
+        setTocando(false);
+        return;
+      }
+      timer = window.setTimeout(tick, atual === contemplacao ? 2200 : passoMs(atual));
     };
-    raf.current = requestAnimationFrame(passo);
-    return () => cancelAnimationFrame(raf.current);
-  }, [tocando, prazo]);
+    timer = window.setTimeout(tick, passoMs(atual));
+    return () => window.clearTimeout(timer);
+  }, [tocando, prazo, contemplacao]);
   return [tocando, setTocando] as const;
 }
 
@@ -248,33 +252,40 @@ export function TempoStage({ p, sim, mes, setMes }: StepProps) {
   const ateInicio = Math.min(sim.prazo, Math.ceil((sim.contemplacao + 36) / 12) * 12);
   const zoomUtil = ateInicio < sim.prazo;
   const ate = visao === 'plano' || !zoomUtil || mes > ateInicio ? sim.prazo : ateInicio;
-  const pago = sim.desembolsado[mes];
   const credito = sim.credito[mes];
   const cdb = sim.cdb[mes];
   const contemplada = mes >= sim.contemplacao;
   const dif = credito - cdb;
 
+  // efeito na tela inteira quando a bolinha cruza a contemplação
+  const [festa, setFesta] = useState(0);
+  const antes = useRef(mes);
+  useEffect(() => {
+    if (antes.current < sim.contemplacao && mes >= sim.contemplacao) setFesta((f) => f + 1);
+    antes.current = mes;
+  }, [mes, sim.contemplacao]);
+
   return (
     <div className="st st--tempo">
+      {festa > 0 && (
+        <div key={festa} className="festa" aria-hidden="true">
+          <span className="festa__luz" />
+          <span className="festa__t">
+            Carta contemplada
+            <small>{reais(sim.credito[sim.contemplacao])}</small>
+          </span>
+        </div>
+      )}
       <div className="tempo__topo">
         <Carta compacta valor={credito} prazo={p.prazo} nota={contemplada ? 'Rendendo a Selic' : 'Corrigida pelo INCC'} selo={contemplada ? 'Contemplada' : null} contemplada={contemplada} />
         <div className="tempo__nums">
           <div>
-            <span>Você pagou</span>
-            <Num className="big" value={pago} format={reais} />
-            <small>
-              {mes} de {sim.prazo} parcelas
-            </small>
-          </div>
-          <div>
-            <span>No CDB, as mesmas parcelas</span>
+            <span>No CDB</span>
             <Num className="big big--dim" value={cdb} format={reais} />
-            <small>{p.descontarIR ? 'já sem imposto' : 'antes do imposto'}</small>
           </div>
           <div>
             <span>A carta vale a mais</span>
             <Num className={`big ${dif >= 0 ? 'big--green' : 'big--dim'}`} value={dif} format={(v) => (v >= 0 ? `+ ${reais(v)}` : `− ${reais(-v)}`)} />
-            <small>que o CDB no mês {mes}</small>
           </div>
         </div>
       </div>
@@ -309,7 +320,7 @@ export function TempoStage({ p, sim, mes, setMes }: StepProps) {
 }
 
 export function TempoPanel({ p, set, sim, mes, setMes }: StepProps) {
-  const [tocando, setTocando] = usePlay(mes, setMes, sim.prazo);
+  const [tocando, setTocando] = usePlay(mes, setMes, sim.prazo, sim.contemplacao);
   const depois = mes > sim.contemplacao;
   return (
     <>
@@ -336,8 +347,8 @@ export function TempoPanel({ p, set, sim, mes, setMes }: StepProps) {
         </div>
       </div>
       <div className="grupo">
-        <span className="grupo__t">Contemplação no mês</span>
-        <div className="stepper">
+        <span className="grupo__t">Contemplação</span>
+        <div className="stepper stepper--sem-rotulo">
           <button type="button" aria-label="Contemplar um ano antes" onClick={() => set('mesContemplacao', Math.max(1, p.mesContemplacao - 12))}>
             −
           </button>
@@ -353,113 +364,59 @@ export function TempoPanel({ p, set, sim, mes, setMes }: StepProps) {
 
 /* ================= 4. Financiamento ================= */
 
-interface Linha {
-  k: string;
-  nome: string;
-  total: number;
-  destaque?: boolean;
-  partes: { nome: string; v: number; cls: string; rotulo: string }[];
-}
-
-function Barras({ linhas }: { linhas: Linha[] }) {
-  const tip = useTip();
-  const max = Math.max(...linhas.map((l) => l.total));
-  return (
-    <div className="hbars">
-      {linhas.map((l) => (
-        <div key={l.k} className={`hbar${l.destaque ? ' is-destaque' : ''}`}>
-          <div className="hbar__top">
-            <span className="hbar__nome">{l.nome}</span>
-            <Num className="hbar__total" value={l.total} format={reais} />
-          </div>
-          <div className="hbar__track">
-            <div className="hbar__fill" style={{ width: `${Math.max(2, (l.total / max) * 100)}%` }}>
-              {l.partes.map((pt) => (
-                <span
-                  key={pt.nome}
-                  className={`hbar__part ${pt.cls}`}
-                  style={{ flexGrow: Math.max(0.0001, pt.v) }}
-                  role="img"
-                  aria-label={`${l.nome}: ${pt.rotulo}`}
-                  {...tip(
-                    <>
-                      <strong>{pt.nome}</strong>
-                      <span>{reais(pt.v)}</span>
-                    </>,
-                  )}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="hbar__leg">
-            {l.partes.map((pt) => (
-              <span key={pt.nome}>
-                <i className={`dot ${pt.cls}`} />
-                {pt.rotulo}
-              </span>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function CompareStage({ p, sim, fin, comparar }: StepProps) {
   const f = comparar === 'price' ? fin.price : fin.sac;
   const nomeFin = comparar === 'price' ? 'Financiamento Price' : 'Financiamento SAC';
-  const parcelaC = parcelaReferencia(p, sim);
-  const parcelaF = f.primeiraParcela;
   const totalF = fin.entrada + f.totalPago;
-  const prazoF = f.tabela.length;
-  const linhas: Linha[] = [
+  const eco = totalF - sim.totalPagoHoje;
+  const lados = [
     {
       k: 'c',
       nome: 'Consórcio',
-      total: sim.totalPagoHoje,
-      destaque: true,
-      partes: [
-        { nome: 'Carta', v: p.valorCarta, cls: 'is-pago', rotulo: `${reais(p.valorCarta)} de carta` },
-        { nome: 'Taxas', v: sim.custoTaxasHoje, cls: 'is-taxa', rotulo: `${reais(sim.custoTaxasHoje)} de taxas, sem juros` },
+      parcela: parcelaReferencia(p, sim),
+      linhas: [
+        ['Prazo', `${sim.prazo} meses`],
+        ['Entrada', 'Sem entrada'],
+        ['Total pago', reais(sim.totalPagoHoje)],
       ],
     },
     {
       k: 'f',
       nome: nomeFin,
-      total: totalF,
-      partes: [
-        { nome: 'Imóvel', v: p.valorCarta, cls: 'is-pago', rotulo: `${reais(p.valorCarta)} do imóvel` },
-        { nome: 'Juros', v: f.totalJuros, cls: 'is-custo', rotulo: `${reais(f.totalJuros)} de juros` },
+      parcela: f.primeiraParcela,
+      linhas: [
+        ['Prazo', `${f.tabela.length} meses`],
+        ['Entrada', reais(fin.entrada)],
+        ['Total pago', reais(totalF)],
       ],
     },
   ];
-  const eco = totalF - sim.totalPagoHoje;
   return (
     <div className="st st--cmp">
-      <div className="cmp">
-        <div className="duelo">
-          <div className="duelo__lado is-consorcio">
-            <span className="duelo__nome">Consórcio</span>
-            <strong className="duelo__parcela">{reaisCentavos(parcelaC)}</strong>
-            <span className="duelo__sub">por mês, {sim.prazo} meses</span>
-            <span className="duelo__sub">sem entrada, sem juros</span>
+      <div className="duelo">
+        {lados.map((l) => (
+          <div key={l.k} className={`duelo__lado${l.k === 'c' ? ' is-consorcio' : ''}`}>
+            <span className="duelo__nome">{l.nome}</span>
+            <strong className={`duelo__parcela${l.k === 'f' ? ' is-red' : ''}`}>
+              <Num value={l.parcela} format={reaisCentavos} />
+            </strong>
+            <span className="duelo__sub">{l.k === 'f' && comparar === 'sac' ? '1ª parcela' : 'por mês'}</span>
+            <dl className="duelo__linhas">
+              {l.linhas.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <div className="duelo__lado">
-            <span className="duelo__nome">{nomeFin}</span>
-            <strong className="duelo__parcela is-red">{reaisCentavos(parcelaF)}</strong>
-            <span className="duelo__sub">
-              {comparar === 'sac' ? '1ª parcela' : 'por mês'}, {prazoF} meses
-            </span>
-            <span className="duelo__sub">entrada de {reais(fin.entrada)}</span>
-          </div>
-        </div>
-        <Barras linhas={linhas} />
-        {eco > 0 && (
-          <p className="cmp__big">
-            No total, o consórcio sai <Num className="is-green" value={eco} format={reais} /> mais barato
-          </p>
-        )}
+        ))}
       </div>
+      {eco > 0 && (
+        <p className="duelo__fim">
+          O consórcio sai <Num className="is-green" value={eco} format={reais} /> mais barato
+        </p>
+      )}
     </div>
   );
 }
@@ -492,7 +449,7 @@ export function ResumoStage({ p, sim, fin, mes, cliente }: StepProps) {
   const pago = sim.desembolsado[mes];
   const restante = Math.max(0, sim.desembolsado[sim.prazo] - pago);
   // "falta pagar" só aparece quando já passou da metade: número que não assusta
-  const mostrarFalta = restante <= pago;
+  const mostrarFalta = restante > 0 && restante <= pago;
   const parcela = parcelaReferencia(p, sim);
   const cen = cenarios(p, mesesCenario(sim));
   return (
