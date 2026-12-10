@@ -3107,17 +3107,3 @@ img.folha__marca {
 .fases dd.is-red {
   color: var(--red-on-dark);
 }
-
-.confete {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 60;
-  pointer-events: none;
-}
-@media print {
-  .confete {
-    display: none;
-  }
-}

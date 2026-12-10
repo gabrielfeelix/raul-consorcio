@@ -6,7 +6,6 @@ import { Carta } from '../components/Carta';
 import { NumberField, Toggle } from '../components/Fields';
 import { Num } from '../components/Num';
 import { TimeChart } from '../components/TimeChart';
-import { Confete } from '../components/Confete';
 import { useTip } from '../components/Tip';
 import { AVISO } from '../components/Aviso';
 
@@ -306,7 +305,6 @@ export function TempoStage({ p, sim, mes, setMes }: StepProps) {
   return (
     <div className="st st--tempo">
       {festa > 0 && <div key={festa} className="festa" aria-hidden="true" />}
-      <Confete disparo={festa} alvo=".st--tempo .carta" />
       <div className="tempo__topo">
         <div key={`c${festa}`} className={festa > 0 ? 'carta-pulso' : undefined}>
           <Carta compacta valor={credito} prazo={p.prazo} nota={contemplada ? 'Rendendo a Selic' : 'Corrigida pelo INCC'} selo={contemplada ? 'Contemplada' : null} contemplada={contemplada} />
