@@ -162,9 +162,23 @@ export function TimeChart({ sim, mes, onMes, ate, pulso = 0 }: Props) {
           )}
 
           {temC && pulso > 0 && (
-            <g key={pulso} className="tchart__pulso">
-              <line x1={x(c)} x2={x(c)} y1={22} y2={baseY} />
-              <circle cx={x(c)} cy={y(cred[c])} r={7} />
+            <g key={`b${pulso}`} className="tchart__festa" style={{ ['--cx' as string]: `${x(c)}px`, ['--cy' as string]: `${y(cred[c])}px` }}>
+              <defs>
+                <radialGradient id="tchart-bloom">
+                  <stop offset="0" stopColor="#f6d77a" stopOpacity="0.3" />
+                  <stop offset="0.4" stopColor="#e9bc45" stopOpacity="0.08" />
+                  <stop offset="1" stopColor="#e9bc45" stopOpacity="0" />
+                </radialGradient>
+                <linearGradient id="tchart-feixe" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stopColor="#fff4d0" stopOpacity="0.9" />
+                  <stop offset="0.5" stopColor="#e9bc45" stopOpacity="0.45" />
+                  <stop offset="1" stopColor="#e9bc45" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <circle className="tchart__bloom" cx={x(c)} cy={y(cred[c])} r={Math.max(W, H) * 0.4} fill="url(#tchart-bloom)" />
+              <rect className="tchart__feixe" x={x(c) - 16} y={0} width={32} height={baseY} fill="url(#tchart-feixe)" />
+              <line className="tchart__feixe-nucleo" x1={x(c)} x2={x(c)} y1={0} y2={baseY} />
+              <circle className="tchart__onda" cx={x(c)} cy={y(cred[c])} r={10} />
             </g>
           )}
           <path d={areaCred} className="tchart__cred-area" />
@@ -172,6 +186,14 @@ export function TimeChart({ sim, mes, onMes, ate, pulso = 0 }: Props) {
           <path d={linha(pago)} className="tchart__pago" />
           <path d={linha(cdb)} className="tchart__cdb" />
           <path d={linha(cred)} className="tchart__cred" />
+          {temC && pulso > 0 && (
+            <path
+              key={`l${pulso}`}
+              d={cred.slice(c, fim + 1).map((v, i) => `${i ? 'L' : 'M'}${x(c + i).toFixed(1)},${y(v).toFixed(1)}`).join('')}
+              className="tchart__acende"
+              pathLength={1}
+            />
+          )}
 
           {hv !== null && (
             <g className="tchart__hover">

@@ -304,9 +304,17 @@ export function TempoStage({ p, sim, mes, setMes }: StepProps) {
 
   return (
     <div className="st st--tempo">
-      {festa > 0 && <div key={festa} className="festa" aria-hidden="true" />}
+      {festa > 0 && (
+        <div key={festa} className="contemplou" role="status">
+          <p className="contemplou__olho">Mês {sim.contemplacao}</p>
+          <p className="contemplou__titulo">Contemplado</p>
+          <p className="contemplou__sub">
+            Carta de <strong>{reais(sim.credito[sim.contemplacao])}</strong> liberada
+          </p>
+        </div>
+      )}
       <div className="tempo__topo">
-        <div key={`c${festa}`} className={festa > 0 ? 'carta-pulso' : undefined}>
+        <div>
           <Carta compacta valor={credito} prazo={p.prazo} nota={contemplada ? 'Rendendo a Selic' : 'Corrigida pelo INCC'} selo={contemplada ? 'Contemplada' : null} contemplada={contemplada} />
         </div>
         <div className="tempo__nums">
