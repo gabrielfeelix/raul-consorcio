@@ -220,7 +220,7 @@ export function ParcelaPanel({ p, set, setP, sim, sem, com }: StepProps) {
             <div>
               <dt>
                 Parcela {depois} a {sim.prazo}
-                <small>{red < 100 ? 'Com a diferença diluída' : 'Depois da contemplação'}</small>
+                <small>{red < 100 ? 'Saldo devedor ÷ meses que faltam' : 'Depois da contemplação'}</small>
               </dt>
               <dd>
                 <Num value={sim.parcela[depois]} format={reaisCentavos} />

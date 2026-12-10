@@ -74,12 +74,14 @@ describe('financiamento', () => {
 
 describe('parcela reduzida', () => {
   const base = { ...PADRAO, incc: 0, seguroAtivo: false, antecipar: false, mesContemplacao: 60 };
-  it('paga 70% até a contemplação e dilui a diferença depois, sem mudar o total', () => {
+  it('paga 70% até a contemplação; depois, saldo devedor dividido pelo que falta', () => {
     const cheia = simular({ ...base, parcelaReduzida: 100 });
     const red = simular({ ...base, parcelaReduzida: 70 });
     expect(red.parcela[1]).toBeCloseTo(cheia.parcela[1] * 0.7, 6);
     expect(red.parcela[60]).toBeCloseTo(cheia.parcela[60] * 0.7, 6);
-    expect(red.parcela[61]).toBeGreaterThan(cheia.parcela[61]);
+    const saldo = cheia.totalPagoHoje - red.pagoHoje[60];
+    expect(red.parcela[61]).toBeCloseTo(saldo / 180, 6);
+    expect(red.parcela[240]).toBeCloseTo(saldo / 180, 6);
     expect(red.totalPagoHoje).toBeCloseTo(cheia.totalPagoHoje, 4);
   });
 });

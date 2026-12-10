@@ -39,7 +39,7 @@ export interface Parametros {
   antecipTaxas: number[];
   /**
    * Parcela reduzida: % da parcela cheia paga até a contemplação (100 = cheia; 70 ou 50).
-   * A diferença não paga é diluída nas parcelas depois da contemplação.
+   * Contemplou: saldo devedor dividido pelas parcelas que faltam.
    */
   parcelaReduzida: number;
 }
@@ -85,10 +85,11 @@ export interface Simulacao {
 const pct = (v: number) => v / 100;
 
 /**
- * Parcela reduzida (HIPÓTESE, validar com a tabela da administradora): da 1ª parcela até a
- * do mês da contemplação o cliente paga `fator` de cada parcela; o que deixou de pagar
- * (carta, taxa e fundo, cada um na sua proporção) é dividido igualmente nas parcelas restantes.
- * Altera o plano no lugar.
+ * Parcela reduzida (regra passada pelo Raul): da 1ª parcela até a do mês da contemplação
+ * o cliente paga `fator` de cada parcela. Contemplou: pega o saldo devedor e divide pelo
+ * número de parcelas que faltam. Como as parcelas cheias restantes já somam parte do saldo,
+ * isso é o mesmo que somar a elas, em partes iguais, o que deixou de ser pago
+ * (carta, taxa e fundo, cada um na sua proporção). Altera o plano no lugar.
  */
 export function reduzirAteContemplacao(
   plano: { parcelas: number[]; fundoComum: number[]; taxaAdm: number[]; fundoReserva: number[] },
