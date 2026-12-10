@@ -133,16 +133,6 @@ button {
   font-weight: 600;
 }
 
-/* símbolo da marca (marca/svg/simbolo-vinho.svg) */
-.marca__nome::before {
-  content: '';
-  width: 17px;
-  height: 19px;
-  background: var(--red);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 27.5 66 72.5'%3E%3Cpath d='M0 100L0 56L18 47L18 100ZM24 100L24 44L42 35L42 100ZM48 100L48 32L57 27.5L66 36.5L66 100Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 27.5 66 72.5'%3E%3Cpath d='M0 100L0 56L18 47L18 100ZM24 100L24 44L42 35L42 100ZM48 100L48 32L57 27.5L66 36.5L66 100Z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
 .marca__sub {
   color: var(--ink-3);
   font-size: 13px;
@@ -848,15 +838,6 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-}
-
-.carta__marca::before {
-  content: '';
-  width: 11px;
-  height: 12px;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 27.5 66 72.5'%3E%3Cpath d='M0 100L0 56L18 47L18 100ZM24 100L24 44L42 35L42 100ZM48 100L48 32L57 27.5L66 36.5L66 100Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 27.5 66 72.5'%3E%3Cpath d='M0 100L0 56L18 47L18 100ZM24 100L24 44L42 35L42 100ZM48 100L48 32L57 27.5L66 36.5L66 100Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .carta__marca b {
@@ -2305,17 +2286,15 @@ button {
    duas vidas da carta, duelo com o financiamento
    ========================================================= */
 
-/* logo provisória RC no lugar do símbolo de barras (não é a logo do Raul) */
+/* logo oficial RC (horizontal no header, símbolo dourado na carta) */
 .marca {
   align-items: center;
 }
 .marca__logo {
-  width: 26px;
-  height: 26px;
+  height: 40px;
+  width: auto;
   flex-shrink: 0;
 }
-.marca__nome::before,
-.carta__marca::before,
 .folha__marca::before {
   content: none;
 }
@@ -2324,8 +2303,8 @@ button {
   height: 18px;
 }
 img.folha__marca {
-  width: 34px;
   height: 34px;
+  width: auto;
 }
 
 /* marca d'água no palco */

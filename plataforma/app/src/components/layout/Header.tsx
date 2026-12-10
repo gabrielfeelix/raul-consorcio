@@ -10,7 +10,7 @@ import { useLoja, useParceiroAtual, useUsuarioAtual } from '@/lib/loja'
 import { campanhasDoParceiro, haQuanto, linkWhatsApp, nivelDoParceiro, primeiroNome, WHATS_RAUL } from '@/lib/regras'
 import { BOTAO_WHATS, IconeWhatsApp } from '@/components/ds/WhatsApp'
 import { NAV, itemAtivo } from './navegacao'
-import { Selo } from './Marca'
+import { Marca, Selo } from './Marca'
 
 function useFora(ref: React.RefObject<HTMLElement | null>, fn: () => void) {
   useEffect(() => {
@@ -309,8 +309,7 @@ export function BarraCelular() {
   return (
     <>
       <div className="fixed inset-x-0 top-0 z-30 flex h-[60px] items-center gap-2 border-b border-line-soft bg-panel/90 px-3 backdrop-blur md:hidden">
-        <Selo tamanho={30} />
-        <span className="font-title text-[15px]"><span className="font-semibold">Raul</span> Consórcio</span>
+        <Marca />
         <div className="ml-auto flex items-center">
           <button onClick={abrirPaleta} aria-label="Buscar" className="clicavel flex h-10 w-10 items-center justify-center rounded-[9px] text-ink hover:bg-ink/[0.07]">
             <Search className="h-[19px] w-[19px]" strokeWidth={1.8} />

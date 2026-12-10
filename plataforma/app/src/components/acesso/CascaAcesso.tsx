@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Selo } from '@/components/layout/Marca'
 import { FundoAcesso } from './FundoAcesso'
 
 /** Casca das telas de acesso (login e convite): fundo de cartas de crédito + cartão branco flutuante. */
@@ -10,11 +9,9 @@ export function CascaAcesso({ titulo, subtitulo, children, rodape }: { titulo: R
       {/* tela inteira, como o painel do CT: marca no topo, título embaixo à esquerda, cartão encostado à direita */}
       <div className="relative grid min-h-dvh w-full gap-8 px-5 pt-6 pb-10 sm:px-10 lg:grid-cols-[1fr_420px] lg:items-center lg:gap-16 lg:px-[56px] lg:py-10">
         <div className="flex flex-col lg:h-full">
-          <div className="flex items-center gap-3">
-            <Selo tamanho={36} className="text-white" />
-            <p className="font-title text-[16px] leading-tight tracking-[-0.01em]">
-              <span className="font-semibold">Raul</span> Consórcio
-            </p>
+          <div className="flex items-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marca/horizontal-dourado-negativo.svg" alt="Raul Carvalho Consórcios" className="h-11 w-auto" />
           </div>
           <div className="mt-[26vh] lg:mt-auto">
             <h1 className="max-w-[18ch] font-title text-[26px] leading-[1.1] font-bold tracking-[-0.025em] sm:text-[32px] lg:text-[34px]">{titulo}</h1>

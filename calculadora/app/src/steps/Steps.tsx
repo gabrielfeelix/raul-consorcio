@@ -454,7 +454,7 @@ export function ResumoStage({ p, sim, fin, mes, cliente }: StepProps) {
             <p className="folha__para">{cliente.trim() ? `Simulação para ${cliente.trim()}` : 'Sua simulação'}</p>
             <p className="folha__data">{new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
-          <img className="folha__marca" src="/marca/rc-escuro.svg" alt="Raul Consórcio" />
+          <img className="folha__marca" src="/marca/horizontal-positivo.svg" alt="Raul Carvalho Consórcios" />
         </header>
         <div className="folha__hero">
           <div>

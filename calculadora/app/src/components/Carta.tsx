@@ -48,7 +48,7 @@ export function Carta({ valor, prazo, nota, selo, compacta, contemplada }: Props
           <small>Imóvel</small>
         </span>
         <span className="carta__marca">
-          <img src="/marca/rc.svg" alt="Raul Consórcio" />
+          <img src="/marca/simbolo-positivo.svg" alt="Raul Carvalho Consórcios" />
         </span>
       </div>
       <div className="carta__valor">

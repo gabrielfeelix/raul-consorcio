@@ -367,14 +367,6 @@
   align-items: center;
   gap: 8px;
 }
-.pq-brand::before {
-  content: '';
-  width: 13px;
-  height: 14px;
-  background: #7a0000;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 27.5 66 72.5'%3E%3Cpath d='M0 100L0 56L18 47L18 100ZM24 100L24 44L42 35L42 100ZM48 100L48 32L57 27.5L66 36.5L66 100Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 27.5 66 72.5'%3E%3Cpath d='M0 100L0 56L18 47L18 100ZM24 100L24 44L42 35L42 100ZM48 100L48 32L57 27.5L66 36.5L66 100Z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
 .pq-nome {
   font-weight: 400;
 }
@@ -577,8 +569,8 @@
   content: none;
 }
 .print .pq-brand img {
-  width: 30px;
-  height: 30px;
+  height: 34px;
+  width: auto;
 }
 .print .pq-brand div {
   display: flex;

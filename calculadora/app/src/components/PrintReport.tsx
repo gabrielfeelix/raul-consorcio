@@ -70,14 +70,11 @@ export function PrintReport({ p, sim, fin, mes, cliente, perfil }: Props) {
 
   return (
     <div className="print" aria-hidden="true">
-      <img className="pq-marca-agua" src="/marca/rc-escuro.svg" alt="" />
+      <img className="pq-marca-agua" src="/marca/marca-dagua-preto.svg" alt="" />
       <header className="pq-head">
         <div className="pq-brand">
-          <img src="/marca/rc-escuro.svg" alt="" />
+          <img src="/marca/horizontal-positivo.svg" alt="Raul Carvalho Consórcios" />
           <div>
-            <strong className="pq-nome">
-              <b>Raul</b> Consórcio
-            </strong>
             <span>Menos impulsividade. Mais estratégia.</span>
           </div>
         </div>

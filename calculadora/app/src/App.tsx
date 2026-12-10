@@ -121,12 +121,7 @@ export default function App() {
       <div className="app">
         <header className="bar">
           <div className="marca">
-            <img className="marca__logo" src="/marca/rc-escuro.svg" alt="" />
-            <span className="marca__nome">
-              <span>
-                <b>Raul</b> Consórcio
-              </span>
-            </span>
+            <img className="marca__logo" src="/marca/horizontal-positivo.svg" alt="Raul Carvalho Consórcios" />
             <span className="marca__sub">Menos impulsividade. Mais estratégia.</span>
           </div>
 
@@ -160,7 +155,7 @@ export default function App() {
 
         <main className="palco">
           <section className="stage" aria-label={atual.nome}>
-            <img className="stage__marca" src="/marca/rc-branco.svg" alt="" aria-hidden="true" />
+            <img className="stage__marca" src="/marca/marca-dagua-branco.svg" alt="" aria-hidden="true" />
             <div key={atual.id} className={`stage__in anim-${dir > 0 ? 'fwd' : 'back'}`}>
               <atual.Stage {...props} />
             </div>

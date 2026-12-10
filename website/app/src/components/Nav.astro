@@ -18,8 +18,7 @@ const { links = padrao } = Astro.props;
 <header class="nav" data-nav>
   <div class="nav__in wrap">
     <a href="#topo" class="nav__logo" aria-label="Raul Carvalho, início">
-      <img src="/marca/rc.svg" alt="" width="30" height="30" />
-      <span>Raul Carvalho</span>
+      <img src="/marca/horizontal-dourado-negativo.svg" alt="" width="172" height="40" />
     </a>
     <nav class="nav__links" aria-label="Seções">
       {links.map(([href, t]) => <a href={href}><Onda texto={t} /></a>)}
@@ -62,8 +61,8 @@ const { links = padrao } = Astro.props;
     letter-spacing: -0.02em;
   }
   .nav__logo img {
-    height: 30px;
-    width: 30px;
+    height: 40px;
+    width: auto;
   }
   .nav__links {
     display: flex;
