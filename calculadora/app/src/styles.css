@@ -2866,3 +2866,126 @@ img.folha__marca {
     display: none;
   }
 }
+
+/* =========================================================
+   Tema escuro + vidro (rodada 10/12)
+   Tudo escuro; o painel de controles, o seletor de passos e a gaveta
+   de taxas viram vidro translúcido (desfoque + brilho na borda), à
+   moda do Liquid Glass da Apple. Luzes ambiente dourada e vinho atrás
+   dão o que o vidro refratar. Só na tela: a impressão segue clara.
+   ========================================================= */
+@media screen {
+  :root {
+    color-scheme: dark;
+    --bg: #09090a;
+    --panel: rgba(255, 255, 255, 0.1);
+    --ink: #f4f5f7;
+    --ink-2: #c9cbd1;
+    --ink-3: #8b8e96;
+    --line: rgba(255, 255, 255, 0.11);
+    --line-2: rgba(255, 255, 255, 0.06);
+    --chip: rgba(255, 255, 255, 0.06);
+    --red-weak: rgba(206, 38, 22, 0.16);
+    --green: #3dc57f;
+    --green-weak: rgba(61, 197, 127, 0.13);
+    --glass: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.035));
+    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --glass-blur: blur(32px) saturate(170%);
+  }
+
+  /* luz ambiente: o vidro precisa de cor atrás para parecer vidro */
+  body {
+    background:
+      radial-gradient(60vw 70vh at 100% 0%, rgba(200, 146, 18, 0.2), transparent 60%),
+      radial-gradient(50vw 60vh at 92% 100%, rgba(122, 0, 0, 0.34), transparent 65%),
+      radial-gradient(40vw 50vh at 0% 100%, rgba(122, 0, 0, 0.12), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+
+  .stage {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+
+  /* vidro */
+  .painel,
+  .passos ol,
+  .ajustar {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-edge), 0 30px 60px -30px rgba(0, 0, 0, 0.7);
+  }
+  .ajustar:hover {
+    color: var(--ink);
+    box-shadow: var(--glass-edge), 0 0 0 1px var(--line);
+  }
+  .sheet {
+    background: rgba(22, 22, 24, 0.72);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-edge), 0 32px 72px -20px rgba(0, 0, 0, 0.8);
+  }
+
+  /* selecionado no escuro: pílula clara com texto escuro */
+  .passo.is-feito .passo__n,
+  .passo.is-atual,
+  .chip[aria-checked='true'],
+  .play,
+  .tip {
+    color: #111111;
+  }
+  .btn--ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  /* etiquetas claras sobre o palco: texto escuro */
+  .tchart__mes {
+    color: #2d2d2d;
+  }
+  .tchart__mes strong {
+    color: #111111;
+  }
+  .tchart__tip {
+    color: #111111;
+  }
+  /* toggle: trilho apagado quando desligado, para não parecer ligado */
+  .toggle:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .toggle__track {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .toggle[aria-checked='true'] .toggle__track {
+    background: var(--red);
+  }
+
+  /* celular: header e barra de ações fixos viram vidro escuro opaco o bastante para ler */
+  @media (max-width: 900px) {
+    .bar {
+      background: rgba(9, 9, 10, 0.72);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+    }
+    .nav {
+      background: #151517;
+      z-index: 5;
+      border-radius: 18px;
+      box-shadow: var(--glass-edge), 0 -12px 32px -12px rgba(0, 0, 0, 0.6);
+    }
+  }
+
+  /* a folha do resumo continua papel claro */
+  .folha {
+    --ink: #111111;
+    --ink-2: #2d2d2d;
+    --ink-3: #7c7c82;
+    --line: #e5e5e5;
+    --line-2: #efeff0;
+    --chip: #f4f4f5;
+    --panel: #ffffff;
+    --red-weak: #f7ecec;
+    --green: #13864a;
+    --green-weak: #e8f5ee;
+    color-scheme: light;
+  }
+}
