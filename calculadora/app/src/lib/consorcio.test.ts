@@ -71,3 +71,15 @@ describe('financiamento', () => {
     expect(f.price.totalJuros).toBeGreaterThan(f.sac.totalJuros);
   });
 });
+
+describe('parcela reduzida', () => {
+  const base = { ...PADRAO, incc: 0, seguroAtivo: false, antecipar: false, mesContemplacao: 60 };
+  it('paga 70% até a contemplação e dilui a diferença depois, sem mudar o total', () => {
+    const cheia = simular({ ...base, parcelaReduzida: 100 });
+    const red = simular({ ...base, parcelaReduzida: 70 });
+    expect(red.parcela[1]).toBeCloseTo(cheia.parcela[1] * 0.7, 6);
+    expect(red.parcela[60]).toBeCloseTo(cheia.parcela[60] * 0.7, 6);
+    expect(red.parcela[61]).toBeGreaterThan(cheia.parcela[61]);
+    expect(red.totalPagoHoje).toBeCloseTo(cheia.totalPagoHoje, 4);
+  });
+});

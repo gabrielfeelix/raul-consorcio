@@ -65,27 +65,6 @@ export default function App() {
   const [comparar, setComparar] = useState<Comparar>('sac');
   const [perfil, setPerfil] = useState<Perfil>('comprar');
 
-  // Liquid Glass: o brilho das superfícies de vidro segue o ponteiro
-  useEffect(() => {
-    const SEL = '.painel, .passos ol, .ajustar, .sheet';
-    let raf = 0;
-    const mover = (e: PointerEvent) => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        document.querySelectorAll<HTMLElement>(SEL).forEach((el) => {
-          const r = el.getBoundingClientRect();
-          el.style.setProperty('--mx', `${e.clientX - r.left}px`);
-          el.style.setProperty('--my', `${e.clientY - r.top}px`);
-        });
-      });
-    };
-    window.addEventListener('pointermove', mover, { passive: true });
-    return () => {
-      window.removeEventListener('pointermove', mover);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
-
   useEffect(() => {
     try {
       localStorage.setItem(CHAVE, JSON.stringify(p));

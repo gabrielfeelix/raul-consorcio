@@ -1,5 +1,5 @@
 import { planoParcelas } from './antecipacao';
-import { taxaAntecipada, type Parametros, type Simulacao } from './consorcio';
+import { reduzirAteContemplacao, taxaAntecipada, type Parametros, type Simulacao } from './consorcio';
 import { fatorCorrecao } from './finance';
 
 /** Ganho do consórcio até o mês: correção da carta menos as taxas pagas. */
@@ -43,6 +43,7 @@ export function composicaoParcela(p: Parametros, sim: Simulacao, antecipar: bool
     p.fundoReserva / 100,
     antecipar ? { pctPorParcela: p.antecipPctPorParcela / 100, parcelasAntecipadas: Math.min(3, Math.max(1, Math.round(p.antecipParcelas))), taxaAdmResultante: taxaAntecipada(p) / 100 } : null,
   );
+  reduzirAteContemplacao(plano, sim.contemplacao, prazo, (p.parcelaReduzida ?? 100) / 100);
   const i = Math.min(prazo, Math.max(1, k));
   const f = fatorCorrecao(p.incc / 100, i - 1, p.reajuste);
   const fundoComum = plano.fundoComum[i - 1] * f;

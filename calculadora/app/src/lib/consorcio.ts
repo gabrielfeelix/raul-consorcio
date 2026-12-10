@@ -37,6 +37,11 @@ export interface Parametros {
   antecipParcelas: number;
   /** Taxa de administração total do plano ao antecipar 1, 2 ou 3 parcelas (tabela da administradora). */
   antecipTaxas: number[];
+  /**
+   * Parcela reduzida: % da parcela cheia paga até a contemplação (100 = cheia; 70 ou 50).
+   * A diferença não paga é diluída nas parcelas depois da contemplação.
+   */
+  parcelaReduzida: number;
 }
 
 /** Taxa total (em pontos) quando o cliente antecipa `n` parcelas; 0 parcelas = taxa cheia. */
@@ -79,6 +84,31 @@ export interface Simulacao {
 
 const pct = (v: number) => v / 100;
 
+/**
+ * Parcela reduzida (HIPÓTESE, validar com a tabela da administradora): da 1ª parcela até a
+ * do mês da contemplação o cliente paga `fator` de cada parcela; o que deixou de pagar
+ * (carta, taxa e fundo, cada um na sua proporção) é dividido igualmente nas parcelas restantes.
+ * Altera o plano no lugar.
+ */
+export function reduzirAteContemplacao(
+  plano: { parcelas: number[]; fundoComum: number[]; taxaAdm: number[]; fundoReserva: number[] },
+  c: number,
+  prazo: number,
+  fator: number,
+) {
+  const ate = Math.min(c, prazo - 1);
+  if (fator >= 1 || fator <= 0 || ate < 1) return;
+  const resto = prazo - ate;
+  for (const arr of [plano.parcelas, plano.fundoComum, plano.taxaAdm, plano.fundoReserva]) {
+    let falta = 0;
+    for (let k = 0; k < ate; k++) {
+      falta += arr[k] * (1 - fator);
+      arr[k] *= fator;
+    }
+    for (let k = ate; k < prazo; k++) arr[k] += falta / resto;
+  }
+}
+
 export function simular(p: Parametros, antecipar: boolean = p.antecipar): Simulacao {
   const prazo = Math.max(1, Math.round(p.prazo));
   const c = Math.min(prazo, Math.max(1, Math.round(p.mesContemplacao)));
@@ -95,6 +125,7 @@ export function simular(p: Parametros, antecipar: boolean = p.antecipar): Simula
         }
       : null,
   );
+  reduzirAteContemplacao(plano, c, prazo, pct(p.parcelaReduzida ?? 100));
 
   // saldo devedor (reais de hoje) antes de cada parcela, para o seguro
   const restante: number[] = new Array(prazo + 1).fill(0);

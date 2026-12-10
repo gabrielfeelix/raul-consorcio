@@ -27,4 +27,5 @@ export const PADRAO: Parametros = {
   antecipParcelas: 2,
   // hipótese até o Raul mandar a tabela real: cada parcela antecipada derruba 1,5 ponto da taxa
   antecipTaxas: [20.5, 19, 17.5],
+  parcelaReduzida: 100,
 };

@@ -6,6 +6,7 @@ import { Carta } from '../components/Carta';
 import { NumberField, Toggle } from '../components/Fields';
 import { Num } from '../components/Num';
 import { TimeChart } from '../components/TimeChart';
+import { Confete } from '../components/Confete';
 import { useTip } from '../components/Tip';
 import { AVISO } from '../components/Aviso';
 
@@ -144,6 +145,7 @@ export function ParcelaStage({ p, set, setP, sim, com }: StepProps) {
     { k: 'fr', nome: 'Fundo de reserva', v: c.reserva, cor: 'var(--c-fr)' },
     ...(c.seguro > 0.005 ? [{ k: 'seg', nome: 'Seguro', v: c.seguro, cor: 'var(--c-seg)' }] : []),
   ];
+  const reduzida = (p.parcelaReduzida ?? 100) < 100 && sim.contemplacao < sim.prazo;
   const degraus = [0, 1, 2, 3];
   const atual = p.antecipar ? n : 0;
   const escolher = (k: number) => {
@@ -161,7 +163,11 @@ export function ParcelaStage({ p, set, setP, sim, com }: StepProps) {
             <span className="parcela__mes">por mês</span>
           </div>
           <p className="parcela__sub">
-            {p.antecipar ? `A partir da ${n + 1}ª. ${n === 1 ? 'A 1ª fica' : `As ${n} primeiras ficam`} em ${reaisCentavos(com.parcela[1])}.` : 'Reajuste uma vez por ano.'}
+            {reduzida
+              ? `Até a contemplação, no mês ${sim.contemplacao}. Depois, ${reaisCentavos(sim.parcela[Math.min(sim.prazo, sim.contemplacao + 1)])}.`
+              : p.antecipar
+                ? `A partir da ${n + 1}ª. ${n === 1 ? 'A 1ª fica' : `As ${n} primeiras ficam`} em ${reaisCentavos(com.parcela[1])}.`
+                : 'Reajuste uma vez por ano.'}
           </p>
           <ul className="compo">
             {partes.map((pt) => (
@@ -191,10 +197,39 @@ export function ParcelaStage({ p, set, setP, sim, com }: StepProps) {
   );
 }
 
-export function ParcelaPanel({ p, set, setP, sem, com }: StepProps) {
+export function ParcelaPanel({ p, set, setP, sim, sem, com }: StepProps) {
   const n = Math.min(3, Math.max(1, Math.round(p.antecipParcelas)));
+  const red = p.parcelaReduzida ?? 100;
+  const c = sim.contemplacao;
+  const depois = Math.min(sim.prazo, c + 1);
   return (
     <>
+      <div className="grupo">
+        <span className="grupo__t">Parcela até a contemplação</span>
+        <Chips nome="Parcela reduzida" opcoes={[100, 70, 50]} valor={red} onChange={(v) => set('parcelaReduzida', v)} rotulo={(v) => (v === 100 ? 'Cheia' : `${v}%`)} />
+        <dl className="fases">
+          <div>
+            <dt>
+              Parcela 1 a {c}
+              <small>{red < 100 ? `${red}% da cheia` : 'Parcela cheia'}</small>
+            </dt>
+            <dd>
+              <Num value={sim.parcela[1]} format={reaisCentavos} />
+            </dd>
+          </div>
+          {c < sim.prazo && (
+            <div>
+              <dt>
+                Parcela {depois} a {sim.prazo}
+                <small>{red < 100 ? 'Com a diferença diluída' : 'Depois da contemplação'}</small>
+              </dt>
+              <dd>
+                <Num value={sim.parcela[depois]} format={reaisCentavos} />
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
       <div className="grupo">
         <Toggle label="Antecipar a taxa" checked={p.antecipar} onChange={(v) => set('antecipar', v)} />
         {p.antecipar && (
@@ -248,10 +283,13 @@ function usePlay(mes: number, setMes: (m: number) => void, prazo: number, contem
 }
 
 export function TempoStage({ p, sim, mes, setMes }: StepProps) {
-  const [visao, setVisao] = useState<'inicio' | 'plano'>('inicio');
   const ateInicio = Math.min(sim.prazo, Math.ceil((sim.contemplacao + 36) / 12) * 12);
-  const zoomUtil = ateInicio < sim.prazo;
-  const ate = visao === 'plano' || !zoomUtil || mes > ateInicio ? sim.prazo : ateInicio;
+  // janelas do gráfico: o começo do plano, 15, 18 e 20 anos, e o plano inteiro
+  const janelas = [...new Set([ateInicio, 180, 216, 240])].filter((m) => m < sim.prazo).sort((a, b) => a - b).concat(sim.prazo);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const escolhida = zoom !== null && janelas.includes(zoom) ? zoom : janelas[0];
+  const ate = janelas.find((m) => m >= Math.max(escolhida, mes)) ?? sim.prazo;
+  const zoomUtil = janelas.length > 1;
   const credito = sim.credito[mes];
   const cdb = sim.cdb[mes];
   const contemplada = mes >= sim.contemplacao;
@@ -268,6 +306,7 @@ export function TempoStage({ p, sim, mes, setMes }: StepProps) {
   return (
     <div className="st st--tempo">
       {festa > 0 && <div key={festa} className="festa" aria-hidden="true" />}
+      <Confete disparo={festa} alvo=".st--tempo .carta" />
       <div className="tempo__topo">
         <div key={`c${festa}`} className={festa > 0 ? 'carta-pulso' : undefined}>
           <Carta compacta valor={credito} prazo={p.prazo} nota={contemplada ? 'Rendendo a Selic' : 'Corrigida pelo INCC'} selo={contemplada ? 'Contemplada' : null} contemplada={contemplada} />
@@ -298,12 +337,11 @@ export function TempoStage({ p, sim, mes, setMes }: StepProps) {
           </span>
           {zoomUtil && (
             <div className="seg-ctl seg-ctl--sm" role="radiogroup" aria-label="Período do gráfico">
-              <button type="button" role="radio" aria-checked={ate !== sim.prazo} onClick={() => setVisao('inicio')} disabled={mes > ateInicio}>
-                {ateInicio / 12} anos
-              </button>
-              <button type="button" role="radio" aria-checked={ate === sim.prazo} onClick={() => setVisao('plano')}>
-                Plano inteiro
-              </button>
+              {janelas.map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={ate === m} onClick={() => setZoom(m)} disabled={m < mes}>
+                  {m % 12 === 0 ? `${m / 12} anos` : `${m} meses`}
+                </button>
+              ))}
             </div>
           )}
         </div>
@@ -352,6 +390,35 @@ export function TempoPanel({ p, set, sim, mes, setMes }: StepProps) {
           </button>
         </div>
       </div>
+      <dl className="fases">
+        <div>
+          <dt>
+            Carta na contemplação
+            <small>Mês {sim.contemplacao}, {duracao(sim.contemplacao)}</small>
+          </dt>
+          <dd>
+            <Num value={sim.credito[sim.contemplacao]} format={reais} />
+          </dd>
+        </div>
+        <div>
+          <dt>
+            Pago até lá
+            <small>{sim.contemplacao} parcelas</small>
+          </dt>
+          <dd>
+            <Num value={sim.desembolsado[sim.contemplacao]} format={reais} />
+          </dd>
+        </div>
+        <div>
+          <dt>
+            No fim do plano
+            <small>Se a carta ficar rendendo</small>
+          </dt>
+          <dd className="is-green">
+            <Num value={sim.credito[sim.prazo]} format={reais} />
+          </dd>
+        </div>
+      </dl>
     </>
   );
 }
@@ -415,7 +482,10 @@ export function CompareStage({ p, sim, fin, comparar }: StepProps) {
   );
 }
 
-export function ComparePanel({ p, comparar, setComparar }: StepProps) {
+export function ComparePanel({ p, sim, fin, comparar, setComparar }: StepProps) {
+  const f = comparar === 'price' ? fin.price : fin.sac;
+  const difParcela = f.primeiraParcela - parcelaReferencia(p, sim);
+  const juros = f.totalPago - (p.valorCarta - fin.entrada);
   return (
     <>
       <div className="seg-ctl" role="radiogroup" aria-label="Tipo de financiamento">
@@ -428,6 +498,35 @@ export function ComparePanel({ p, comparar, setComparar }: StepProps) {
       <p className="nota">
         Financiamento com {pctBR(p.entradaFinanciamento)} de entrada, juros de {pctBR(p.jurosFinanciamento)} ao ano, em {p.prazoFinanciamento} meses. Valores de hoje, sem seguros nem TR.
       </p>
+      <dl className="fases">
+        <div>
+          <dt>
+            Parcela menor
+            <small>Consórcio contra a {comparar === 'sac' ? '1ª do SAC' : 'parcela Price'}</small>
+          </dt>
+          <dd className={difParcela > 0 ? 'is-green' : undefined}>
+            <Num value={difParcela} format={(v) => `${v >= 0 ? '−' : '+'} ${reaisCentavos(Math.abs(v))}`} />
+          </dd>
+        </div>
+        <div>
+          <dt>
+            Entrada que fica com você
+            <small>O consórcio não pede entrada</small>
+          </dt>
+          <dd>
+            <Num value={fin.entrada} format={reais} />
+          </dd>
+        </div>
+        <div>
+          <dt>
+            Juros do banco
+            <small>Em {f.tabela.length} meses</small>
+          </dt>
+          <dd className="is-red">
+            <Num value={juros} format={reais} />
+          </dd>
+        </div>
+      </dl>
     </>
   );
 }
