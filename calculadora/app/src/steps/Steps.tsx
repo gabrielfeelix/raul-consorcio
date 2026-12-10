@@ -351,7 +351,7 @@ export function TempoStage({ p, sim, mes, setMes }: StepProps) {
             </div>
           )}
         </div>
-        <TimeChart sim={sim} mes={mes} onMes={setMes} ate={ate} incc={p.incc} selic={p.selic} pulso={festa} />
+        <TimeChart sim={sim} mes={mes} onMes={setMes} ate={ate} incc={p.incc} selic={p.selic} pulso={festa} reduzida={p.parcelaReduzida ?? 100} />
       </div>
     </div>
   );
@@ -377,10 +377,20 @@ export function TempoPanel({ p, set, sim, mes, setMes }: StepProps) {
       <div className="vidas">
         <div className={depois ? '' : 'is-atual'}>
           <span>Antes da contemplação</span>
+          <Num className="vidas__parc" value={sim.parcela[Math.min(Math.max(1, mes), sim.contemplacao)]} format={reaisCentavos} />
+          <small>por mês</small>
           <strong>INCC {pctBR(p.incc)} ao ano</strong>
         </div>
         <div className={depois ? 'is-atual' : ''}>
           <span>Depois</span>
+          {sim.contemplacao < sim.prazo ? (
+            <>
+              <Num className="vidas__parc" value={sim.parcela[Math.min(sim.prazo, Math.max(mes, sim.contemplacao + 1))]} format={reaisCentavos} />
+              <small>por mês</small>
+            </>
+          ) : (
+            <span className="vidas__parc">—</span>
+          )}
           <strong>Selic {pctBR(p.selic)} ao ano</strong>
         </div>
       </div>
@@ -413,15 +423,6 @@ export function TempoPanel({ p, set, sim, mes, setMes }: StepProps) {
           </dt>
           <dd>
             <Num value={sim.desembolsado[sim.contemplacao]} format={reais} />
-          </dd>
-        </div>
-        <div>
-          <dt>
-            No fim do plano
-            <small>Se a carta ficar rendendo</small>
-          </dt>
-          <dd className="is-green">
-            <Num value={sim.credito[sim.prazo]} format={reais} />
           </dd>
         </div>
       </dl>

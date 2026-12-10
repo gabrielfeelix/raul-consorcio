@@ -1335,6 +1335,19 @@ button {
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
+/* parcela reduzida: antes da contemplação a linha é fina e tracejada; depois, cheia e mais forte */
+.tchart__pago--red {
+  stroke-dasharray: 4 3;
+  opacity: 0.85;
+}
+.tchart__pago--cheia {
+  stroke: #8f929b;
+  stroke-width: 1.7;
+}
+.tchart__fase-pago {
+  font-size: 11px;
+  fill: #8b8e96;
+}
 
 .tchart__cred {
   fill: none;
@@ -2510,6 +2523,18 @@ img.folha__marca {
 .vidas div.is-atual strong {
   color: var(--green);
 }
+.vidas .vidas__parc {
+  margin-top: 4px;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.vidas small {
+  margin-top: -4px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
 
 /* financiamento: duelo de parcelas */
 .duelo {
@@ -2977,8 +3002,23 @@ img.folha__marca {
   .tchart__mes strong {
     color: #111111;
   }
+  /* tooltip do gráfico: cartão escuro, cada linha na cor da sua curva */
   .tchart__tip {
-    color: #111111;
+    background: rgba(24, 24, 27, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f4f5f7;
+  }
+  .tchart__tip strong span {
+    color: #8b8e96;
+  }
+  .tchart__tip .is-cred {
+    color: #3dc57f;
+  }
+  .tchart__tip .is-cdb {
+    color: #e9bc45;
+  }
+  .tchart__tip .is-pago {
+    color: #c9cbd1;
   }
   /* toggle: trilho apagado quando desligado, para não parecer ligado */
   .toggle:hover {

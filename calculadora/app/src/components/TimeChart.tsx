@@ -13,6 +13,8 @@ interface Props {
   selic: number;
   /** muda a cada contemplação cruzada: dispara o anel no ponto da contemplação */
   pulso?: number;
+  /** % da parcela paga até a contemplação (100 = cheia): divide a linha "Você pagou" em duas fases. */
+  reduzida?: number;
 }
 
 function passoBonito(max: number, n = 3): number {
@@ -29,7 +31,7 @@ const L = 6;
 const R = 14;
 
 /** Gráfico do tempo: crédito corrigido × total pago, com a bolinha arrastável no eixo. */
-export function TimeChart({ sim, mes, onMes, ate, pulso = 0 }: Props) {
+export function TimeChart({ sim, mes, onMes, ate, pulso = 0, reduzida = 100 }: Props) {
   const [ref, { w, h }] = useLargura<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const arrastando = useRef(false);
@@ -183,7 +185,17 @@ export function TimeChart({ sim, mes, onMes, ate, pulso = 0 }: Props) {
           )}
           <path d={areaCred} className="tchart__cred-area" />
           <path d={areaPago} className="tchart__pago-area" />
-          <path d={linha(pago)} className="tchart__pago" />
+          {reduzida < 100 && temC ? (
+            <>
+              <path d={pago.slice(0, c + 1).map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('')} className="tchart__pago tchart__pago--red" />
+              <path d={pago.slice(c).map((v, i) => `${i ? 'L' : 'M'}${x(c + i).toFixed(1)},${y(v).toFixed(1)}`).join('')} className="tchart__pago tchart__pago--cheia" />
+              <text x={x(c) - 8} y={y(pago[c]) - 10} textAnchor="end" className="tchart__fase-pago">
+                Parcela {reduzida}%
+              </text>
+            </>
+          ) : (
+            <path d={linha(pago)} className="tchart__pago" />
+          )}
           <path d={linha(cdb)} className="tchart__cdb" />
           <path d={linha(cred)} className="tchart__cred" />
           {temC && pulso > 0 && (
