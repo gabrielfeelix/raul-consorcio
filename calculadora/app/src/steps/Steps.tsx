@@ -35,6 +35,7 @@ export interface StepProps {
   perfil: Perfil;
   setPerfil: (p: Perfil) => void;
   gerarPdf: () => void;
+  gerando?: boolean;
 }
 
 export const MODALIDADES: { v: Modalidade; t: string }[] = [
@@ -115,6 +116,14 @@ function Rosca({ partes, total }: { partes: { k: string; nome: string; v: number
   return (
     <div className="rosca">
       <svg viewBox="0 0 220 220" aria-hidden="true">
+        <defs>
+          <linearGradient id="rosca-ouro" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#fbe9a6" />
+            <stop offset="0.35" stopColor="#e9c15c" />
+            <stop offset="0.7" stopColor="#c8922b" />
+            <stop offset="1" stopColor="#a8741a" />
+          </linearGradient>
+        </defs>
         <circle cx="110" cy="110" r={R} className="rosca__trilho" />
         {partes.map((pt) => {
           const len = Math.max(0, (pt.v / total) * C - gap);
@@ -125,7 +134,7 @@ function Rosca({ partes, total }: { partes: { k: string; nome: string; v: number
               cy="110"
               r={R}
               className="rosca__seg"
-              style={{ stroke: pt.cor, strokeDasharray: `${len} ${C}`, strokeDashoffset: -acc }}
+              style={{ stroke: pt.k === 'adm' ? 'url(#rosca-ouro)' : pt.cor, strokeDasharray: `${len} ${C}`, strokeDashoffset: -acc }}
               {...tip(
                 <>
                   <strong>{pt.nome}</strong>
@@ -172,7 +181,7 @@ export function ParcelaStage({ p, sim }: StepProps) {
           <ul className="compo">
             {partes.map((pt) => (
               <li key={pt.k}>
-                <i style={{ background: pt.cor }} />
+                <i style={{ background: pt.k === 'adm' ? 'var(--ouro)' : pt.cor }} />
                 <span>{pt.nome}</span>
                 <em>{porcento((pt.v / c.total) * 100)}</em>
               </li>
@@ -634,7 +643,7 @@ export function ResumoStage({ p, sim, fin, cliente }: StepProps) {
   );
 }
 
-export function ResumoPanel({ cliente, setCliente, perfil, setPerfil, gerarPdf }: StepProps) {
+export function ResumoPanel({ cliente, setCliente, perfil, setPerfil, gerarPdf, gerando }: StepProps) {
   return (
     <>
       <label className="field field--sm">
@@ -654,10 +663,9 @@ export function ResumoPanel({ cliente, setCliente, perfil, setPerfil, gerarPdf }
           ))}
         </div>
       </div>
-      <button type="button" className="btn btn--red btn--full" onClick={gerarPdf}>
-        Gerar PDF
+      <button type="button" className="btn btn--red btn--full" onClick={gerarPdf} disabled={gerando}>
+        {gerando ? 'Gerando PDF…' : 'Baixar PDF'}
       </button>
-      <p className="nota">Na janela de impressão, escolha Salvar como PDF.</p>
     </>
   );
 }

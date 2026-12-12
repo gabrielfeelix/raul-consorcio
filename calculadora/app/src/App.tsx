@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { compararFinanciamento, simular, type Parametros } from './lib/consorcio';
 import { PADRAO } from './lib/defaults';
 import { RatesPanel } from './components/RatesPanel';
 import { PrintReport } from './components/PrintReport';
+import { Relatorio, baixarPdf } from './components/Relatorio';
 import { TipProvider } from './components/Tip';
 import { AVISO } from './components/Aviso';
 import {
@@ -22,6 +23,8 @@ import {
 } from './steps/Steps';
 
 const CHAVE = 'raul-calculadora-v3';
+/** Teste pedido pelo Raul (12/12): número do consórcio em verde. Abre com ?verde no endereço. */
+const VERDE = new URLSearchParams(window.location.search).has('verde');
 
 interface Passo {
   id: string;
@@ -111,14 +114,28 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [passo, ir, taxasAbertas]);
 
-  const gerarPdf = () => window.print();
+  const relRef = useRef<HTMLDivElement>(null);
+  const [gerando, setGerando] = useState(false);
+  const gerarPdf = async () => {
+    if (!relRef.current || gerando) return;
+    setGerando(true);
+    try {
+      const nome = cliente.trim();
+      await baixarPdf(relRef.current, `Simulação${nome ? ` ${nome}` : ''} - Raul Carvalho Consórcios.pdf`);
+    } catch (e) {
+      console.error(e);
+      window.print();
+    } finally {
+      setGerando(false);
+    }
+  };
   const atual = PASSOS[passo];
-  const props: StepProps = { p, set, setP, sim, sem, com, fin, mes: m, setMes, comparar, setComparar, cliente, setCliente, perfil, setPerfil, gerarPdf };
+  const props: StepProps = { p, set, setP, sim, sem, com, fin, mes: m, setMes, comparar, setComparar, cliente, setCliente, perfil, setPerfil, gerarPdf, gerando };
   const ultimo = passo === PASSOS.length - 1;
 
   return (
     <TipProvider>
-      <div className="app">
+      <div className={`app${VERDE ? ' tema-verde' : ''}`}>
         <header className="bar">
           <div className="marca">
             <img className="marca__logo" src="/marca/horizontal-dourado-negativo.svg" alt="Raul Carvalho Consórcios" />
@@ -208,6 +225,7 @@ export default function App() {
         </div>
       </div>
 
+      <Relatorio ref={relRef} p={p} sim={sim} fin={fin} cliente={cliente} perfil={perfil} />
       <PrintReport p={p} sim={sim} sem={sem} com={com} fin={fin} mes={m} cliente={cliente} perfil={perfil} />
     </TipProvider>
   );
