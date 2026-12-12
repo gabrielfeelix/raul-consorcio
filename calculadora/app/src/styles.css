@@ -3873,3 +3873,19 @@ img.folha__marca {
   overflow-y: auto;
   scrollbar-width: thin;
 }
+
+/* gaveta de taxas: o dourado de trás não pode vazar pelo vidro */
+@media screen {
+  .sheet-bg {
+    background: rgb(6 6 7 / 0.68);
+  }
+  .sheet {
+    background: rgba(20, 20, 22, 0.94);
+  }
+  .sheet .field__label,
+  .sheet .toggle__hint,
+  .sheet .field__affix,
+  .sheet small {
+    color: #b3b6bd;
+  }
+}
