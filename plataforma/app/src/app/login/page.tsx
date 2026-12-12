@@ -45,7 +45,7 @@ export default function Login() {
 
   return (
     <CascaAcesso
-      titulo="Programa de parceiros Raul Consórcio"
+      titulo="Bem-vindo ao RC Connect"
       subtitulo="Indique quem você conhece, acompanhe cada etapa da negociação e saiba exatamente quando e quanto vai receber."
     >
       {recuperar ? (

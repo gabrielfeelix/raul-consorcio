@@ -38,11 +38,11 @@ export function Sidebar() {
         )
     const conteudo = (
       <>
-        <Icone aria-hidden className={cx('h-[18px] w-[18px] shrink-0', aceso ? 'text-ink' : 'text-faint')} strokeWidth={1.8} />
+        <Icone aria-hidden className={cx('h-[18px] w-[18px] shrink-0', aceso ? 'text-brand' : 'text-faint')} strokeWidth={1.8} />
         {!recolhida && <span className="truncate">{item.rotulo}</span>}
         {valor > 0 &&
           (recolhida ? (
-            <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-ink ring-2 ring-panel" />
+            <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-brand" />
           ) : (
             <span className={cx('ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-semibold', aceso ? 'bg-panel text-ink' : 'bg-sunken text-soft')}>
               {valor}
@@ -64,7 +64,7 @@ export function Sidebar() {
   }
 
   return (
-    <aside className={cx('sticky top-3 m-3 mr-0 hidden h-[calc(100dvh-24px)] shrink-0 flex-col rounded-[20px] bg-panel py-4 shadow-ilha transition-[width] duration-300 ease-suave md:flex', recolhida ? 'w-[68px] px-2' : 'w-[248px] px-3')}>
+    <aside className={cx('sticky top-3 m-3 mr-0 hidden h-[calc(100dvh-24px)] shrink-0 flex-col vidro rounded-[22px] py-4 transition-[width] duration-300 ease-suave md:flex', recolhida ? 'w-[68px] px-2' : 'w-[248px] px-3')}>
       <div className={cx('mb-3 flex items-center gap-2', recolhida ? 'flex-col' : 'pl-1.5')}>
         <Link href="/inicio" className="min-w-0 rounded-lg">
           {recolhida ? <Selo /> : <Marca />}

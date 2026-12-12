@@ -308,7 +308,7 @@ export function BarraCelular() {
   const itens = NAV[sessao.papel].flatMap((g) => g.itens).slice(0, 5)
   return (
     <>
-      <div className="fixed inset-x-0 top-0 z-30 flex h-[60px] items-center gap-2 border-b border-line-soft bg-panel/90 px-3 backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 top-0 z-30 flex h-[60px] items-center gap-2 border-b border-line-soft bg-canvas/70 px-3 backdrop-blur-xl backdrop-saturate-150 md:hidden">
         <Marca />
         <div className="ml-auto flex items-center">
           <button onClick={abrirPaleta} aria-label="Buscar" className="clicavel flex h-10 w-10 items-center justify-center rounded-[9px] text-ink hover:bg-ink/[0.07]">
@@ -318,7 +318,7 @@ export function BarraCelular() {
           <MenuUsuario />
         </div>
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line-soft bg-panel/95 px-1 pt-1.5 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line-soft bg-canvas/75 px-1 pt-1.5 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur-xl backdrop-saturate-150 md:hidden">
         {itens.map((it) => {
           const Icone = it.icone
           const aceso = ativo === it.chave
@@ -326,7 +326,7 @@ export function BarraCelular() {
           const rotulo = it.rotulo.replace('Minhas indicações', 'Indicações').replace('Níveis e prêmios', 'Prêmios').replace('Indicar alguém', 'Indicar')
           const miolo = (
             <>
-              <span className={cx('flex h-7 w-11 items-center justify-center rounded-full transition-colors', aceso && 'bg-ink text-on-ink')}>
+              <span className={cx('flex h-7 w-11 items-center justify-center rounded-full transition-colors', aceso && 'ouro-suave')}>
                 <Icone className="h-[18px] w-[18px]" strokeWidth={1.9} />
               </span>
               <span className="max-w-full truncate px-0.5">{rotulo}</span>

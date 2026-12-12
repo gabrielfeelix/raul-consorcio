@@ -191,3 +191,12 @@ O Raul deu nome ao app de parceiros: **RC Connect — Programa de Parceiros**. L
 2. Nome "RC Connect" no login, no topo e no título da aba; fazer a logo em SVG a partir da referência (o "CONNECT" do print é serifado e fino; o Gabriel achou a fonte fina demais no escuro: usar peso maior ou a Montserrat, conferir legibilidade).
 3. Seguir as regras de visual da plataforma (memória `feedback-plataforma-visual`): referências antes de codar, hierarquia, nada de card white label, campanha com foto, admin completa.
 4. Conferir com Playwright (1440×900 e 390×844), commit, push e `vercel deploy --prod --yes` em `plataforma/app` (raul-plataforma.vercel.app, escopo freela1).
+
+## Rodada 12/12 — plataforma vira RC Connect (feita)
+Aprovado pelo Gabriel: logo A (Cinzel) e a home reorganizada. No ar em raul-plataforma.vercel.app.
+- **Tokens** (`plataforma/app/src/app/globals.css`): `--brand` virou ouro (`#ddb045` no escuro, `#a8741a` no claro) com `--on-brand` escuro; classes `.ouro` (botão principal, degradê de metal), `.ouro-suave`, `.texto-ouro`, `.texto-verde`, `.barra-ouro`, `.barra-verde`, `.vidro` (Liquid Glass) e `.carta` (preto com fio dourado). Vermelho só apagado para erro (`--danger`). Fundo `.fundo-app`: no escuro, a casa da calculadora (`public/fundo-casa.webp`) bem escurecida + luz dourada + granulado.
+- `Card`, barra lateral, barra do celular e cartões de campanha são vidro. Botão `variante="marca"` é ouro. `BarraProgresso` é dourada por padrão. `Estatistica tom="ok"` é verde em degradê; `tom="ouro"` existe.
+- **Logo** (`components/layout/Marca.tsx`): símbolo RC oficial + "CONNECT" em Cinzel 600 (`--font-cinzel`). No topo só RC + CONNECT; `<Marca completa />` (com "Programa de parceiros") no login e no convite. Título da aba: "RC Connect · Programa de Parceiros".
+- **Login/convite**: centralizado, sempre escuro, logo completa, cartão de vidro.
+- **Home do parceiro**: topo centralizado com selo do nível e um único CTA dourado; carta do próximo pagamento no meio, "A receber" e "Já recebido" (verde) dos lados; campanha do mês em quadrado com a foto inteira e o texto por cima; nível centralizado com o que muda no próximo e "se já fosse X"; outras campanhas em quadradinhos com foto; atalho para as indicações.
+- Cartões com `dark` na classe forçam os tokens escuros (carta e fotos ficam escuras no tema claro).

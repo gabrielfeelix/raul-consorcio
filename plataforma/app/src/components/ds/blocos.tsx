@@ -53,7 +53,7 @@ export function Estatistica({
   icone?: ReactNode
   tamanho?: keyof typeof TAM_VALOR
   alinhar?: 'esq' | 'centro'
-  tom?: 'ok' | 'apagado'
+  tom?: 'ok' | 'ouro' | 'apagado'
   className?: string
 }) {
   const temVar = variacao !== undefined && isFinite(variacao)
@@ -64,7 +64,7 @@ export function Estatistica({
         {rotulo}
       </span>
       <span className={cx('mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1', alinhar === 'centro' && 'justify-center')}>
-        <span className={cx('font-title leading-none font-semibold tracking-[-0.03em] tabular-nums', TAM_VALOR[tamanho], tom === 'ok' && 'text-ok', tom === 'apagado' && 'text-soft')}>{valor}</span>
+        <span className={cx('font-title leading-none font-semibold tracking-[-0.03em] tabular-nums', TAM_VALOR[tamanho], tom === 'ok' && 'texto-verde', tom === 'ouro' && 'texto-ouro', tom === 'apagado' && 'text-soft')}>{valor}</span>
         {temVar && (
           <span
             title="Comparado ao período anterior, de mesmo tamanho"
@@ -83,11 +83,11 @@ export function Estatistica({
 /* ---------------- Barra de progresso ---------------- */
 
 /** Barra grossa: a parte feita em cor cheia, a que falta hachurada (referência Outcrowd). */
-export function BarraProgresso({ valor, tom = 'ink', altura = 10, className }: { valor: number; tom?: 'ink' | 'ok' | 'marca'; altura?: number; className?: string }) {
+export function BarraProgresso({ valor, tom = 'marca', altura = 10, className }: { valor: number; tom?: 'ink' | 'ok' | 'marca'; altura?: number; className?: string }) {
   const pct = Math.max(0, Math.min(100, valor))
   return (
     <span className={cx('hachura block overflow-hidden rounded-full bg-sunken', className)} style={{ height: altura }} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <span className={cx('cresce-x-lento block h-full rounded-full', tom === 'ink' && 'bg-ink', tom === 'ok' && 'bg-ok', tom === 'marca' && 'bg-brand')} style={{ width: `${pct}%` }} />
+      <span className={cx('cresce-x-lento block h-full rounded-full', tom === 'ink' && 'bg-ink', tom === 'ok' && 'barra-verde', tom === 'marca' && 'barra-ouro')} style={{ width: `${pct}%` }} />
     </span>
   )
 }
@@ -323,7 +323,7 @@ const dataLonga = (d: Date) => d.toLocaleDateString('pt-BR', { day: 'numeric', m
  * Próximo pagamento como um componente só (pedido de 06/12): o valor é o protagonista, a data vem logo abaixo,
  * e uma linha do fechamento até o pagamento mostra a data se aproximando.
  */
-export function Recebimento({ valor, data, desde, rotulo = 'Próximo pagamento', tamanho = 'lg', className }: { valor: ReactNode; data: string; desde?: string; rotulo?: ReactNode; tamanho?: 'md' | 'lg'; className?: string }) {
+export function Recebimento({ valor, data, desde, rotulo = 'Próximo pagamento', tamanho = 'lg', centro, className }: { valor: ReactNode; data: string; desde?: string; rotulo?: ReactNode; tamanho?: 'md' | 'lg'; centro?: boolean; className?: string }) {
   const alvo = new Date(data)
   const hoje = new Date()
   hoje.setHours(0, 0, 0, 0)
@@ -334,17 +334,17 @@ export function Recebimento({ valor, data, desde, rotulo = 'Próximo pagamento',
   const pct = ini !== undefined ? Math.max(4, Math.min(100, ((Date.now() - ini) / Math.max(1, alvo.getTime() - ini)) * 100)) : undefined
   const quando = dias < 0 ? 'em processamento' : dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`
   return (
-    <div className={cx('flex flex-col', className)}>
+    <div className={cx('flex flex-col', centro && 'items-center text-center', className)}>
       <span className="text-[13px] font-medium text-dim">{rotulo}</span>
-      <span className={cx('mt-2 font-title leading-none font-semibold tracking-[-0.035em] text-ink tabular-nums', tamanho === 'lg' ? 'text-[48px]' : 'text-[34px]')}>{valor}</span>
-      <span className={cx('mt-3 flex flex-wrap items-baseline gap-x-2', tamanho === 'lg' ? 'text-[16px]' : 'text-[14px]')}>
+      <span className={cx('texto-ouro mt-2 font-title leading-none font-semibold tracking-[-0.035em] tabular-nums', tamanho === 'lg' ? 'text-[52px]' : 'text-[34px]')}>{valor}</span>
+      <span className={cx('mt-3 flex flex-wrap items-baseline gap-x-2', centro && 'justify-center', tamanho === 'lg' ? 'text-[16px]' : 'text-[14px]')}>
         <span className="font-semibold text-ink">{dataLonga(alvo)}</span>
         <span className={cx('font-medium', dias < 0 ? 'text-warn' : dias <= 7 ? 'text-ok' : 'text-dim')}>{quando}</span>
       </span>
       {pct !== undefined && (
-        <span className="mt-4 block">
+        <span className="mt-4 block w-full">
           <span className="relative block h-2 rounded-full bg-sunken hachura">
-            <span className={cx('cresce-x-lento absolute inset-y-0 left-0 rounded-full', dias < 0 ? 'bg-warn' : 'bg-ink')} style={{ width: `${pct}%` }} />
+            <span className={cx('cresce-x-lento absolute inset-y-0 left-0 rounded-full', dias < 0 ? 'bg-warn' : 'barra-ouro')} style={{ width: `${pct}%` }} />
           </span>
         </span>
       )}

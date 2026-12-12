@@ -1,14 +1,16 @@
 import type { Metadata, Viewport } from 'next'
-import { Montserrat } from 'next/font/google'
+import { Cinzel, Montserrat } from 'next/font/google'
 import './globals.css'
 import { LojaProvider } from '@/lib/loja'
 import { AvisosProvider } from '@/components/ds/Avisos'
 
 const montserrat = Montserrat({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-montserrat', display: 'swap' })
+// Só para o "CONNECT" da logo (serifa romana, como a referência do Raul; o 600 não some no escuro).
+const cinzel = Cinzel({ subsets: ['latin'], weight: ['600'], variable: '--font-cinzel', display: 'swap' })
 
 export const metadata: Metadata = {
-  title: 'Parceiros | Raul Consórcio',
-  description: 'Programa de parceiros do Raul Consórcio',
+  title: 'RC Connect · Programa de Parceiros',
+  description: 'RC Connect, o programa de parceiros do Raul Carvalho Consórcios',
 }
 
 export const viewport: Viewport = { themeColor: '#09090A', width: 'device-width', initialScale: 1 }
@@ -18,7 +20,7 @@ const temaInicial = `try{if(localStorage.getItem('rc-tema')!=='light')document.d
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning className={montserrat.variable}>
+    <html lang="pt-BR" suppressHydrationWarning className={`${montserrat.variable} ${cinzel.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: temaInicial }} />
       </head>

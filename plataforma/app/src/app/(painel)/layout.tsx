@@ -35,7 +35,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   }
 
   return (
-    <div className="flex min-h-dvh bg-canvas md:h-dvh md:overflow-hidden">
+    <div className="fundo-app flex min-h-dvh md:h-dvh md:overflow-hidden">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col md:min-h-0">
         <div className="hidden px-5 pt-3 md:block lg:px-6">

@@ -19,7 +19,7 @@ export default function Convite({ params }: { params: Promise<{ codigo: string }
   const [erro, setErro] = useState('')
   const parceiro = dados.parceiros.find((p) => p.convite === codigo)
 
-  if (!pronto) return <div className="min-h-dvh bg-[#0e0f11]" />
+  if (!pronto) return <div className="min-h-dvh bg-[#09090a]" />
 
   if (!parceiro) {
     return (

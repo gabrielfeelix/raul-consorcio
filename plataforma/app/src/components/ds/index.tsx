@@ -48,7 +48,7 @@ export function PageHeader({ title, subtitle, actions, trilha }: { title: ReactN
 
 export function Card({ className, children, ...rest }: ComponentProps<'section'>) {
   return (
-    <section className={cx('rounded-[16px] bg-panel shadow-card', className)} {...rest}>
+    <section className={cx('vidro rounded-[18px]', className)} {...rest}>
       {children}
     </section>
   )
@@ -86,7 +86,7 @@ export function Contagem({ children, tom = 'neutro' }: { children: ReactNode; to
     <span
       className={cx(
         'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11.5px] font-semibold',
-        tom === 'vermelho' && 'bg-brand text-white',
+        tom === 'vermelho' && 'ouro-suave',
         tom === 'escuro' && 'bg-ink text-on-ink',
         tom === 'neutro' && 'bg-sunken text-dim',
       )}
@@ -103,7 +103,7 @@ type Tamanho = 'sm' | 'md' | 'lg'
 
 const VARIANTES: Record<Variante, string> = {
   primario: 'bg-ink text-on-ink hover:bg-ink-press',
-  marca: 'bg-brand text-white hover:bg-brand-press',
+  marca: 'ouro',
   secundario: 'bg-sunken text-ink hover:bg-sunken-2',
   fantasma: 'text-soft hover:bg-sunken hover:text-ink',
   perigo: 'bg-sunken text-danger hover:bg-danger-weak',
@@ -155,7 +155,7 @@ export function Progresso({ valor, tom = 'ink', className }: { valor: number; to
   const pct = Math.max(0, Math.min(100, valor))
   return (
     <span className={cx('block h-1.5 overflow-hidden rounded-full bg-sunken-2', className)} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <span className={cx('cresce-x block h-full rounded-full', tom === 'ink' && 'bg-ink', tom === 'marca' && 'bg-brand', tom === 'ok' && 'bg-ok')} style={{ width: `${pct}%` }} />
+      <span className={cx('cresce-x block h-full rounded-full', tom === 'ink' && 'bg-ink', tom === 'marca' && 'barra-ouro', tom === 'ok' && 'barra-verde')} style={{ width: `${pct}%` }} />
     </span>
   )
 }

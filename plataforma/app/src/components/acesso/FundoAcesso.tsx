@@ -1,25 +1,16 @@
 /** Troque aqui a foto do login/convite (arquivo em public/). */
-export const FOTO_ACESSO = { src: '/login-raul.webp', posicao: '22% 30%', escurecer: 0.2 }
+export const FOTO_ACESSO = { src: '/login-raul.webp', posicao: '22% 30%' }
 
 /**
- * Fundo das telas de acesso: o Raul em conversa com cliente (frame do Reels, fundo estendido),
- * escurecida em direção ao cartão de login. Só uma aproximação lenta da foto na entrada (sem parallax).
+ * Fundo das telas de acesso (RC Connect): a foto do Raul ocupando a tela, bem escurecida, com luz dourada no centro,
+ * para o cartão de vidro ter o que desfocar. Só uma aproximação lenta da foto na entrada.
  */
 export function FundoAcesso() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden bg-[#0e0f11]">
-      {/* celular: faixa no topo; desktop: 70% da esquerda (como o painel do CT) */}
-      <div className="absolute inset-x-0 top-[84px] h-[46vh] overflow-hidden lg:inset-y-0 lg:top-0 lg:right-auto lg:h-auto lg:w-[70%]">
-        <div className="absolute inset-0">
-          <div className="fundo-foto absolute inset-0 bg-cover" style={{ backgroundImage: `url(${FOTO_ACESSO.src})`, backgroundPosition: FOTO_ACESSO.posicao }} />
-        </div>
-        {/* tom geral mais escuro, para a foto não competir com o cartão */}
-        <div className="absolute inset-0" style={{ background: `rgb(10 11 13 / ${FOTO_ACESSO.escurecer})` }} />
-        {/* desktop: dissolve para a direita até o fundo liso onde fica o cartão */}
-        <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_0%,transparent_45%,rgb(14_15_17/0.75)_75%,#0e0f11_100%)] lg:block" />
-        {/* base escura para o título; no celular, funde a faixa com o fundo */}
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,#0e0f11_0%,transparent_28%,transparent_55%,#0e0f11_100%)] lg:bg-[linear-gradient(180deg,rgb(14_15_17/0.45)_0%,transparent_20%,transparent_62%,rgb(14_15_17/0.9)_100%)]" />
-      </div>
+    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden bg-[#09090a]">
+      <div className="fundo-foto absolute inset-0 bg-cover opacity-70" style={{ backgroundImage: `url(${FOTO_ACESSO.src})`, backgroundPosition: FOTO_ACESSO.posicao }} />
+      <div className="absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_42%,rgb(9_9_10/0.55)_0%,rgb(9_9_10/0.88)_70%,#09090a_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(40%_30%_at_50%_30%,rgb(221_176_69/0.12),transparent_70%)]" />
     </div>
   )
 }

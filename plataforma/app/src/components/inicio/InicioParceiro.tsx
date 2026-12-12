@@ -8,7 +8,7 @@ import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
 import { InsigniaNivel } from '@/components/niveis/Insignia'
 import { ComoFunciona } from '@/components/niveis/ComoFunciona'
 import { NovoNivel } from './NovoNivel'
-import { BarraProgresso, Botao, BotaoLink, Card, Estatistica, ItemLista, Lista, Modal, Numero, PageHeader, Recebimento } from '@/components/ds'
+import { BarraProgresso, Botao, BotaoLink, Card, Estatistica, ItemLista, Lista, Modal, Numero, Recebimento } from '@/components/ds'
 import { useLoja, useParceiroAtual } from '@/lib/loja'
 import { baseComissao, campanhasDoParceiro, comissao, dataCurta, diasAte, fechouContrato, nivelDoParceiro, ordenarParaDestaque, pagamentos, primeiroNome, reais, statusCampanha } from '@/lib/regras'
 import type { Nivel } from '@/lib/tipos'
@@ -48,23 +48,55 @@ export function InicioParceiro() {
 
   return (
     <>
-      <PageHeader
-        title={`Olá, ${primeiroNome(parceiro.nome)}`}
-        subtitle={emAndamento ? `${emAndamento} ${emAndamento === 1 ? 'indicação sua está' : 'indicações suas estão'} em andamento com o Raul.` : 'Indique alguém e acompanhe tudo por aqui.'}
-        actions={
-          <Botao variante="marca" tamanho="lg" data-tour="btn-indicar" onClick={() => abrirNovaIndicacao()}>
-            <Plus /> Indicar alguém
-          </Botao>
-        }
-      />
+      {/* Topo centralizado: saudação, nível e um único CTA dourado */}
+      <header className="mb-7 flex flex-col items-center pt-2 text-center sm:pt-4">
+        <span className="inline-flex items-center gap-2 rounded-full bg-sunken py-1 pr-3 pl-1 text-[12.5px] font-semibold text-soft">
+          <InsigniaNivel nivel={nivel.atual} niveis={dados.niveis} tamanho={22} />
+          Parceiro {nivel.atual.nome}
+        </span>
+        <h1 className="mt-3 font-title text-[30px] leading-tight font-bold tracking-[-0.025em] text-ink sm:text-[36px]">Olá, {primeiroNome(parceiro.nome)}</h1>
+        <p className="mt-1.5 max-w-[52ch] text-[14px] text-dim">
+          {emAndamento ? `${emAndamento} ${emAndamento === 1 ? 'indicação sua está' : 'indicações suas estão'} em andamento com o Raul.` : 'Indique alguém e acompanhe tudo por aqui.'}
+        </p>
+        <Botao variante="marca" tamanho="lg" data-tour="btn-indicar" className="mt-5 h-12 rounded-full px-7 text-[15px]" onClick={() => abrirNovaIndicacao()}>
+          <Plus /> Indicar alguém
+        </Botao>
+      </header>
 
-      {/* 1. Campanha em destaque + próximo pagamento */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      {/* 1. Dinheiro: o próximo pagamento é a carta com fio dourado, no meio; a receber e já recebido ao lado */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
+        <Card className="order-2 flex flex-col items-center justify-center p-4 text-center sm:p-6 lg:order-1">
+          <Estatistica alinhar="centro" rotulo="A receber" valor={<Numero valor={totalAReceber} formato={reais} />} detalhe={`${aReceber.length} ${aReceber.length === 1 ? 'comissão agendada' : 'comissões agendadas'}`} />
+        </Card>
+
+        <section data-tour="card-receber" className="dark carta order-1 col-span-2 flex flex-col items-center rounded-[22px] px-6 pt-7 pb-6 text-center lg:order-2 lg:col-span-1">
+          {proximoPag ? (
+            <>
+              <Recebimento centro valor={<Numero valor={proximoPag.valor} formato={reais} />} data={proximoPag.previsto} desde={proximoPag.indicacao.fechadoEm} rotulo={<span className="tracking-[0.2em] text-[11.5px] font-semibold uppercase text-brand">Próximo pagamento</span>} className="w-full max-w-[340px]" />
+              <Botao variante="secundario" className="mt-5 rounded-full" onClick={() => setVendoPagamentos(true)}>
+                Ver pagamentos <ArrowRight />
+              </Botao>
+            </>
+          ) : (
+            <>
+              <p className="text-[11.5px] font-semibold tracking-[0.2em] text-brand uppercase">Próximo pagamento</p>
+              <p className="my-auto max-w-[32ch] py-8 text-[13.5px] text-dim">Quando um contrato de indicação sua fechar, o valor e a data aparecem aqui.</p>
+            </>
+          )}
+        </section>
+
+        <Card className="order-3 flex flex-col items-center justify-center p-4 text-center sm:p-6">
+          <Estatistica alinhar="centro" rotulo="Já recebido" valor={<Numero valor={recebido} formato={reais} />} tom="ok" detalhe={`em ${meusPags.filter((p) => p.pago).length} ${meusPags.filter((p) => p.pago).length === 1 ? 'contrato' : 'contratos'}`} />
+        </Card>
+      </div>
+
+      {/* 2. Campanha do mês (quadrado com foto) + nível */}
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <div data-tour="card-campanha">
           {destaque ? (
             <CartaoCampanha c={destaque} niveis={dados.niveis} tamanho="destaque" className="h-full" />
           ) : (
-            <Card className="flex h-full min-h-[340px] flex-col items-center justify-center p-8 text-center">
+            <Card className="flex aspect-square h-full flex-col items-center justify-center p-8 text-center">
               <Gift className="h-8 w-8 text-faint" />
               <p className="mt-3 font-title text-[18px] font-semibold">Nenhuma campanha no momento</p>
               <p className="mt-1 max-w-[40ch] text-[13.5px] text-dim">Quando o Raul lançar uma, ela aparece aqui e você recebe um aviso.</p>
@@ -72,42 +104,20 @@ export function InicioParceiro() {
           )}
         </div>
 
-        <Card data-tour="card-receber" className="flex flex-col p-6">
-          {proximoPag ? (
-            <>
-              <Recebimento valor={<Numero valor={proximoPag.valor} formato={reais} />} data={proximoPag.previsto} desde={proximoPag.indicacao.fechadoEm} />
-              <button onClick={() => setVendoPagamentos(true)} className="clicavel mt-auto flex w-full items-center justify-between rounded-[12px] bg-sunken px-4 py-3 text-[13px] hover:bg-sunken-2">
-                <span className="font-semibold text-ink">Ver todos os pagamentos</span>
-                <ArrowRight className="h-4 w-4 text-dim" />
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-[13px] font-medium text-dim">Próximo pagamento</p>
-              <p className="my-auto max-w-[32ch] py-8 text-[13.5px] text-dim">Quando um contrato de indicação sua fechar, o valor e a data aparecem aqui.</p>
-            </>
-          )}
-        </Card>
-      </div>
+        <Card data-tour="card-nivel" className="flex flex-col items-center p-6 text-center sm:p-8">
+          <p className="flex items-center gap-1.5 text-[11.5px] font-semibold tracking-[0.2em] text-dim uppercase">
+            Seu nível
+            <button onClick={() => setAjuda(true)} aria-label="Como funciona para subir de nível" className="clicavel flex h-6 w-6 items-center justify-center rounded-full text-faint hover:bg-sunken hover:text-ink">
+              <CircleHelp className="h-4 w-4" />
+            </button>
+          </p>
+          <InsigniaNivel nivel={nivel.atual} niveis={dados.niveis} tamanho={76} className="sobe-nivel mt-3" />
+          <p className="mt-3 font-title text-[34px] leading-none font-semibold tracking-[-0.03em]">{nivel.atual.nome}</p>
+          <p className="mt-2 text-[13px] text-dim">
+            <Numero valor={fechadas} /> {fechadas === 1 ? 'contrato fechado' : 'contratos fechados'}
+          </p>
 
-      {/* 2. Nível + outras campanhas */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-        <Card data-tour="card-nivel" className="p-6">
-          <div className="flex items-start gap-4">
-            <InsigniaNivel nivel={nivel.atual} niveis={dados.niveis} tamanho={60} className="sobe-nivel" />
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 text-[13px] font-medium text-dim">
-                Seu nível
-                <button onClick={() => setAjuda(true)} aria-label="Como funciona para subir de nível" className="clicavel flex h-6 w-6 items-center justify-center rounded-full text-faint hover:bg-sunken hover:text-ink">
-                  <CircleHelp className="h-4 w-4" />
-                </button>
-              </p>
-              <p className="mt-0.5 font-title text-[32px] leading-none font-semibold tracking-[-0.03em]">{nivel.atual.nome}</p>
-            </div>
-            <Estatistica rotulo="Contratos fechados" valor={<Numero valor={fechadas} />} tamanho="sm" className="items-end text-right" />
-          </div>
-
-          <div className="mt-6">
+          <div className="mt-6 w-full max-w-[380px]">
             <BarraProgresso valor={pctNivel} />
             <p className="mt-2.5 text-[13.5px] text-soft">
               {nivel.proximo ? (
@@ -120,20 +130,20 @@ export function InicioParceiro() {
             </p>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid w-full gap-3 text-left sm:grid-cols-2">
             <div className="rounded-[14px] bg-sunken p-4">
               <p className="text-[12.5px] font-medium text-dim">Hoje, no {nivel.atual.nome}</p>
               <p className="mt-1.5 text-[14px] font-semibold text-ink">{comoGanha(nivel.atual)}</p>
               <p className="mt-0.5 text-[13px] text-dim">{quandoRecebe(nivel.atual)}</p>
               {nivel.atual.premios.filter((p) => !/^recebe/i.test(p)).slice(0, 2).map((p) => (
                 <p key={p} className="mt-2 flex items-center gap-2 text-[13px] font-medium text-soft">
-                  <Gift className="h-3.5 w-3.5 text-dim" /> {p}
+                  <Gift className="h-3.5 w-3.5 text-brand" /> {p}
                 </p>
               ))}
             </div>
             {nivel.proximo ? (
-              <div className="rounded-[14px] p-4 ring-1 ring-line ring-inset">
-                <p className="text-[12.5px] font-medium text-dim">No {nivel.proximo.nome}</p>
+              <div className="rounded-[14px] p-4 ring-1 ring-brand/30 ring-inset">
+                <p className="text-[12.5px] font-medium text-brand">No {nivel.proximo.nome}</p>
                 <p className="mt-1.5 text-[14px] font-semibold text-ink">{comoGanha(nivel.proximo)}</p>
                 <p className="mt-0.5 text-[13px] text-dim">{quandoRecebe(nivel.proximo)}</p>
                 {nivel.proximo.premios
@@ -149,59 +159,55 @@ export function InicioParceiro() {
               <div className="flex items-center rounded-[14px] p-4 text-[13px] text-dim ring-1 ring-line ring-inset">Você já tem todos os benefícios do programa.</div>
             )}
           </div>
-        </Card>
 
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3 px-1">
-            <p className="font-title text-[16px] font-semibold">Outras campanhas</p>
-            <span className="flex items-center gap-1">
-              <button onClick={() => setSugerindo(true)} className="clicavel flex h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] font-medium text-dim hover:bg-sunken hover:text-ink">
-                <Lightbulb className="h-3.5 w-3.5" /> Sugerir
-              </button>
-              <Link href="/campanhas" className="flex h-8 items-center gap-1 rounded-[10px] px-2.5 text-[13px] font-medium text-dim hover:bg-sunken hover:text-ink">
-                Ver todas <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </span>
-          </div>
-          {outras.slice(0, 2).map((c) => (
-            <div key={c.id} className="flex-1">
-              <CartaoCampanha c={c} niveis={dados.niveis} tamanho="mini" className="h-full" />
-            </div>
-          ))}
-          {outras.length === 0 && (
-            <button onClick={() => setSugerindo(true)} className="clicavel flex flex-1 flex-col items-center justify-center gap-2 rounded-[16px] bg-panel p-6 text-center text-[13.5px] text-dim shadow-card hover:text-ink">
-              <Lightbulb className="h-5 w-5" />
-              <span className="font-semibold text-ink">Tem ideia de campanha?</span>
-              Mande para o Raul.
+          {nivel.proximo && seFosseProximo > totalAReceber && (
+            <p className="mt-auto pt-6 text-[13px] text-dim">
+              Se já fosse {nivel.proximo.nome}, receberia <b className="texto-ouro font-semibold">{reais(seFosseProximo - totalAReceber)} a mais</b> nessas mesmas indicações.
+            </p>
+          )}
+        </Card>
+      </div>
+
+      {/* 3. Outras campanhas: quadradinhos com foto, lado a lado */}
+      <section className="mt-9">
+        <div className="mb-4 flex flex-col items-center text-center">
+          <h2 className="font-title text-[20px] font-semibold tracking-[-0.015em]">Outras campanhas</h2>
+          <span className="mt-1 flex items-center gap-1">
+            <button onClick={() => setSugerindo(true)} className="clicavel flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-dim hover:bg-sunken hover:text-ink">
+              <Lightbulb className="h-3.5 w-3.5" /> Sugerir uma
             </button>
-          )}
+            <Link href="/campanhas" className="flex h-8 items-center gap-1 rounded-full px-3 text-[13px] font-medium text-dim hover:bg-sunken hover:text-ink">
+              Ver todas <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </span>
         </div>
-      </div>
+        <div className="mx-auto flex max-w-[1000px] flex-wrap justify-center gap-3 lg:gap-4 [&>*]:w-[calc(50%-6px)] sm:[&>*]:w-[220px]">
+          {outras.slice(0, 3).map((c) => (
+            <CartaoCampanha key={c.id} c={c} niveis={dados.niveis} tamanho="mini" />
+          ))}
+          <button onClick={() => setSugerindo(true)} className="vidro clicavel flex aspect-square flex-col items-center justify-center gap-2 rounded-[18px] p-5 text-center text-[13px] text-dim hover:text-ink">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-weak text-brand">
+              <Lightbulb className="h-5 w-5" />
+            </span>
+            <span className="font-semibold text-ink">Tem ideia de campanha?</span>
+            Mande para o Raul.
+          </button>
+        </div>
+      </section>
 
-      {/* 3. Dinheiro + indicações */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-        <Card className="grid gap-6 p-6 sm:grid-cols-3">
-          <Estatistica rotulo="A receber" valor={<Numero valor={totalAReceber} formato={reais} />} detalhe={`${aReceber.length} ${aReceber.length === 1 ? 'comissão agendada' : 'comissões agendadas'}`} />
-          <Estatistica rotulo="Já recebido" valor={<Numero valor={recebido} formato={reais} />} tom="ok" detalhe="Desde que você entrou" />
-          {nivel.proximo ? (
-            <Estatistica rotulo={`Se fosse ${nivel.proximo.nome}`} valor={<Numero valor={seFosseProximo} formato={reais} />} tom="apagado" detalhe={seFosseProximo > totalAReceber ? `${reais(seFosseProximo - totalAReceber)} a mais nessas mesmas indicações` : 'Indique mais para subir'} />
-          ) : (
-            <Estatistica rotulo="Em andamento" valor={<Numero valor={emAndamento} />} detalhe="indicações com o Raul" />
-          )}
-        </Card>
-
-        <Card data-tour="lista-indicacoes" className="flex flex-col items-center justify-center p-6 text-center">
-          <p className="font-title text-[40px] leading-none font-semibold tracking-[-0.03em]">
-            <Numero valor={minhas.length} />
-          </p>
-          <p className="mt-2 text-[13px] text-dim">
-            {minhas.length === 1 ? 'indicação' : 'indicações'} · {emAndamento} em andamento · {fechadas} {fechadas === 1 ? 'fechada' : 'fechadas'}
-          </p>
-          <BotaoLink href="/indicacoes" variante="secundario" tamanho="lg" className="mt-4">
-            Ver minhas indicações <ArrowRight />
-          </BotaoLink>
-        </Card>
-      </div>
+      {/* 4. Atalho para as indicações */}
+      <Card data-tour="lista-indicacoes" className="mx-auto mt-9 flex max-w-[640px] flex-col items-center gap-4 p-6 text-center sm:flex-row sm:text-left">
+        <p className="font-title text-[40px] leading-none font-semibold tracking-[-0.03em]">
+          <Numero valor={minhas.length} />
+        </p>
+        <p className="flex-1 text-[13.5px] text-dim">
+          <b className="block text-[15px] font-semibold text-ink">{minhas.length === 1 ? 'indicação feita' : 'indicações feitas'}</b>
+          {emAndamento} em andamento · {fechadas} {fechadas === 1 ? 'fechada' : 'fechadas'}
+        </p>
+        <BotaoLink href="/indicacoes" variante="secundario" tamanho="lg" className="rounded-full">
+          Ver minhas indicações <ArrowRight />
+        </BotaoLink>
+      </Card>
 
       {parceiro.viuTour && <NovoNivel parceiro={parceiro} />}
       <ModalSugestao parceiroId={parceiro.id} aberto={sugerindo} onFechar={() => setSugerindo(false)} />

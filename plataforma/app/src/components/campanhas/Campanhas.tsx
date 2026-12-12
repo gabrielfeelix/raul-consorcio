@@ -17,7 +17,7 @@ export function SeloCampanha({ c, className }: { c: Campanha; className?: string
   const s = seloCampanha(c)
   return (
     <span className={cx('inline-flex h-7 items-center gap-2 rounded-full bg-sunken px-3 text-[12px] font-semibold whitespace-nowrap', s.tom === 'aviso' ? 'text-warn' : s.tom === 'neutro' ? 'text-dim' : 'text-ink', className)}>
-      <span className={cx('h-1.5 w-1.5 rounded-full', s.tom === 'ok' && 'bg-ok', s.tom === 'aviso' && 'bg-warn', s.tom === 'nova' && 'bg-ink', s.tom === 'neutro' && 'bg-faint')} />
+      <span className={cx('h-1.5 w-1.5 rounded-full', s.tom === 'ok' && 'bg-ok', s.tom === 'aviso' && 'bg-warn', s.tom === 'nova' && 'bg-brand', s.tom === 'neutro' && 'bg-faint')} />
       {s.texto}
     </span>
   )
@@ -33,7 +33,7 @@ function Casinhas({ feitos, meta, ok }: { feitos: number; meta: number; ok: bool
   return (
     <span className="flex gap-1.5" aria-hidden>
       {Array.from({ length: n }, (_, k) => (
-        <span key={k} className={cx('h-2.5 flex-1 rounded-full', k < feitos ? (ok ? 'bg-ok' : 'bg-ink') : 'hachura bg-sunken')} />
+        <span key={k} className={cx('h-2.5 flex-1 rounded-full', k < feitos ? (ok ? 'barra-verde' : 'barra-ouro') : 'hachura bg-sunken')} />
       ))}
     </span>
   )
@@ -101,36 +101,42 @@ export function CartaoCampanha({ c, niveis, tamanho = 'normal', onClick, classNa
       </>
     )
   const Raiz = onClick ? 'button' : 'div'
-  const base = cx('group flex w-full overflow-hidden rounded-[16px] bg-panel text-left shadow-card', onClick && 'clicavel hover:bg-sunken/40', className)
+  const base = cx('vidro group flex w-full overflow-hidden rounded-[18px] text-left', onClick && 'clicavel', className)
 
+  // Destaque: um quadrado só para o prêmio, com a foto ocupando tudo e o texto por cima, no pé, centralizado
+  // (como um tile da App Store). Sempre escuro, mesmo no tema claro: é foto.
   if (tamanho === 'destaque')
     return (
-      <Raiz type={onClick ? 'button' : undefined} onClick={onClick} className={cx(base, 'flex-col gap-6 p-6 sm:flex-row sm:p-7')}>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex flex-wrap items-center gap-2">
-            <SeloCampanha c={c} />
-          </span>
-          <span className="mt-6 text-[15px] font-medium text-dim">{regraCampanha(c)}</span>
-          <span className="mt-1 font-title text-[44px] leading-[1.02] font-semibold tracking-[-0.035em] text-ink">{c.premio}</span>
-          <span className="mt-auto block pt-6">
+      <Raiz type={onClick ? 'button' : undefined} onClick={onClick} className={cx('dark group relative isolate flex aspect-square w-full flex-col overflow-hidden rounded-[22px] bg-[#0c0b0a] text-left text-ink shadow-[0_30px_60px_-30px_rgb(0_0_0/0.8)]', onClick && 'clicavel', className)}>
+        <FotoPremio c={c} className="!absolute inset-0 -z-10 rounded-none" />
+        <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/0.45)_0%,rgb(0_0_0/0)_26%,rgb(0_0_0/0.15)_46%,rgb(0_0_0/0.82)_72%,rgb(0_0_0/0.94)_100%)]" />
+        <span className="flex items-center justify-between gap-2 p-5">
+          <span className="text-[11.5px] font-semibold tracking-[0.22em] text-[#f1d98f] uppercase">Campanha do mês</span>
+          <SeloCampanha c={c} className="bg-black/45 backdrop-blur" />
+        </span>
+        <span className="mt-auto flex flex-col items-center px-6 pb-6 text-center sm:px-8 sm:pb-7">
+          <span className="text-[14px] font-medium text-white/75">{regraCampanha(c)}</span>
+          <span className="mt-1 font-title text-[34px] leading-[1.04] font-semibold tracking-[-0.03em] text-white sm:text-[40px]">{c.premio}</span>
+          <span className="mt-5 block w-full max-w-[360px]">
             <Progresso c={c} niveis={niveis} compacto />
           </span>
-          <span className="mt-5 inline-flex items-center gap-1 text-[13px] font-semibold text-ink">
+          <span className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-[#f1d98f]">
             Ver como funciona <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </span>
         </span>
-        <FotoPremio c={c} className="aspect-[4/3] w-full shrink-0 sm:aspect-auto sm:w-[44%] sm:self-stretch" />
       </Raiz>
     )
 
+  // Mini: quadradinho com foto e o prêmio por cima, para ficarem lado a lado.
   if (tamanho === 'mini')
     return (
-      <Raiz type={onClick ? 'button' : undefined} onClick={onClick} className={cx(base, 'items-center gap-4 p-3 pr-4')}>
-        <FotoPremio c={c} className="h-[84px] w-[84px] shrink-0 rounded-[12px]" />
-        <span className="min-w-0 flex-1">
-          <SeloCampanha c={c} className="h-6 px-2.5 text-[11.5px]" />
-          <span className="mt-1.5 block truncate font-title text-[16px] leading-tight font-semibold text-ink">{c.premio}</span>
-          <span className="mt-0.5 block truncate text-[12.5px] text-dim">{regraCampanha(c)}</span>
+      <Raiz type={onClick ? 'button' : undefined} onClick={onClick} className={cx('dark group relative isolate flex aspect-square w-full flex-col justify-end overflow-hidden rounded-[18px] bg-[#0c0b0a] text-left text-ink', onClick && 'clicavel', className)}>
+        <FotoPremio c={c} className="!absolute inset-0 -z-10 rounded-none" />
+        <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/0.35)_0%,rgb(0_0_0/0)_30%,rgb(0_0_0/0.85)_100%)]" />
+        <SeloCampanha c={c} className="absolute top-3 left-3 h-6 bg-black/45 px-2.5 text-[11px] backdrop-blur" />
+        <span className="block p-3.5 text-center">
+          <span className="block font-title text-[15px] leading-tight font-semibold text-white">{c.premio}</span>
+          <span className="mt-0.5 block truncate text-[11.5px] text-white/70">{regraCampanha(c)}</span>
         </span>
       </Raiz>
     )
