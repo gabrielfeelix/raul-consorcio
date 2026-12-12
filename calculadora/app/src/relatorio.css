@@ -112,7 +112,17 @@
   color: transparent;
 }
 .rel-green {
-  color: #3dc57f;
+  /* verde puxado para o amarelo, para conversar com o dourado */
+  background: linear-gradient(100deg, #d4ee9c 0%, #7fd69a 45%, #34a874 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.rel-centro {
+  text-align: center;
+}
+.rel-nota--topo {
+  margin: -6px 0 12px;
 }
 .rel-h3 {
   margin: 0 0 12px;
@@ -227,7 +237,7 @@
 }
 .rel-nums {
   display: grid;
-  gap: 10px;
+  gap: 7px;
 }
 .rel-num {
   display: grid;
@@ -235,7 +245,7 @@
   grid-template-rows: auto auto;
   align-items: center;
   column-gap: 12px;
-  padding: 12px 16px;
+  padding: 8px 16px;
   border-radius: 12px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.02));
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -247,7 +257,7 @@
 .rel-num strong {
   grid-row: 1 / span 2;
   grid-column: 2;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 600;
 }
 .rel-num small {
@@ -514,10 +524,10 @@
   color: #f4d886;
 }
 .rel-barra.is-green i {
-  background: linear-gradient(90deg, rgba(61, 197, 127, 0.5), #3dc57f);
+  background: linear-gradient(90deg, #34a874, #7fd69a 60%, #d4ee9c);
 }
 .rel-barra.is-green .rel-barra__top strong {
-  color: #3dc57f;
+  color: #8fdb9c;
 }
 .rel-barra.is-red i {
   background: linear-gradient(90deg, rgba(224, 114, 95, 0.5), #e0725f);
@@ -583,7 +593,10 @@
   gap: 12px;
 }
 .rel-caminho {
-  padding: 14px 16px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 16px 14px;
   border-radius: 14px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -634,33 +647,20 @@
 
 .rel-assina {
   margin-top: auto;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 20px;
-  border-radius: 16px;
-  background: linear-gradient(100deg, rgba(221, 176, 69, 0.16), rgba(221, 176, 69, 0.04) 60%, transparent);
-  border: 1px solid rgba(221, 176, 69, 0.35);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
 }
 .rel-assina img {
-  height: 30px;
-}
-.rel-assina > div {
-  display: grid;
-  gap: 2px;
-}
-.rel-assina strong {
-  font-size: 13px;
+  height: 64px;
 }
 .rel-assina span {
-  font-size: 10px;
+  font-size: 10.5px;
   color: #c3c6cd;
 }
-.rel-assina__zap {
-  margin-left: auto;
-  text-align: right;
-}
-.rel-assina__zap strong {
+.rel-assina strong {
+  font-size: 11px;
   color: #f4d886;
 }
 
@@ -685,4 +685,42 @@
 .rel-foot__pg {
   color: #ddb045;
   font-weight: 600;
+}
+
+/* destaques que mudam com a finalidade: juros, prazo, economia */
+.rel-destaques {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.rel-destaque {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 12px 10px;
+  border-radius: 12px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.rel-destaque span {
+  font-size: 9.5px;
+  color: #c3c6cd;
+}
+.rel-destaque strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+.rel-destaque small {
+  font-size: 8.5px;
+  color: #9a9da6;
+}
+.rel-tres {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.rel-tres .rel-lado > strong {
+  font-size: 22px;
 }

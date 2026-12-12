@@ -104,11 +104,38 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
   const totalSac = fin.entrada + fin.sac.totalPago;
   const temLance = sim.lanceEmbutido + sim.lanceLivre > 0;
   const ab = ABERTURA[perfil];
+  const red = p.parcelaReduzida ?? 100;
+  const tipoParcela = red >= 100 ? 'Parcela integral' : red === 50 ? 'Meia parcela até a contemplação' : `${red}% da parcela até a contemplação`;
+  const prazoFin = fin.sac.tabela.length;
+  const difPrazo = prazoFin - sim.prazo;
+  const economia = totalSac - sim.totalPagoHoje;
+  const destaques = (itens: { k: string; v: string; cls: string; nota: string }[]) => (
+    <div className="rel-destaques">
+      {itens.map((d) => (
+        <div key={d.k} className="rel-destaque">
+          <span>{d.k}</span>
+          <strong className={d.cls}>{d.v}</strong>
+          <small>{d.nota}</small>
+        </div>
+      ))}
+    </div>
+  );
+  const destaquesFin = destaques([
+    { k: 'Juros do financiamento', v: reais(fin.sac.totalJuros), cls: 'rel-red', nota: `em ${prazoFin} meses` },
+    { k: 'Diferença de prazo', v: `${difPrazo} meses`, cls: 'rel-green', nota: `${Math.round(difPrazo / 12)} anos a menos no consórcio` },
+    { k: 'Economia com o consórcio', v: reais(Math.max(0, economia)), cls: 'rel-green', nota: 'no custo total, entrada incluída' },
+  ]);
 
   const paradas = [
-    { k: 'hoje', quando: 'Hoje', titulo: 'Você começa', valor: reaisCentavos(parcela), nota: 'por mês, sem entrada' },
-    { k: 'cont', quando: `Mês ${c}`, titulo: temLance ? 'Contemplado com lance' : 'Contemplado', valor: reais(sim.credito[c]), nota: depois ? `parcela passa a ${reaisCentavos(depois)}` : 'carta na mão' },
-    { k: 'fim', quando: `Mês ${sim.prazo}`, titulo: 'Se a carta ficar aplicada', valor: reais(sim.credito[sim.prazo]), nota: 'rendendo a Selic até o fim' },
+    { k: 'hoje', quando: 'Hoje', titulo: 'Você começa com uma carta de', valor: reais(p.valorCarta), nota: `parcela de ${reaisCentavos(parcela)}, sem entrada` },
+    {
+      k: 'cont',
+      quando: `Mês ${c}`,
+      titulo: temLance ? 'Contemplado com lance, a carta vale' : 'Contemplado, a carta vale',
+      valor: reais(sim.credito[c]),
+      nota: depois ? `corrigida pelo INCC · parcela passa a ${reaisCentavos(depois)}` : 'corrigida pelo INCC',
+    },
+    { k: 'fim', quando: `Mês ${sim.prazo}`, titulo: 'Sem usar a carta, ela chega a', valor: reais(sim.credito[sim.prazo]), nota: 'rendendo a Selic até o fim do plano' },
   ];
 
   const cabecalho = (
@@ -132,26 +159,25 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
   const comparacao =
     perfil === 'guardar' ? (
       <section className="rel-sec">
-        <h2 className="rel-h2">As mesmas parcelas, dois destinos</h2>
-        <div className="rel-duelo">
-          <div className="rel-lado is-ouro">
-            <span className="rel-lado__nome">Carta no fim do plano</span>
-            <strong className="rel-green">{reais(sim.credito[sim.prazo])}</strong>
-            <small>Corrigida pelo INCC e, depois de contemplada, rendendo a Selic</small>
-          </div>
-          <div className="rel-vs">
-            <span>ou</span>
-          </div>
-          <div className="rel-lado">
-            <span className="rel-lado__nome">No CDB</span>
-            <strong>{reais(sim.cdb[sim.prazo])}</strong>
-            <small>Rende só sobre o que já foi depositado, já sem imposto</small>
-          </div>
+        <h2 className="rel-h2 rel-centro">As mesmas parcelas, três destinos</h2>
+        <div className="rel-tres">
+          {[
+            { k: 'Carta de consórcio', v: sim.credito[sim.prazo], cls: 'rel-green', ouro: true, nota: 'Corrigida pelo INCC e, depois de contemplada, rendendo a Selic' },
+            { k: 'CDB', v: sim.cdb[sim.prazo], cls: '', ouro: false, nota: `${porcento(p.cdbPctCdi)} do CDI, só sobre o que já foi depositado` },
+            { k: 'Caixinha', v: sim.tesouro[sim.prazo], cls: '', ouro: false, nota: 'Rendendo a Selic, só sobre o que já foi depositado' },
+          ].map((x) => (
+            <div key={x.k} className={`rel-lado${x.ouro ? ' is-ouro' : ''}`}>
+              <span className="rel-lado__nome">{x.k}</span>
+              <strong className={x.cls}>{reais(x.v)}</strong>
+              <small>{x.nota}</small>
+            </div>
+          ))}
         </div>
+        <p className="rel-nota rel-centro">Valores no fim do plano, já sem imposto. No CDB e na caixinha o rendimento é só sobre o que você depositou; na carta, a correção é sobre o valor inteiro.</p>
       </section>
     ) : perfil === 'financiar' ? (
       <section className="rel-sec">
-        <h2 className="rel-h2">O mesmo imóvel, sem juros e sem entrada</h2>
+        <h2 className="rel-h2 rel-centro">O mesmo imóvel, sem juros e sem entrada</h2>
         <div className="rel-duelo">
           <div className="rel-lado is-ouro">
             <span className="rel-lado__nome">Consórcio</span>
@@ -187,10 +213,11 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
             </dl>
           </div>
         </div>
+        {destaquesFin}
       </section>
     ) : (
       <section className="rel-sec">
-        <h2 className="rel-h2">O mesmo imóvel, de três jeitos: quanto sai do bolso</h2>
+        <h2 className="rel-h2 rel-centro">O mesmo imóvel, de três jeitos</h2>
         <div className="rel-barras">
           {[
             { k: 'À vista', v: p.valorCarta, cls: 'is-neutro', nota: 'tudo de uma vez' },
@@ -209,6 +236,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
             </div>
           ))}
         </div>
+        {destaquesFin}
       </section>
     );
 
@@ -245,23 +273,28 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
             <div className="rel-num">
               <span>Parcela</span>
               <strong>{reaisCentavos(parcela)}</strong>
-              <small>{(p.parcelaReduzida ?? 100) < 100 ? `${p.parcelaReduzida}% até a contemplação` : 'por mês, reajuste anual'}</small>
+              <small>{tipoParcela}</small>
             </div>
             <div className="rel-num">
               <span>Taxa de administração</span>
               <strong>{porcento(sim.taxaAdmTotal * 100)}</strong>
-              <small>Fundo de reserva {porcento(p.fundoReserva)}</small>
+              <small>do valor da carta, no plano todo</small>
+            </div>
+            <div className="rel-num">
+              <span>Fundo de reserva</span>
+              <strong>{porcento(p.fundoReserva)}</strong>
+              <small>do valor da carta</small>
             </div>
             <div className="rel-num">
               <span>Entrada</span>
               <strong>Nenhuma</strong>
-              <small>Sem juros</small>
+              <small>e sem juros</small>
             </div>
           </div>
         </section>
 
         <section className="rel-sec rel-vidro">
-          <h2 className="rel-h3">Como fica o seu plano</h2>
+          <h2 className="rel-h3 rel-centro">Como fica o seu plano</h2>
           <ol className="rel-jornada">
             {paradas.map((pt) => (
               <li key={pt.k} className={`is-${pt.k}`}>
@@ -285,8 +318,8 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
         </section>
 
         <section className="rel-sec rel-vidro">
+          <h2 className="rel-h3 rel-centro">As duas vidas da carta</h2>
           <div className="rel-graf__head">
-            <h2 className="rel-h3">As duas vidas da carta</h2>
             <div className="rel-legenda">
               <span>
                 <i className="is-carta" />A carta
@@ -320,7 +353,10 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
         {comparacao}
 
         <section className="rel-sec">
-          <h2 className="rel-h3">Se for contemplado no mês</h2>
+          <h2 className="rel-h3 rel-centro">Se for contemplado no mês</h2>
+          <p className="rel-nota rel-centro rel-nota--topo">
+            Estimativa com INCC de {porcento(p.incc)} e Selic de {porcento(p.selic)} ao ano. Os valores reais acompanham os índices de cada ano.
+          </p>
           <div className="rel-cen">
             {cen.map((x) => (
               <div key={x.mes} className={`rel-c${x.mes === c ? ' is-atual' : ''}`}>
@@ -335,7 +371,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
         </section>
 
         <section className="rel-sec">
-          <h2 className="rel-h3">À vista, financiamento ou consórcio</h2>
+          <h2 className="rel-h3 rel-centro">À vista, financiamento ou consórcio</h2>
           <div className="rel-caminhos">
             {CAMINHOS.map((x) => (
               <div key={x.t} className={`rel-caminho${x.t === 'Consórcio' ? ' is-ouro' : ''}`}>
@@ -348,7 +384,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
         </section>
 
         <section className="rel-sec">
-          <h2 className="rel-h3">O que dá para fazer com a carta</h2>
+          <h2 className="rel-h3 rel-centro">O que dá para fazer com a carta</h2>
           <div className="rel-usos">
             {USOS.map((u) => (
               <div key={u.t} className="rel-uso">
@@ -361,17 +397,9 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
         </section>
 
         <section className="rel-assina">
-          <img src="/marca/simbolo-positivo.svg" alt="" />
-          <div>
-            <strong>{CONTATO.nome}</strong>
-            <span>{CONTATO.papel}</span>
-          </div>
-          {CONTATO.whatsapp && (
-            <div className="rel-assina__zap">
-              <span>WhatsApp</span>
-              <strong>{CONTATO.whatsapp}</strong>
-            </div>
-          )}
+          <img src="/marca/vertical-dourado-negativo.svg" alt="Raul Carvalho Consórcios" />
+          <span>{CONTATO.papel}</span>
+          {CONTATO.whatsapp && <strong>WhatsApp {CONTATO.whatsapp}</strong>}
         </section>
 
         <p className="rel-premissas">

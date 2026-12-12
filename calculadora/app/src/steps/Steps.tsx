@@ -398,7 +398,7 @@ export function TempoPanel({ p, set, sim, mes, setMes }: StepProps) {
         {(p.modalidade === 'embutido' || p.modalidade === 'hibrido' || p.modalidade === 'livre') && (
           <div className="lances">
             {(p.modalidade === 'embutido' || p.modalidade === 'hibrido') && (
-              <NumberField label="Lance embutido" value={p.lanceEmbutido} onChange={(v) => set('lanceEmbutido', v)} suffix="% da carta" casas={1} max={50} />
+              <NumberField label="Lance embutido" value={p.lanceEmbutido} onChange={(v) => set('lanceEmbutido', Math.min(25, v))} suffix="% da carta" casas={1} max={25} />
             )}
             {(p.modalidade === 'livre' || p.modalidade === 'hibrido') && (
               <NumberField label="Lance livre" value={p.lanceLivre} onChange={(v) => set('lanceLivre', v)} suffix="% da carta" casas={1} max={90} />

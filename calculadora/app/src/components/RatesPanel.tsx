@@ -54,11 +54,6 @@ export function RatesPanel({ p, set, onReset }: Props) {
         </fieldset>
 
         <fieldset className="rates__group">
-          <legend>Lance</legend>
-          <NumberField label="Parcela mínima depois do lance" value={p.parcelaMinima} onChange={(v) => set('parcelaMinima', v)} suffix="% da cheia" casas={0} max={100} />
-        </fieldset>
-
-        <fieldset className="rates__group">
           <legend>Financiamento</legend>
           <NumberField label="Juros" value={p.jurosFinanciamento} onChange={(v) => set('jurosFinanciamento', v)} suffix="% a.a." casas={2} max={50} />
           <NumberField label="Entrada" value={p.entradaFinanciamento} onChange={(v) => set('entradaFinanciamento', v)} suffix="%" casas={1} max={90} />

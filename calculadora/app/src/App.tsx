@@ -22,7 +22,7 @@ import {
   type StepProps,
 } from './steps/Steps';
 
-const CHAVE = 'raul-calculadora-v3';
+const CHAVE = 'raul-calculadora-v4';
 
 
 interface Passo {

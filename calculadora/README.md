@@ -92,6 +92,14 @@ Nenhum código pronto. A base são os prints de referência acima.
 - **Modalidades de contemplação** (passo "O tempo"): sorteio, lance embutido, híbrido, livre. O lance abate o saldo devedor; o que sobra é dividido pelas parcelas que faltam. Se a parcela cair abaixo do mínimo, ela para no mínimo e o plano termina antes. O lance embutido sai da carta (o cliente recebe a carta menos o lance); o livre sai do bolso no mês da contemplação.
 - **Resumo:** jornada hoje → contemplação → fim do plano, com fio dourado.
 
-### Em aberto (falta informação do Raul)
-- Valor da parcela mínima no lance (hoje 50% da parcela cheia, editável em Ajustar taxas).
-- Se os valores do financiamento do print são por R$ 100 mil financiados (como está) ou por R$ 100 mil de carta.
+### Respostas do Raul (12/12/2026)
+- Parcela mínima depois do lance: **50% da parcela cheia, fixa** (não editável). O excedente do lance reduz o prazo.
+- Lance embutido: até **25%** da carta.
+- Parcela reduzida (50%/70%) vale em todas as modalidades; a conta é a mesma em todas.
+- Financiamento: **entrada de 30%** do imóvel, somada ao custo total. Valores SAC/Price de referência ainda a validar.
+- Taxa de administração varia por grupo e plano: fica editável, sem tabela por prazo.
+- Índices: INCC 6%, **Selic 13,5%**, **CDI 13%**.
+- PDF: comprar (três caminhos + juros, prazo e economia), financiar (parcela, juros, custo total, economia, prazo), investir (carta × CDB × caixinha).
+
+### Em aberto
+- Validar os valores de referência do financiamento (SAC/Price).

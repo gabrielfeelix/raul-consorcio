@@ -50,7 +50,7 @@ describe('simulação', () => {
     expect(s.credito[60]).toBeCloseTo(150_000 * Math.pow(1.06, 5), 4);
   });
   it('depois da contemplação a carta rende a Selic (líquida de IR)', () => {
-    const ganho = s.credito[60] * (1.15 - 1);
+    const ganho = s.credito[60] * (1 + PADRAO.selic / 100 - 1);
     expect(s.credito[72]).toBeCloseTo(s.credito[60] + ganho * (1 - 0.2), 4);
     expect(s.credito[72] - s.credito[60]).toBeGreaterThan(s.credito[60] * 0.06);
   });
@@ -81,7 +81,7 @@ describe('simulação', () => {
 describe('financiamento', () => {
   it('financia carta menos entrada', () => {
     const f = compararFinanciamento(PADRAO);
-    expect(f.financiado).toBe(120_000);
+    expect(f.financiado).toBe(105_000);
     expect(f.sac.tabela.length).toBe(432);
     expect(f.price.totalJuros).toBeGreaterThan(f.sac.totalJuros);
   });

@@ -52,12 +52,16 @@ export interface Parametros {
   parcelaMinima: number;
 }
 
+/** Regras do Raul (12/12/2026): parcela mínima depois do lance fixa em 50% da cheia; embutido até 25% da carta. */
+export const PARCELA_MINIMA = 50;
+export const LANCE_EMBUTIDO_MAX = 25;
+
 export type Modalidade = 'sorteio' | 'embutido' | 'hibrido' | 'livre';
 
 /** % da carta que vira lance embutido e lance livre, conforme a modalidade. */
 export function lances(p: Parametros) {
   const m = p.modalidade ?? 'sorteio';
-  const emb = m === 'embutido' || m === 'hibrido' ? Math.max(0, Math.min(50, p.lanceEmbutido ?? 0)) : 0;
+  const emb = m === 'embutido' || m === 'hibrido' ? Math.max(0, Math.min(LANCE_EMBUTIDO_MAX, p.lanceEmbutido ?? 0)) : 0;
   const liv = m === 'livre' || m === 'hibrido' ? Math.max(0, Math.min(90, p.lanceLivre ?? 0)) : 0;
   return { emb: emb / 100, liv: liv / 100 };
 }
@@ -179,7 +183,7 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
   const { emb, liv } = lances(p);
   const lanceEmbutidoHoje = p.valorCarta * emb;
   const lanceLivreHoje = p.valorCarta * liv;
-  const fimPlano = aplicarLance(plano, c, prazo, lanceEmbutidoHoje + lanceLivreHoje, cheia * pct(p.parcelaMinima ?? 50));
+  const fimPlano = aplicarLance(plano, c, prazo, lanceEmbutidoHoje + lanceLivreHoje, cheia * pct(PARCELA_MINIMA));
 
   // saldo devedor (reais de hoje) antes de cada parcela, para o seguro
   const restante: number[] = new Array(prazo + 1).fill(0);

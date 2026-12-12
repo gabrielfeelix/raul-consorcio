@@ -3903,16 +3903,17 @@ img.folha__marca {
   }
 }
 
-/* valor bom do consórcio em verde (pedido do Raul, 12/12) */
+/* valor bom do consórcio em verde (pedido do Raul, 12/12): verde puxado para o
+   amarelo (vizinho do dourado no círculo cromático), em degradê como o ouro */
 .app .duelo__parcela.is-ouro {
-  background: none;
-  -webkit-background-clip: border-box;
-  background-clip: border-box;
-  color: var(--green-on-dark);
+  background: linear-gradient(100deg, #d4ee9c 0%, #7fd69a 45%, #34a874 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .app .balanca__linha.is-c i {
-  background: linear-gradient(90deg, rgba(61, 197, 127, 0.55), var(--green-on-dark));
+  background: linear-gradient(90deg, #34a874, #7fd69a 60%, #d4ee9c);
 }
 .app .balanca__linha.is-c strong {
-  color: var(--green-on-dark);
+  color: #8fdb9c;
 }
