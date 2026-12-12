@@ -128,7 +128,7 @@ function Notificacoes() {
 export function alternarTema() {
   const escuro = document.documentElement.classList.toggle('dark')
   try {
-    localStorage.setItem('rc-tema', escuro ? 'dark' : 'light')
+    localStorage.setItem('rc-connect-tema', escuro ? 'dark' : 'light')
   } catch {}
 }
 

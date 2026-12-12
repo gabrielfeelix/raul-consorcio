@@ -15,8 +15,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#09090A', width: 'device-width', initialScale: 1 }
 
-// Escuro é o padrão (gosto do Raul); o claro fica salvo se a pessoa escolher.
-const temaInicial = `try{if(localStorage.getItem('rc-tema')!=='light')document.documentElement.classList.add('dark')}catch(e){document.documentElement.classList.add('dark')}`
+// Escuro é o padrão (gosto do Raul); o claro fica salvo se a pessoa escolher. A chave mudou no RC Connect (12/12)
+// para a escolha antiga de claro, da versão vermelha, não valer mais.
+const temaInicial = `try{if(localStorage.getItem('rc-connect-tema')!=='light')document.documentElement.classList.add('dark')}catch(e){document.documentElement.classList.add('dark')}`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
