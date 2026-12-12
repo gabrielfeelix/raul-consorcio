@@ -17,7 +17,13 @@ interface Props {
 }
 
 /** O que o cliente pode fazer com uma carta de imóvel (lista do Raul, reunião de 01/12). */
-const USOS = ['Comprar um imóvel, novo ou usado', 'Construir ou reformar', 'Quitar um financiamento', 'Vender a carta contemplada', 'Levantar capital para o seu negócio'];
+const USOS: { t: string; d: string; icone: string }[] = [
+  { t: 'Comprar', d: 'Imóvel novo ou usado', icone: 'M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6' },
+  { t: 'Construir ou reformar', d: 'Obra do zero ou reforma', icone: 'M4 20h16M6 20V9l6-4 6 4v11M9 13h6M9 16h6' },
+  { t: 'Quitar', d: 'Um financiamento que já existe', icone: 'M5 12l4 4 10-10M4 20h16' },
+  { t: 'Vender a carta', d: 'Contemplada, para outra pessoa', icone: 'M4 7h12l4 4-4 4H4zM8 11h4' },
+  { t: 'Capital', d: 'Para o seu negócio', icone: 'M12 3v18M16 7c0-1.7-1.8-3-4-3s-4 1.3-4 3 1.8 3 4 3 4 1.3 4 3-1.8 3-4 3-4-1.3-4-3' },
+];
 
 const CAMINHOS = [
   { t: 'À vista', d: 'Você leva o imóvel na hora, mas tira de uma vez todo o dinheiro que tinha guardado.' },
@@ -170,7 +176,13 @@ export function PrintReport({ p, sim, fin, mes, cliente, perfil }: Props) {
       <h2 className="pq-h2">O que dá para fazer com a carta</h2>
       <ul className="pq-usos">
         {USOS.map((u) => (
-          <li key={u}>{u}</li>
+          <li key={u.t}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={u.icone} />
+            </svg>
+            <strong>{u.t}</strong>
+            <span>{u.d}</span>
+          </li>
         ))}
       </ul>
 

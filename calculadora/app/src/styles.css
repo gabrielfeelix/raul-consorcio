@@ -3353,10 +3353,10 @@ img.folha__marca {
   }
 
   /* ===== passo 1: foto da casa atrás, título e carta com fio dourado ===== */
-  .stage--carta {
+  .stage {
     background: #0c0b0a;
   }
-  .stage--carta::before {
+  .stage::before {
     content: '';
     position: absolute;
     inset: 0 30% 0 0;
@@ -3366,7 +3366,7 @@ img.folha__marca {
     mask-image: linear-gradient(90deg, #000 0%, #000 45%, rgba(0, 0, 0, 0.4) 75%, transparent 100%);
     pointer-events: none;
   }
-  .stage--carta::after {
+  .stage::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -3375,10 +3375,19 @@ img.folha__marca {
       radial-gradient(ellipse 60% 55% at 55% 50%, rgba(12, 11, 10, 0.6), transparent 72%);
     pointer-events: none;
   }
-  .stage--carta .stage__in,
-  .stage--carta .stage__aviso {
+  .stage .stage__in,
+  .stage .stage__aviso {
     position: relative;
     z-index: 1;
+  }
+  /* nos passos com gráfico e números a foto fica bem mais apagada, só como clima */
+  .stage--parcela::before,
+  .stage--compare::before,
+  .stage--resumo::before {
+    filter: saturate(0.75) brightness(0.24) sepia(0.15);
+  }
+  .stage--tempo::before {
+    filter: saturate(0.7) brightness(0.2) sepia(0.15);
   }
   .st--carta {
     gap: clamp(20px, 4vh, 40px);
