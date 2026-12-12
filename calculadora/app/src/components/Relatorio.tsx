@@ -132,12 +132,11 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
   const comparacao =
     perfil === 'guardar' ? (
       <section className="rel-sec">
-        <p className="rel-olho">A carta contra o CDB</p>
         <h2 className="rel-h2">As mesmas parcelas, dois destinos</h2>
         <div className="rel-duelo">
           <div className="rel-lado is-ouro">
             <span className="rel-lado__nome">Carta no fim do plano</span>
-            <strong className="rel-ouro">{reais(sim.credito[sim.prazo])}</strong>
+            <strong className="rel-green">{reais(sim.credito[sim.prazo])}</strong>
             <small>Corrigida pelo INCC e, depois de contemplada, rendendo a Selic</small>
           </div>
           <div className="rel-vs">
@@ -152,12 +151,11 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
       </section>
     ) : perfil === 'financiar' ? (
       <section className="rel-sec">
-        <p className="rel-olho">Consórcio ou financiamento</p>
         <h2 className="rel-h2">O mesmo imóvel, sem juros e sem entrada</h2>
         <div className="rel-duelo">
           <div className="rel-lado is-ouro">
             <span className="rel-lado__nome">Consórcio</span>
-            <strong className="rel-ouro">{reaisCentavos(parcela)}</strong>
+            <strong className="rel-green">{reaisCentavos(parcela)}</strong>
             <small>por mês · {sim.prazo} meses · sem entrada</small>
             <dl>
               <div>
@@ -192,12 +190,11 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
       </section>
     ) : (
       <section className="rel-sec">
-        <p className="rel-olho">O mesmo imóvel, de três jeitos</p>
-        <h2 className="rel-h2">Quanto sai do seu bolso, no total</h2>
+        <h2 className="rel-h2">O mesmo imóvel, de três jeitos: quanto sai do bolso</h2>
         <div className="rel-barras">
           {[
             { k: 'À vista', v: p.valorCarta, cls: 'is-neutro', nota: 'tudo de uma vez' },
-            { k: 'Consórcio', v: sim.totalPagoHoje, cls: 'is-ouro', nota: `${sim.prazo} parcelas, sem entrada` },
+            { k: 'Consórcio', v: sim.totalPagoHoje, cls: 'is-green', nota: `${sim.prazo} parcelas, sem entrada` },
             { k: 'Financiamento', v: totalSac, cls: 'is-red', nota: `entrada e juros, ${fin.sac.tabela.length} meses` },
           ].map((b) => (
             <div key={b.k} className={`rel-barra ${b.cls}`}>
@@ -264,14 +261,14 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
         </section>
 
         <section className="rel-sec rel-vidro">
-          <p className="rel-olho">A sua jornada</p>
+          <h2 className="rel-h3">Como fica o seu plano</h2>
           <ol className="rel-jornada">
             {paradas.map((pt) => (
               <li key={pt.k} className={`is-${pt.k}`}>
                 <span className="rel-jornada__quando">{pt.quando}</span>
                 <span className="rel-jornada__ponto" />
                 <span className="rel-jornada__titulo">{pt.titulo}</span>
-                <strong className={pt.k === 'cont' ? 'rel-ouro' : pt.k === 'fim' ? 'rel-green' : ''}>{pt.valor}</strong>
+                <strong className={pt.k === 'hoje' ? '' : 'rel-green'}>{pt.valor}</strong>
                 <small>{pt.nota}</small>
               </li>
             ))}
@@ -289,7 +286,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
 
         <section className="rel-sec rel-vidro">
           <div className="rel-graf__head">
-            <p className="rel-olho">As duas vidas da carta</p>
+            <h2 className="rel-h3">As duas vidas da carta</h2>
             <div className="rel-legenda">
               <span>
                 <i className="is-carta" />A carta
@@ -323,7 +320,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
         {comparacao}
 
         <section className="rel-sec">
-          <p className="rel-olho">Se for contemplado no mês</p>
+          <h2 className="rel-h3">Se for contemplado no mês</h2>
           <div className="rel-cen">
             {cen.map((x) => (
               <div key={x.mes} className={`rel-c${x.mes === c ? ' is-atual' : ''}`}>
@@ -338,7 +335,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
         </section>
 
         <section className="rel-sec">
-          <p className="rel-olho">À vista, financiamento ou consórcio</p>
+          <h2 className="rel-h3">À vista, financiamento ou consórcio</h2>
           <div className="rel-caminhos">
             {CAMINHOS.map((x) => (
               <div key={x.t} className={`rel-caminho${x.t === 'Consórcio' ? ' is-ouro' : ''}`}>
@@ -351,7 +348,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
         </section>
 
         <section className="rel-sec">
-          <p className="rel-olho">O que dá para fazer com a carta</p>
+          <h2 className="rel-h3">O que dá para fazer com a carta</h2>
           <div className="rel-usos">
             {USOS.map((u) => (
               <div key={u.t} className="rel-uso">

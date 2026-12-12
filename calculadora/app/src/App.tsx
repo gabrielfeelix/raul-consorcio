@@ -23,8 +23,7 @@ import {
 } from './steps/Steps';
 
 const CHAVE = 'raul-calculadora-v3';
-/** Teste pedido pelo Raul (12/12): número do consórcio em verde. Abre com ?verde no endereço. */
-const VERDE = new URLSearchParams(window.location.search).has('verde');
+
 
 interface Passo {
   id: string;
@@ -135,7 +134,7 @@ export default function App() {
 
   return (
     <TipProvider>
-      <div className={`app${VERDE ? ' tema-verde' : ''}`}>
+      <div className="app">
         <header className="bar">
           <div className="marca">
             <img className="marca__logo" src="/marca/horizontal-dourado-negativo.svg" alt="Raul Carvalho Consórcios" />

@@ -3903,16 +3903,16 @@ img.folha__marca {
   }
 }
 
-/* teste do Raul: o número do consórcio em verde (?verde) */
-.tema-verde .duelo__parcela.is-ouro {
+/* valor bom do consórcio em verde (pedido do Raul, 12/12) */
+.app .duelo__parcela.is-ouro {
   background: none;
   -webkit-background-clip: border-box;
   background-clip: border-box;
   color: var(--green-on-dark);
 }
-.tema-verde .balanca__linha.is-c i {
+.app .balanca__linha.is-c i {
   background: linear-gradient(90deg, rgba(61, 197, 127, 0.55), var(--green-on-dark));
 }
-.tema-verde .balanca__linha.is-c strong {
+.app .balanca__linha.is-c strong {
   color: var(--green-on-dark);
 }
