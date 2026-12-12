@@ -112,8 +112,8 @@
   color: transparent;
 }
 .rel-green {
-  /* verde puxado para o amarelo, para conversar com o dourado */
-  background: linear-gradient(100deg, #d4ee9c 0%, #7fd69a 45%, #34a874 100%);
+  /* verde em degradê, do claro ao esmeralda */
+  background: linear-gradient(100deg, #9cf0bf 0%, #43cc86 45%, #1f9a63 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -524,10 +524,10 @@
   color: #f4d886;
 }
 .rel-barra.is-green i {
-  background: linear-gradient(90deg, #34a874, #7fd69a 60%, #d4ee9c);
+  background: linear-gradient(90deg, #1f9a63, #43cc86 60%, #9cf0bf);
 }
 .rel-barra.is-green .rel-barra__top strong {
-  color: #8fdb9c;
+  color: #5fd896;
 }
 .rel-barra.is-red i {
   background: linear-gradient(90deg, rgba(224, 114, 95, 0.5), #e0725f);
