@@ -8,7 +8,7 @@ export const PADRAO: Parametros = {
   valorCarta: 150_000,
   prazo: 240,
   mesContemplacao: 60,
-  taxaAdm: 22,
+  taxaAdm: 28,
   fundoReserva: 2,
   seguroAtivo: false,
   seguroPctMes: 0.035,

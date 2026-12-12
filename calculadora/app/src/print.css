@@ -182,7 +182,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #7a0000;
+  background: #a98544;
   margin-right: 8px;
   transform: translateY(-1px);
 }
@@ -242,7 +242,7 @@
   letter-spacing: -0.02em;
 }
 .pr-red {
-  color: #7a0000;
+  color: #a98544;
 }
 
 .chart--print {
@@ -280,7 +280,7 @@
   border-radius: 2px;
 }
 .pr-k--credit {
-  background: #7a0000;
+  background: #a98544;
 }
 .pr-k--cdb {
   background: #48484a;
@@ -413,7 +413,7 @@
   color: #0f1012;
 }
 .pq-red {
-  color: #13864a !important;
+  color: #b3261e;
 }
 .pq-chart {
   margin-top: 8px;
@@ -653,7 +653,7 @@
 .print .pq-usos li::before {
   content: '·';
   margin-right: 6px;
-  color: #7a0000;
+  color: #a98544;
 }
 
 @media print {

@@ -87,7 +87,7 @@ export function PrintReport({ p, sim, fin, mes, cliente, perfil }: Props) {
         Carta de crédito de {reais(p.valorCarta)}, em {p.prazo} meses
       </h1>
       <p className="pq-sub">
-        Parcela de {reaisCentavos(parcela)} por mês{p.antecipar ? ', com antecipação da taxa' : ''}. Taxa de administração de {porcento(sim.taxaAdmTotal * 100)}. A parcela tem um
+        Parcela de {reaisCentavos(parcela)} por mês. Taxa de administração de {porcento(sim.taxaAdmTotal * 100)}. A parcela tem um
         reajuste por ano, pelo INCC.
       </p>
 

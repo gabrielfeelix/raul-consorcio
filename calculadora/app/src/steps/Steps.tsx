@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { cenarios, taxaAntecipada, type ComparacaoFinanciamento, type Parametros, type Simulacao } from '../lib/consorcio';
+import { cenarios, type ComparacaoFinanciamento, type Parametros, type Simulacao } from '../lib/consorcio';
 import { composicaoParcela } from '../lib/derivados';
 import { duracao, porcento, reais, reaisCentavos } from '../lib/format';
 import { Carta } from '../components/Carta';
-import { NumberField, Toggle } from '../components/Fields';
+import { NumberField } from '../components/Fields';
 import { Num } from '../components/Num';
 import { TimeChart } from '../components/TimeChart';
 import { useTip } from '../components/Tip';
@@ -39,10 +39,9 @@ export interface StepProps {
 
 const pctBR = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
 
-/** Parcela de referência: a primeira depois das antecipadas. */
-export function parcelaReferencia(p: Parametros, sim: Simulacao) {
-  const n = Math.min(3, Math.max(1, Math.round(p.antecipParcelas)));
-  return sim.parcela[p.antecipar ? Math.min(sim.prazo, n + 1) : 1];
+/** Parcela de referência: a primeira. */
+export function parcelaReferencia(_p: Parametros, sim: Simulacao) {
+  return sim.parcela[1];
 }
 
 function Chips<T extends number | string>({ opcoes, valor, onChange, rotulo, nome }: { opcoes: T[]; valor: T; onChange: (v: T) => void; rotulo: (v: T) => string; nome: string }) {
@@ -65,6 +64,12 @@ const PRAZOS = [120, 180, 200, 240];
 export function CartaStage({ p }: StepProps) {
   return (
     <div className="st st--carta">
+      <header className="capa">
+        <p className="capa__olho">Simulador de consórcio</p>
+        <h2 className="capa__t">
+          Quanto vale a <em>sua carta</em>?
+        </h2>
+      </header>
       <Carta valor={p.valorCarta} prazo={p.prazo} nota={`${p.prazo} meses`} />
     </div>
   );
@@ -134,10 +139,8 @@ function Rosca({ partes, total }: { partes: { k: string; nome: string; v: number
   );
 }
 
-export function ParcelaStage({ p, set, setP, sim, com }: StepProps) {
-  const n = Math.min(3, Math.max(1, Math.round(p.antecipParcelas)));
-  const kRef = p.antecipar ? Math.min(sim.prazo, n + 1) : 1;
-  const c = composicaoParcela(p, sim, p.antecipar, kRef);
+export function ParcelaStage({ p, sim }: StepProps) {
+  const c = composicaoParcela(p, sim, false, 1);
   const partes = [
     { k: 'fc', nome: 'Para a sua carta', v: c.fundoComum, cor: 'var(--c-fc)' },
     { k: 'adm', nome: 'Taxa de administração', v: c.adm, cor: 'var(--c-adm)' },
@@ -145,13 +148,6 @@ export function ParcelaStage({ p, set, setP, sim, com }: StepProps) {
     ...(c.seguro > 0.005 ? [{ k: 'seg', nome: 'Seguro', v: c.seguro, cor: 'var(--c-seg)' }] : []),
   ];
   const reduzida = (p.parcelaReduzida ?? 100) < 100 && sim.contemplacao < sim.prazo;
-  const degraus = [0, 1, 2, 3];
-  const atual = p.antecipar ? n : 0;
-  const escolher = (k: number) => {
-    if (k === 0) set('antecipar', false);
-    else setP((old) => ({ ...old, antecipar: true, antecipParcelas: k }));
-  };
-
   return (
     <div className="st st--parcela">
       <div className="parc">
@@ -164,9 +160,7 @@ export function ParcelaStage({ p, set, setP, sim, com }: StepProps) {
           <p className="parcela__sub">
             {reduzida
               ? `Até a contemplação, no mês ${sim.contemplacao}. Depois, ${reaisCentavos(sim.parcela[Math.min(sim.prazo, sim.contemplacao + 1)])}.`
-              : p.antecipar
-                ? `A partir da ${n + 1}ª. ${n === 1 ? 'A 1ª fica' : `As ${n} primeiras ficam`} em ${reaisCentavos(com.parcela[1])}.`
-                : 'Reajuste uma vez por ano.'}
+              : 'Reajuste uma vez por ano.'}
           </p>
           <ul className="compo">
             {partes.map((pt) => (
@@ -181,23 +175,11 @@ export function ParcelaStage({ p, set, setP, sim, com }: StepProps) {
         <Rosca partes={partes} total={c.total} />
       </div>
 
-      <div className="degraus" role="radiogroup" aria-label="Antecipação da taxa">
-        <p className="olho">Taxa de administração</p>
-        <div className="degraus__row">
-          {degraus.map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={atual === k} className={`degrau${atual === k ? ' is-atual' : ''}${k > 0 ? ' is-ant' : ''}`} onClick={() => escolher(k)}>
-              <span className="degrau__t">{k === 0 ? 'Sem antecipar' : `Antecipando ${k}`}</span>
-              <strong>{pctBR(taxaAntecipada(p, k))}</strong>
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
 
-export function ParcelaPanel({ p, set, setP, sim, sem, com }: StepProps) {
-  const n = Math.min(3, Math.max(1, Math.round(p.antecipParcelas)));
+export function ParcelaPanel({ p, set, sim }: StepProps) {
   const red = p.parcelaReduzida ?? 100;
   const c = sim.contemplacao;
   const depois = Math.min(sim.prazo, c + 1);
@@ -210,7 +192,7 @@ export function ParcelaPanel({ p, set, setP, sim, sem, com }: StepProps) {
           <div>
             <dt>
               Parcela 1 a {c}
-              <small>{red < 100 ? `${red}% da cheia` : 'Parcela cheia'}</small>
+              <small>{red < 100 ? `Parcela ${red}%` : 'Parcela cheia'}</small>
             </dt>
             <dd>
               <Num value={sim.parcela[1]} format={reaisCentavos} />
@@ -229,20 +211,6 @@ export function ParcelaPanel({ p, set, setP, sim, sem, com }: StepProps) {
           )}
         </dl>
       </div>
-      <div className="grupo">
-        <Toggle label="Antecipar a taxa" checked={p.antecipar} onChange={(v) => set('antecipar', v)} />
-        {p.antecipar && (
-          <>
-            <span className="grupo__t">Quantas parcelas</span>
-            <Chips nome="Parcelas antecipadas" opcoes={[1, 2, 3]} valor={n} onChange={(v) => setP((old) => ({ ...old, antecipParcelas: v }))} rotulo={(v) => (v === 1 ? '1 parcela' : `${v} parcelas`)} />
-            <NumberField label="Antecipa em cada uma" value={p.antecipPctPorParcela} onChange={(v) => set('antecipPctPorParcela', v)} suffix="% da carta" casas={2} max={10} />
-            <p className="taxa-cai">
-              Taxa total <s>{pctBR(sem.taxaAdmTotal * 100)}</s> <strong>{pctBR(com.taxaAdmTotal * 100)}</strong>
-            </p>
-          </>
-        )}
-      </div>
-      <p className="nota">Tabela de antecipação provisória. Ajuste em Ajustar taxas.</p>
     </>
   );
 }
@@ -552,69 +520,52 @@ export function ResumoStage({ p, sim, fin, mes, cliente }: StepProps) {
   const mostrarFalta = restante > 0 && restante <= pago;
   const parcela = parcelaReferencia(p, sim);
   const cen = cenarios(p, mesesCenario(sim));
+  const nome = cliente.trim();
   return (
     <div className="st st--resumo">
-      <article className="folha">
-        <header className="folha__head">
-          <div>
-            <p className="folha__para">{cliente.trim() ? `Simulação para ${cliente.trim()}` : 'Sua simulação'}</p>
-            <p className="folha__data">{new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-          </div>
-          <img className="folha__marca" src="/marca/horizontal-positivo.svg" alt="Raul Carvalho Consórcios" />
+      <div className="res">
+        <header className="res__head">
+          <p className="res__olho">{nome ? `Simulação de ${nome}` : 'A sua simulação'}</p>
+          <h2 className="res__t">
+            Carta de <em>{reais(p.valorCarta)}</em> em {sim.prazo} meses
+          </h2>
         </header>
-        <div className="folha__hero">
-          <div>
-            <span>No mês {mes}, a sua carta vale</span>
+
+        <div className="res__nums">
+          <div className="res__num">
+            <span>Parcela</span>
+            <strong>{reaisCentavos(parcela)}</strong>
+            <small>Taxa de administração {pctBR(sim.taxaAdmTotal * 100)}</small>
+          </div>
+          <div className="res__num is-destaque">
+            <span>No mês {mes}, a carta vale</span>
             <strong className="is-green">{reais(sim.credito[mes])}</strong>
+            <small>
+              Você terá pago {reais(pago)}
+              {mostrarFalta ? ` · faltam ${reais(restante)}` : ''}
+            </small>
           </div>
-          <div>
-            <span>Você terá pago</span>
-            <strong>{reais(pago)}</strong>
+          <div className="res__num">
+            <span>No financiamento</span>
+            <strong className="is-red">{reaisCentavos(fin.sac.primeiraParcela)}</strong>
+            <small>1ª parcela, com {pctBR(p.entradaFinanciamento)} de entrada</small>
           </div>
-          {mostrarFalta && (
-            <div>
-              <span>Falta pagar</span>
-              <strong className="is-dim">{reais(restante)}</strong>
+        </div>
+
+        <p className="res__sec">Se for contemplado no mês</p>
+        <div className="res__cen">
+          {cen.map((c) => (
+            <div key={c.mes} className={`res__c${c.mes === sim.contemplacao ? ' is-atual' : ''}`}>
+              <span className="res__c-mes">{c.mes}</span>
+              <strong>{reais(c.naContemplacao)}</strong>
+              <small>
+                Sem usar, chega a <b>{reais(c.noFim)}</b> no fim do plano
+              </small>
             </div>
-          )}
+          ))}
         </div>
-        <div className="cenarios">
-          <p className="olho">Se for contemplado</p>
-          <table>
-            <thead>
-              <tr>
-                <th>No mês</th>
-                <th>A carta vale</th>
-                <th>Sem usar, no fim do plano</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cen.map((c) => (
-                <tr key={c.mes} className={c.mes === sim.contemplacao ? 'is-atual' : ''}>
-                  <td>{c.mes}</td>
-                  <td>{reais(c.naContemplacao)}</td>
-                  <td className="is-green">{reais(c.noFim)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <dl className="folha__stats">
-          <div>
-            <dt>Parcela</dt>
-            <dd>{reaisCentavos(parcela)}</dd>
-          </div>
-          <div>
-            <dt>Taxa de administração</dt>
-            <dd>{pctBR(sim.taxaAdmTotal * 100)}</dd>
-          </div>
-          <div>
-            <dt>Parcela no financiamento</dt>
-            <dd className="is-red">{reaisCentavos(fin.sac.primeiraParcela)}</dd>
-          </div>
-        </dl>
-        <p className="folha__aviso">{AVISO}</p>
-      </article>
+        <p className="res__aviso">{AVISO}</p>
+      </div>
     </div>
   );
 }

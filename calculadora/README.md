@@ -79,3 +79,15 @@ Nenhum código pronto. A base são os prints de referência acima.
 - **Onde vive a calculadora:** dentro da LP, como página própria, ou dentro do sistema de indicações (só para o Raul logado)?
 - **PDF com a marca do Raul** e os dados do cliente (nome)?
 - **Texto do aviso:** confirmar com o Raul o texto exato que a Ademicon permite.
+
+## Decisões de 11–12/12/2026 (WhatsApp com o Raul)
+
+- **Cor:** o vermelho da marca saiu; a calculadora é dourada (dourado fosco do logo, brilho só leve na borda da carta e no botão). Vermelho apagado só para custo (juros do banco).
+- **Passo 1:** foto de casa ao entardecer no fundo, título "Quanto vale a sua carta?" sobre a foto. Nos outros passos, sem foto (no "O tempo" poluiria o gráfico).
+- **Parcela (fórmula do Raul):** `(carta ÷ prazo) × [(1 + fundo de reserva) × percentual da parcela + taxa de administração]`. Padrões: taxa 28%, fundo 2%, 240 meses. A taxa de administração é cheia mesmo na parcela reduzida. Conferida com a tabela dele em `src/lib/consorcio.test.ts`.
+- **Antecipação da taxa:** saiu da tela, do painel de taxas e do PDF (o Raul explica por fora quando acontecer).
+- **Resumo:** em cartões, sem tabela ("cara de planilha").
+
+### Em aberto (falta informação do Raul)
+- Valores reais do financiamento a cada R$ 100 mil (ele mandou um print que não veio no export).
+- Modalidades de contemplação (sorteio, lance embutido, híbrido, livre). Regras conhecidas: no sorteio com parcela cheia a parcela não muda; no lance livre a parcela não pode ficar abaixo de um mínimo e o que sobra reduz o prazo. Falta o valor mínimo e como cada lance entra na conta (veio em áudio).

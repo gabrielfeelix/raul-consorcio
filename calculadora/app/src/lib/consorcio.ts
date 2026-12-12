@@ -85,11 +85,13 @@ export interface Simulacao {
 const pct = (v: number) => v / 100;
 
 /**
- * Parcela reduzida (regra passada pelo Raul): da 1ª parcela até a do mês da contemplação
- * o cliente paga `fator` de cada parcela. Contemplou: pega o saldo devedor e divide pelo
- * número de parcelas que faltam. Como as parcelas cheias restantes já somam parte do saldo,
- * isso é o mesmo que somar a elas, em partes iguais, o que deixou de ser pago
- * (carta, taxa e fundo, cada um na sua proporção). Altera o plano no lugar.
+ * Parcela reduzida (regra do Raul, 11/12/2026):
+ *   Parcela = (carta ÷ prazo) × [(1 + fundo de reserva) × percentual da parcela + taxa de administração]
+ * Só a parte que vira carta (fundo comum) e o fundo de reserva encolhem; a taxa de
+ * administração é paga cheia desde a 1ª parcela. Ex.: R$ 100 mil, 240 meses, 28% e 2%:
+ * 50% → R$ 329,17 · 70% → R$ 414,17 · cheia → R$ 541,67.
+ * Contemplou: o que deixou de ser pago (fundo comum e reserva) é dividido pelas parcelas
+ * que faltam. Na parcela cheia nada muda depois da contemplação. Altera o plano no lugar.
  */
 export function reduzirAteContemplacao(
   plano: { parcelas: number[]; fundoComum: number[]; taxaAdm: number[]; fundoReserva: number[] },
@@ -100,7 +102,7 @@ export function reduzirAteContemplacao(
   const ate = Math.min(c, prazo - 1);
   if (fator >= 1 || fator <= 0 || ate < 1) return;
   const resto = prazo - ate;
-  for (const arr of [plano.parcelas, plano.fundoComum, plano.taxaAdm, plano.fundoReserva]) {
+  for (const arr of [plano.fundoComum, plano.fundoReserva]) {
     let falta = 0;
     for (let k = 0; k < ate; k++) {
       falta += arr[k] * (1 - fator);
@@ -108,24 +110,15 @@ export function reduzirAteContemplacao(
     }
     for (let k = ate; k < prazo; k++) arr[k] += falta / resto;
   }
+  for (let k = 0; k < prazo; k++) plano.parcelas[k] = plano.fundoComum[k] + plano.fundoReserva[k] + plano.taxaAdm[k];
 }
 
-export function simular(p: Parametros, antecipar: boolean = p.antecipar): Simulacao {
+export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
   const prazo = Math.max(1, Math.round(p.prazo));
   const c = Math.min(prazo, Math.max(1, Math.round(p.mesContemplacao)));
-  const plano = planoParcelas(
-    p.valorCarta,
-    prazo,
-    pct(p.taxaAdm),
-    pct(p.fundoReserva),
-    antecipar
-      ? {
-          pctPorParcela: pct(p.antecipPctPorParcela),
-          parcelasAntecipadas: Math.min(3, Math.max(1, Math.round(p.antecipParcelas))),
-          taxaAdmResultante: pct(taxaAntecipada(p)),
-        }
-      : null,
-  );
+  // antecipação da taxa saiu da tela (Raul, 11/12/2026); o parâmetro fica para não quebrar estado salvo
+  void antecipar;
+  const plano = planoParcelas(p.valorCarta, prazo, pct(p.taxaAdm), pct(p.fundoReserva), null);
   reduzirAteContemplacao(plano, c, prazo, pct(p.parcelaReduzida ?? 100));
 
   // saldo devedor (reais de hoje) antes de cada parcela, para o seguro

@@ -60,21 +60,6 @@ export function RatesPanel({ p, set, onReset }: Props) {
           <NumberField label="Prazo" value={p.prazoFinanciamento} onChange={(v) => set('prazoFinanciamento', Math.round(v))} suffix="meses" max={480} />
         </fieldset>
 
-        <fieldset className="rates__group">
-          <legend>Antecipação da taxa</legend>
-          <NumberField label="Antecipa em cada parcela" value={p.antecipPctPorParcela} onChange={(v) => set('antecipPctPorParcela', v)} suffix="% da carta" casas={2} max={10} />
-          {[1, 2, 3].map((k) => (
-            <NumberField
-              key={k}
-              label={`Taxa total antecipando ${k === 1 ? '1 parcela' : `${k} parcelas`}`}
-              value={p.antecipTaxas[k - 1] ?? p.taxaAdm}
-              onChange={(v) => set('antecipTaxas', p.antecipTaxas.map((t, i) => (i === k - 1 ? v : t)))}
-              suffix="%"
-              casas={2}
-              max={50}
-            />
-          ))}
-        </fieldset>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planoParcelas } from './antecipacao';
-import { cenarios, compararFinanciamento, simular, taxaAntecipada } from './consorcio';
+import { cenarios, compararFinanciamento, simular } from './consorcio';
 import { PADRAO } from './defaults';
 
 describe('plano de parcelas', () => {
@@ -17,6 +17,28 @@ describe('plano de parcelas', () => {
     expect(com.parcelas[2]).toBeLessThan(sem.parcelas[2]);
     expect(com.taxaAdm.reduce((a, b) => a + b, 0)).toBeCloseTo(150_000 * 0.19, 4);
     expect(com.taxaAdmTotal).toBe(0.19);
+  });
+});
+
+describe('parcela do Raul (11/12/2026): (carta ÷ prazo) × [(1 + FR) × % + taxa]', () => {
+  const tabela: [number, number, number, number][] = [
+    [100_000, 329.17, 414.17, 541.67],
+    [120_000, 395.0, 497.0, 650.0],
+    [200_000, 658.33, 828.33, 1083.33],
+    [500_000, 1645.83, 2070.83, 2708.33],
+    [1_000_000, 3291.67, 4141.67, 5416.67],
+  ];
+  for (const [carta, p50, p70, p100] of tabela) {
+    it(`R$ ${carta / 1000} mil: 50%, 70% e cheia`, () => {
+      const base = { ...PADRAO, valorCarta: carta, prazo: 240, taxaAdm: 28, fundoReserva: 2, mesContemplacao: 60 };
+      expect(simular({ ...base, parcelaReduzida: 50 }).parcela[1]).toBeCloseTo(p50, 2);
+      expect(simular({ ...base, parcelaReduzida: 70 }).parcela[1]).toBeCloseTo(p70, 2);
+      expect(simular({ ...base, parcelaReduzida: 100 }).parcela[1]).toBeCloseTo(p100, 2);
+    });
+  }
+  it('parcela cheia não muda depois da contemplação (só o reajuste)', () => {
+    const s = simular({ ...PADRAO, valorCarta: 100_000, parcelaReduzida: 100, mesContemplacao: 30, reajuste: 'anual', incc: 0 });
+    expect(s.parcela[31]).toBeCloseTo(s.parcela[30], 8);
   });
 });
 
@@ -47,14 +69,7 @@ describe('simulação', () => {
     expect(s.desembolsado[3]).toBeCloseTo(s.parcela[1] * 3, 8);
   });
   it('mês em que a correção cobre as taxas', () => {
-    expect(s.mesCobreTaxas).toBe(48);
-  });
-  it('antecipar mais parcelas derruba a taxa pela tabela', () => {
-    expect(taxaAntecipada(PADRAO, 0)).toBe(22);
-    expect(taxaAntecipada(PADRAO, 1)).toBe(20.5);
-    expect(taxaAntecipada(PADRAO, 3)).toBe(17.5);
-    const com3 = simular({ ...PADRAO, antecipar: true, antecipParcelas: 3 }, true);
-    expect(com3.taxaAdmTotal).toBeCloseTo(0.175, 8);
+    expect(s.mesCobreTaxas).toBe(60);
   });
   it('cenários: contemplar antes deixa a carta maior no fim do plano', () => {
     const [c12, c60] = cenarios(PADRAO, [12, 60]);
@@ -77,8 +92,10 @@ describe('parcela reduzida', () => {
   it('paga 70% até a contemplação; depois, saldo devedor dividido pelo que falta', () => {
     const cheia = simular({ ...base, parcelaReduzida: 100 });
     const red = simular({ ...base, parcelaReduzida: 70 });
-    expect(red.parcela[1]).toBeCloseTo(cheia.parcela[1] * 0.7, 6);
-    expect(red.parcela[60]).toBeCloseTo(cheia.parcela[60] * 0.7, 6);
+    // só fundo comum + reserva encolhem; a taxa de administração segue cheia
+    const fcfr = (base.valorCarta / 240) * 1.02;
+    expect(red.parcela[1]).toBeCloseTo(cheia.parcela[1] - fcfr * 0.3, 6);
+    expect(red.parcela[60]).toBeCloseTo(red.parcela[1], 6);
     const saldo = cheia.totalPagoHoje - red.pagoHoje[60];
     expect(red.parcela[61]).toBeCloseTo(saldo / 180, 6);
     expect(red.parcela[240]).toBeCloseTo(saldo / 180, 6);

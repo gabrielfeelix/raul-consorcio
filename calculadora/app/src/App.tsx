@@ -21,7 +21,7 @@ import {
   type StepProps,
 } from './steps/Steps';
 
-const CHAVE = 'raul-calculadora-v2';
+const CHAVE = 'raul-calculadora-v3';
 
 interface Passo {
   id: string;
@@ -154,7 +154,7 @@ export default function App() {
         </header>
 
         <main className="palco">
-          <section className="stage" aria-label={atual.nome}>
+          <section className={`stage stage--${atual.id}`} aria-label={atual.nome}>
             <div key={atual.id} className={`stage__in anim-${dir > 0 ? 'fwd' : 'back'}`}>
               <atual.Stage {...props} />
             </div>
