@@ -68,7 +68,7 @@ export function PrintReport({ p, sim, fin, mes, cliente, perfil }: Props) {
             t: 'O mesmo imóvel, de três jeitos',
             itens: [
               { k: 'À vista', v: reais(p.valorCarta), cls: '' },
-              { k: 'Consórcio, no total', v: reais(sim.totalPagoHoje), cls: 'pq-green' },
+              { k: 'Consórcio, contratado', v: reais(sim.totalContratado), cls: 'pq-green' },
               { k: 'Financiamento, no total', v: reais(totalSac), cls: 'pq-red' },
             ],
             texto: `Valores em dinheiro de hoje. O financiamento soma a entrada e os juros.`,
@@ -202,7 +202,7 @@ export function PrintReport({ p, sim, fin, mes, cliente, perfil }: Props) {
       <footer className="pq-foot">
         <p className="pq-premissas">
           Premissas: fundo de reserva {porcento(p.fundoReserva)}; INCC {porcento(p.incc)} ao ano sobre a carta até a contemplação e sobre a parcela; Selic {porcento(p.selic)} ao ano sobre
-          a carta depois da contemplação{p.descontarIR ? ', já sem imposto' : ''}. Financiamento SAC com {porcento(p.entradaFinanciamento)} de entrada, juros de {porcento(p.jurosFinanciamento)}{' '}
+          a carta depois da contemplação, em projeção sem IR (CDB e caixinha {p.descontarIR ? 'com IR regressivo descontado' : 'sem IR'}). Financiamento SAC {fin.base === 'credito' ? 'do mesmo crédito da carta, sem entrada' : `com ${porcento(p.entradaFinanciamento)} de entrada`}, juros de {porcento(p.jurosFinanciamento)}{' '}
           ao ano, {fin.sac.tabela.length} meses, sem seguros nem TR.
         </p>
         <p className="pq-aviso">{AVISO}</p>

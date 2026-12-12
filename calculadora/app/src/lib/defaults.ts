@@ -34,4 +34,6 @@ export const PADRAO: Parametros = {
   lanceLivre: 20,
   // regra do Raul (12/12): fixa em 50% da parcela cheia, não editável
   parcelaMinima: 50,
+  cdbAportes: 'real',
+  baseFinanciamento: 'imovel',
 };

@@ -155,7 +155,7 @@ export function ChartLegend({ sim, mes }: { sim: Simulacao; mes: number }) {
       </li>
       <li>
         <span className="legend__swatch legend__swatch--paid" />
-        <span className="legend__name">Você pagou</span>
+        <span className="legend__name">Você pagou, com reajuste</span>
         <span className="legend__value">{reaisCurto(sim.desembolsado[mes])}</span>
       </li>
     </ul>

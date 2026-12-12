@@ -103,3 +103,13 @@ Nenhum código pronto. A base são os prints de referência acima.
 
 ### Em aberto
 - Validar os valores de referência do financiamento (SAC/Price).
+
+## Correção da lógica financeira (12/12/2026)
+Tudo sai de `simular()` e `compararFinanciamento()` (`src/lib/consorcio.ts`); telas, gráficos, resumo e PDF leem o mesmo resultado.
+- **Custo:** `totalContratado` (parcelas + lance livre, sem reajuste) e `totalProjetado` (soma mês a mês do que sai do bolso, com INCC). Os passos 4 e 5 e o PDF mostram os dois; o gráfico do passo 3 mostra o projetado ("Você pagou, com reajuste"). O lance embutido é pago com a própria carta e não entra no que sai do bolso.
+- **Carta:** INCC sobre o valor inteiro até a contemplação; depois, o valor corrigido (menos o embutido) rende a Selic em juros compostos, **sem IR**.
+- **CDB:** `cdbAportes` = `real` (o que saiu do bolso no consórcio, mês a mês) ou `fixo` (a 1ª parcela enquanto houver parcela). IR regressivo aporte por aporte quando ativado. Seletor em "Ajustar taxas".
+- **Lances:** limitados ao saldo devedor que resta depois da parcela da contemplação (`lancesEfetivos`). Antes, contemplado na última parcela, o lance era cobrado e descontado da carta sem amortizar nada.
+- **Financiamento:** `baseFinanciamento` = `imovel` (mesmo imóvel, com entrada, contada uma vez) ou `credito` (o banco empresta o crédito que a carta libera, sem entrada). Juros anuais efetivos → mensais equivalentes. Diferença mostrada como "no custo contratado", não como economia garantida.
+- **Campos:** o valor digitado só entra depois de 700 ms de pausa, no Enter ou ao sair do campo.
+- Testes: `src/lib/consistencia.test.ts` (216 combinações).

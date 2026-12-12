@@ -49,10 +49,8 @@ describe('simulação', () => {
     expect(s.credito[12]).toBeCloseTo(159_000, 6);
     expect(s.credito[60]).toBeCloseTo(150_000 * Math.pow(1.06, 5), 4);
   });
-  it('depois da contemplação a carta rende a Selic (líquida de IR)', () => {
-    const ganho = s.credito[60] * (1 + PADRAO.selic / 100 - 1);
-    expect(s.credito[72]).toBeCloseTo(s.credito[60] + ganho * (1 - 0.2), 4);
-    expect(s.credito[72] - s.credito[60]).toBeGreaterThan(s.credito[60] * 0.06);
+  it('depois da contemplação a carta rende a Selic em juros compostos, sem IR', () => {
+    expect(s.credito[72]).toBeCloseTo(s.credito[60] * (1 + PADRAO.selic / 100), 6);
   });
   it('a parcela segue o INCC mesmo depois da contemplação', () => {
     expect(s.parcela[73]).toBeCloseTo(s.parcela[61] * 1.06, 8);

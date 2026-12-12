@@ -50,7 +50,17 @@ export function RatesPanel({ p, set, onReset }: Props) {
           <legend>Renda fixa</legend>
           <NumberField label="CDI" value={p.cdi} onChange={(v) => set('cdi', v)} suffix="% a.a." casas={2} max={50} />
           <NumberField label="CDB rende" value={p.cdbPctCdi} onChange={(v) => set('cdbPctCdi', v)} suffix="% do CDI" casas={1} max={200} />
-          <Toggle label="Descontar IR" checked={p.descontarIR} onChange={(v) => set('descontarIR', v)} hint="Tabela regressiva, 22,5% a 15%" />
+          <Toggle label="Descontar IR do CDB" checked={p.descontarIR} onChange={(v) => set('descontarIR', v)} hint="Regressivo, 22,5% a 15%, aporte por aporte. A carta é sempre sem IR." />
+          <div className="segmented" role="radiogroup" aria-label="Aportes no CDB">
+            <span className="field__label">Aportes no CDB</span>
+            <div className="segmented__row">
+              {(['real', 'fixo'] as const).map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={(p.cdbAportes ?? 'real') === m} className="segmented__opt" onClick={() => set('cdbAportes', m)}>
+                  {m === 'real' ? 'Como no consórcio' : 'Parcela fixa'}
+                </button>
+              ))}
+            </div>
+          </div>
         </fieldset>
 
         <fieldset className="rates__group">

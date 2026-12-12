@@ -307,8 +307,8 @@ export function TempoStage({ p, sim, mes, setMes }: StepProps) {
             <Num className="big big--dim" value={cdb} format={reais} />
           </div>
           <div>
-            <span>A carta vale a mais</span>
-            <Num className={`big ${dif >= 0 ? 'big--green' : 'big--dim'}`} value={dif} format={(v) => (v >= 0 ? `+ ${reais(v)}` : `− ${reais(-v)}`)} />
+            <span>{dif >= 0 ? 'A carta vale a mais' : 'O CDB está à frente'}</span>
+            <Num className={`big ${dif >= 0 ? 'big--green' : 'big--dim'}`} value={Math.abs(dif)} format={(v) => `+ ${reais(v)}`} />
           </div>
         </div>
       </div>
@@ -323,7 +323,7 @@ export function TempoStage({ p, sim, mes, setMes }: StepProps) {
           </span>
           <span>
             <i className="lk lk--pago" />
-            Você pagou
+            Você pagou, com reajuste
           </span>
           {zoomUtil && (
             <div className="seg-ctl seg-ctl--sm" role="radiogroup" aria-label="Período do gráfico">
@@ -447,8 +447,9 @@ export function TempoPanel({ p, set, sim, mes, setMes }: StepProps) {
 export function CompareStage({ p, sim, fin, comparar }: StepProps) {
   const f = comparar === 'price' ? fin.price : fin.sac;
   const nomeFin = comparar === 'price' ? 'Financiamento Price' : 'Financiamento SAC';
+  // custo contratado dos dois lados (sem reajuste no consórcio, sem TR no financiamento): a comparação justa
   const totalF = fin.entrada + f.totalPago;
-  const eco = totalF - sim.totalPagoHoje;
+  const dif = totalF - sim.totalContratado;
   const lados = [
     {
       k: 'c',
@@ -457,7 +458,8 @@ export function CompareStage({ p, sim, fin, comparar }: StepProps) {
       linhas: [
         ['Prazo', `${sim.prazo} meses`],
         ['Entrada', 'Sem entrada'],
-        ['Total pago', reais(sim.totalPagoHoje)],
+        ['Total contratado', reais(sim.totalContratado)],
+        ['Projetado com INCC', reais(sim.totalProjetado)],
       ],
     },
     {
@@ -466,8 +468,9 @@ export function CompareStage({ p, sim, fin, comparar }: StepProps) {
       parcela: f.primeiraParcela,
       linhas: [
         ['Prazo', `${f.tabela.length} meses`],
-        ['Entrada', reais(fin.entrada)],
-        ['Total pago', reais(totalF)],
+        ['Entrada', fin.entrada > 0 ? reais(fin.entrada) : 'Sem entrada'],
+        ['Total contratado', reais(totalF)],
+        ['Projetado', 'Sem TR, igual'],
       ],
     },
   ];
@@ -503,15 +506,15 @@ export function CompareStage({ p, sim, fin, comparar }: StepProps) {
         ))}
       </div>
       <div className="balanca" aria-label="Total pago em cada caminho">
-        <p className="balanca__t">Quanto sai do seu bolso, no total</p>
+        <p className="balanca__t">Custo contratado, sem reajustes</p>
         {[
-          { k: 'c', nome: 'Consórcio', v: sim.totalPagoHoje },
+          { k: 'c', nome: 'Consórcio', v: sim.totalContratado },
           { k: 'f', nome: nomeFin, v: totalF },
         ].map((b) => (
           <div key={b.k} className={`balanca__linha is-${b.k}`}>
             <span>{b.nome}</span>
             <div className="balanca__trilho">
-              <i style={{ width: `${(b.v / Math.max(totalF, sim.totalPagoHoje)) * 100}%` }} />
+              <i style={{ width: `${(b.v / Math.max(totalF, sim.totalContratado)) * 100}%` }} />
             </div>
             <strong>
               <Num value={b.v} format={reais} />
@@ -519,19 +522,25 @@ export function CompareStage({ p, sim, fin, comparar }: StepProps) {
           </div>
         ))}
       </div>
-      {eco > 0 && (
-        <p className="duelo__fim">
-          O consórcio sai <Num className="is-green" value={eco} format={reais} /> mais barato
-        </p>
-      )}
+      <p className="duelo__fim">
+        {dif > 0 ? (
+          <>
+            No custo contratado, o consórcio fica <Num className="is-green" value={dif} format={reais} /> abaixo
+          </>
+        ) : (
+          <>
+            No custo contratado, o financiamento fica <Num value={-dif} format={reais} /> abaixo
+          </>
+        )}
+      </p>
     </div>
   );
 }
 
-export function ComparePanel({ p, sim, fin, comparar, setComparar }: StepProps) {
+export function ComparePanel({ p, set, sim, fin, comparar, setComparar }: StepProps) {
   const f = comparar === 'price' ? fin.price : fin.sac;
   const difParcela = f.primeiraParcela - parcelaReferencia(p, sim);
-  const juros = f.totalPago - (p.valorCarta - fin.entrada);
+  const juros = f.totalJuros;
   return (
     <>
       <div className="seg-ctl" role="radiogroup" aria-label="Tipo de financiamento">
@@ -541,8 +550,18 @@ export function ComparePanel({ p, sim, fin, comparar, setComparar }: StepProps) 
           </button>
         ))}
       </div>
+      <div className="seg-ctl" role="radiogroup" aria-label="Base da comparação">
+        {(['imovel', 'credito'] as const).map((v) => (
+          <button key={v} type="button" role="radio" aria-checked={(p.baseFinanciamento ?? 'imovel') === v} onClick={() => set('baseFinanciamento', v)}>
+            {v === 'imovel' ? 'Mesmo imóvel' : 'Mesmo crédito'}
+          </button>
+        ))}
+      </div>
       <p className="nota">
-        Financiamento com {pctBR(p.entradaFinanciamento)} de entrada, juros de {pctBR(p.jurosFinanciamento)} ao ano, em {p.prazoFinanciamento} meses. Valores de hoje, sem seguros nem TR.
+        {fin.base === 'credito'
+          ? `O banco empresta os mesmos ${reais(fin.valor)} que a carta libera, sem entrada`
+          : `Financiamento de um imóvel de ${reais(fin.valor)}, com ${pctBR(p.entradaFinanciamento)} de entrada`}
+        , juros de {pctBR(p.jurosFinanciamento)} ao ano (efetivos), em {p.prazoFinanciamento} meses. Valores contratados, sem seguros nem TR. É uma estimativa, não economia garantida.
       </p>
       <dl className="fases">
         <div>
@@ -557,7 +576,7 @@ export function ComparePanel({ p, sim, fin, comparar, setComparar }: StepProps) 
         <div>
           <dt>
             Entrada que fica com você
-            <small>O consórcio não pede entrada</small>
+            <small>{fin.entrada > 0 ? 'O consórcio não pede entrada' : 'Nesta base, sem entrada'}</small>
           </dt>
           <dd>
             <Num value={fin.entrada} format={reais} />
@@ -591,15 +610,15 @@ export function ResumoStage({ p, sim, fin, cliente }: StepProps) {
   const nome = cliente.trim();
   const temLance = sim.lanceEmbutido + sim.lanceLivre > 0;
   const paradas = [
-    { k: 'hoje', quando: 'Hoje', titulo: 'Você começa', valor: reaisCentavos(parcela), nota: 'por mês, sem entrada' },
+    { k: 'hoje', quando: 'Hoje', titulo: 'Você começa com uma carta de', valor: reais(p.valorCarta), nota: `parcela de ${reaisCentavos(parcela)}, sem entrada` },
     {
       k: 'cont',
       quando: `Mês ${c}`,
-      titulo: temLance ? 'Contemplado com lance' : 'Contemplado',
+      titulo: temLance ? 'Contemplado com lance, a carta vale' : 'Contemplado, a carta vale',
       valor: reais(sim.credito[c]),
-      nota: depois ? `carta na mão · parcela passa a ${reaisCentavos(depois)}` : 'carta na mão',
+      nota: depois ? `corrigida pelo INCC · parcela passa a ${reaisCentavos(depois)}` : 'corrigida pelo INCC',
     },
-    { k: 'fim', quando: `Mês ${sim.prazo}`, titulo: 'Se a carta ficar aplicada', valor: reais(sim.credito[sim.prazo]), nota: 'no fim do plano, rendendo a Selic' },
+    { k: 'fim', quando: `Mês ${sim.prazo}`, titulo: 'Sem usar a carta, ela chega a', valor: reais(sim.credito[sim.prazo]), nota: 'rendendo a Selic até o fim do plano (projeção, sem IR)' },
   ];
   return (
     <div className="st st--resumo">
@@ -629,8 +648,9 @@ export function ResumoStage({ p, sim, fin, cliente }: StepProps) {
             <strong>{pctBR(sim.taxaAdmTotal * 100)}</strong>
           </div>
           <div>
-            <span>Total pago no consórcio</span>
-            <strong>{reais(sim.totalPagoHoje)}</strong>
+            <span>Total contratado no consórcio</span>
+            <strong>{reais(sim.totalContratado)}</strong>
+            <small className="res__sub">{reais(sim.totalProjetado)} projetado com INCC</small>
           </div>
           <div>
             <span>No financiamento, 1ª parcela</span>

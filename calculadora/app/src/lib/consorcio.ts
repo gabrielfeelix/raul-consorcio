@@ -1,6 +1,5 @@
 import { planoParcelas } from './antecipacao';
 import {
-  aliquotaIR,
   aplicarAportes,
   fatorCorrecao,
   resumoFinanciamento,
@@ -50,7 +49,22 @@ export interface Parametros {
   lanceLivre: number;
   /** Parcela mínima depois do lance, em % da parcela cheia. Abaixo disso o lance reduz o prazo. */
   parcelaMinima: number;
+  /**
+   * Como o CDB recebe os aportes na comparação:
+   * 'real' = os mesmos valores pagos no consórcio, mês a mês (reajustes, parcela depois da contemplação, lance livre);
+   * 'fixo' = a primeira parcela, sem reajuste, todo mês enquanto o plano tiver parcela.
+   */
+  cdbAportes: AportesCdb;
+  /**
+   * Base do financiamento comparado:
+   * 'imovel' = o mesmo imóvel (valor da carta), com entrada;
+   * 'credito' = o banco empresta o mesmo crédito que a carta libera ao cliente (carta − lance embutido), sem entrada.
+   */
+  baseFinanciamento: BaseFinanciamento;
 }
+
+export type AportesCdb = 'real' | 'fixo';
+export type BaseFinanciamento = 'imovel' | 'credito';
 
 /** Regras do Raul (12/12/2026): parcela mínima depois do lance fixa em 50% da cheia; embutido até 25% da carta. */
 export const PARCELA_MINIMA = 50;
@@ -64,6 +78,23 @@ export function lances(p: Parametros) {
   const emb = m === 'embutido' || m === 'hibrido' ? Math.max(0, Math.min(LANCE_EMBUTIDO_MAX, p.lanceEmbutido ?? 0)) : 0;
   const liv = m === 'livre' || m === 'hibrido' ? Math.max(0, Math.min(90, p.lanceLivre ?? 0)) : 0;
   return { emb: emb / 100, liv: liv / 100 };
+}
+
+/**
+ * Lances que de fato abatem o saldo devedor, em fração da carta. O lance só paga o que ainda falta depois da
+ * parcela da contemplação: contemplado na última parcela não há o que abater, e um lance maior que o saldo é
+ * limitado a ele. Assim nada é descontado da carta nem cobrado do bolso sem amortizar (sem cobrança em dobro).
+ */
+export function lancesEfetivos(p: Parametros, c: number, prazo: number) {
+  const { emb, liv } = lances(p);
+  if (emb + liv <= 0) return { emb: 0, liv: 0 };
+  const plano = planoParcelas(p.valorCarta, prazo, pct(p.taxaAdm), pct(p.fundoReserva), null);
+  reduzirAteContemplacao(plano, c, prazo, pct(p.parcelaReduzida ?? 100));
+  let saldo = 0;
+  for (let k = c; k < prazo; k++) saldo += plano.parcelas[k];
+  const pedido = p.valorCarta * (emb + liv);
+  const f = pedido > saldo ? saldo / pedido : 1;
+  return { emb: emb * f, liv: liv * f };
 }
 
 /**
@@ -112,7 +143,7 @@ export interface Simulacao {
   parcela: number[];
   /**
    * Valor da carta no fim de cada mês (0..prazo). Duas vidas: até a contemplação corrige pelo INCC;
-   * depois, se o cliente não usar a carta, ela rende a Selic (líquida de IR quando descontarIR).
+   * depois, se o cliente não usar a carta, ela rende a Selic (bruto, sem IR).
    */
   credito: number[];
   /** Total desembolsado acumulado (0..prazo). */
@@ -121,10 +152,20 @@ export interface Simulacao {
   pagoHoje: number[];
   /** Taxa de administração + fundo de reserva pagos, acumulados (0..prazo). */
   taxasPagas: number[];
-  /** Saldo líquido se as mesmas parcelas fossem para o CDB (0..prazo). */
+  /** Saldo no CDB (líquido de IR quando descontarIR), com os aportes escolhidos em `cdbAportes` (0..prazo). */
   cdb: number[];
-  /** Saldo líquido se as mesmas parcelas fossem para o Tesouro Selic (0..prazo). */
+  /** CDB com aportes iguais aos pagos no consórcio. */
+  cdbReal: number[];
+  /** CDB com aporte fixo da primeira parcela. */
+  cdbFixo: number[];
+  /** Saldo no Tesouro Selic / caixinha, com os mesmos aportes do `cdb` (0..prazo). */
   tesouro: number[];
+  /** Aportes mês a mês usados no `cdb` (índice 0 = mês 1). */
+  aportes: number[];
+  /** Custo contratado: soma das parcelas e do lance livre sem reajuste, em reais de hoje. Igual a `totalPagoHoje`. */
+  totalContratado: number;
+  /** Custo projetado: soma mês a mês do que sai do bolso com os reajustes configurados (INCC). */
+  totalProjetado: number;
   taxaAdmTotal: number;
   /** Custo das taxas do plano inteiro, em reais de hoje (adm + fundo + seguro). */
   custoTaxasHoje: number;
@@ -180,7 +221,7 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
   const plano = planoParcelas(p.valorCarta, prazo, pct(p.taxaAdm), pct(p.fundoReserva), null);
   const cheia = plano.parcelas[0];
   reduzirAteContemplacao(plano, c, prazo, pct(p.parcelaReduzida ?? 100));
-  const { emb, liv } = lances(p);
+  const { emb, liv } = lancesEfetivos(p, c, prazo);
   const lanceEmbutidoHoje = p.valorCarta * emb;
   const lanceLivreHoje = p.valorCarta * liv;
   const fimPlano = aplicarLance(plano, c, prazo, lanceEmbutidoHoje + lanceLivreHoje, cheia * pct(PARCELA_MINIMA));
@@ -212,9 +253,16 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
 
   const credito = curvaCarta(p, c, prazo);
 
-  const aportes = parcela.slice(1).map((v, i) => (i + 1 === c ? v + lanceLivreHoje * fatorCorrecao(incc, c - 1, p.reajuste) : v));
+  // aportes no CDB: 'real' = exatamente o que saiu do bolso no consórcio em cada mês (parcela reajustada + lance livre);
+  // 'fixo' = a 1ª parcela, sem reajuste, em todos os meses com parcela
+  const aportesReal = desembolsado.slice(1).map((v, i) => v - desembolsado[i]);
+  const aportesFixo = parcela.slice(1).map((_, i) => (i < fimPlano ? parcela[1] : 0));
   const taxaCdb = pct(p.cdi) * pct(p.cdbPctCdi);
-  const cdb = aplicarAportes(aportes, taxaCdb, p.descontarIR);
+  const cdbReal = aplicarAportes(aportesReal, taxaCdb, p.descontarIR);
+  const cdbFixo = aplicarAportes(aportesFixo, taxaCdb, p.descontarIR);
+  const fixo = p.cdbAportes === 'fixo';
+  const aportes = fixo ? aportesFixo : aportesReal;
+  const cdb = fixo ? cdbFixo : cdbReal;
   const tesouro = aplicarAportes(aportes, pct(p.tesouroSelic), p.descontarIR);
 
   const totalPagoHoje = plano.parcelas.reduce((s, v) => s + v, 0) + seguroHoje + lanceLivreHoje;
@@ -236,7 +284,12 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
     pagoHoje,
     taxasPagas,
     cdb,
+    cdbReal,
+    cdbFixo,
     tesouro,
+    aportes,
+    totalContratado: totalPagoHoje,
+    totalProjetado: desembolsado[prazo],
     taxaAdmTotal: plano.taxaAdmTotal,
     custoTaxasHoje,
     totalPagoHoje,
@@ -250,22 +303,22 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
 
 /**
  * A carta nas duas vidas, contemplada no mês `c`:
- * até c, corrige pelo INCC (igual à parcela); depois de c, rende a Selic, como dinheiro aplicado.
+ * até c, o valor inteiro da carta corrige pelo INCC (igual à parcela); no mês c, o valor corrigido (menos o lance
+ * embutido) vira o capital inicial e rende a Selic em juros compostos até o fim do plano.
+ * Sem desconto de IR ou de outros encargos: é projeção, sujeita às condições da administradora.
  */
 export function curvaCarta(p: Parametros, c: number, prazo: number = Math.round(p.prazo)): number[] {
   const incc = pct(p.incc);
   const selicMes = Math.pow(1 + pct(p.selic), 1 / 12) - 1;
   // lance embutido sai da própria carta: o cliente recebe a carta menos o lance
-  const naContemplacao = p.valorCarta * fatorCorrecao(incc, c, p.reajuste) * (1 - lances(p).emb);
+  const naContemplacao = p.valorCarta * fatorCorrecao(incc, c, p.reajuste) * (1 - lancesEfetivos(p, c, prazo).emb);
   const out: number[] = [];
   for (let m = 0; m <= prazo; m++) {
     if (m < c) {
       out.push(p.valorCarta * fatorCorrecao(incc, m, p.reajuste));
       continue;
     }
-    const meses = m - c;
-    const ganho = naContemplacao * (Math.pow(1 + selicMes, meses) - 1);
-    out.push(naContemplacao + (p.descontarIR ? ganho * (1 - aliquotaIR(meses * 30)) : ganho));
+    out.push(naContemplacao * Math.pow(1 + selicMes, m - c));
   }
   return out;
 }
@@ -282,20 +335,34 @@ export function cenarios(p: Parametros, meses: number[]) {
 }
 
 export interface ComparacaoFinanciamento {
+  base: BaseFinanciamento;
+  /** Valor do imóvel (ou do crédito) que o financiamento paga. */
+  valor: number;
   entrada: number;
   financiado: number;
   sac: ReturnType<typeof resumoFinanciamento> & { tabela: LinhaFinanciamento[] };
   price: ReturnType<typeof resumoFinanciamento> & { tabela: LinhaFinanciamento[] };
 }
 
-/** Financiamento do mesmo valor (valor da carta), com entrada, no prazo típico do financiamento. */
+/**
+ * Financiamento comparado, no prazo típico do financiamento, em valores contratados (sem TR nem seguros):
+ * - 'imovel': o mesmo imóvel (valor da carta), com a entrada configurada;
+ * - 'credito': o banco empresta o mesmo crédito que a carta libera ao cliente (carta − lance embutido), sem entrada.
+ * A entrada conta uma vez só no custo total. Juros anuais efetivos viram mensais equivalentes em tabelaSAC/tabelaPrice.
+ */
 export function compararFinanciamento(p: Parametros): ComparacaoFinanciamento {
-  const entrada = p.valorCarta * pct(p.entradaFinanciamento);
-  const financiado = p.valorCarta - entrada;
+  const base: BaseFinanciamento = p.baseFinanciamento === 'credito' ? 'credito' : 'imovel';
+  const prazo = Math.max(1, Math.round(p.prazo));
+  const c = Math.min(prazo, Math.max(1, Math.round(p.mesContemplacao)));
+  const valor = base === 'credito' ? p.valorCarta * (1 - lancesEfetivos(p, c, prazo).emb) : p.valorCarta;
+  const entrada = base === 'credito' ? 0 : valor * pct(p.entradaFinanciamento);
+  const financiado = valor - entrada;
   const n = Math.max(1, Math.round(p.prazoFinanciamento || p.prazo));
   const sac = tabelaSAC(financiado, pct(p.jurosFinanciamento), n);
   const price = tabelaPrice(financiado, pct(p.jurosFinanciamento), n);
   return {
+    base,
+    valor,
     entrada,
     financiado,
     sac: { ...resumoFinanciamento(sac), tabela: sac },

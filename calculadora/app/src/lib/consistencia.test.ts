@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import { compararFinanciamento, simular, type Modalidade, type Parametros } from './consorcio';
+import { aliquotaIR, fatorCorrecao, tabelaPrice, tabelaSAC, taxaMensal } from './finance';
+import { PADRAO } from './defaults';
+
+/** Combinações variadas: crédito, prazo, taxas, índices, contemplação, parcela, lance, IR e aportes. */
+const combinacoes: Partial<Parametros>[] = [];
+for (const valorCarta of [80_000, 150_000, 1_000_000])
+  for (const prazo of [120, 240])
+    for (const mesContemplacao of [1, 37, prazo])
+      for (const parcelaReduzida of [100, 70, 50])
+        for (const modalidade of ['sorteio', 'embutido', 'hibrido', 'livre'] as Modalidade[])
+          combinacoes.push({ valorCarta, prazo, mesContemplacao, parcelaReduzida, modalidade, lanceEmbutido: 20, lanceLivre: 15 });
+const variacoes: Partial<Parametros>[] = [
+  { taxaAdm: 15, fundoReserva: 1, incc: 4, selic: 10, cdi: 9.5, descontarIR: false, reajuste: 'mensal' },
+  { taxaAdm: 28, fundoReserva: 2, incc: 6, selic: 13.5, cdi: 13, descontarIR: true, reajuste: 'anual' },
+  { taxaAdm: 22, fundoReserva: 3, incc: 0, selic: 0, cdi: 0, descontarIR: true, reajuste: 'anual', seguroAtivo: true },
+];
+const casos = combinacoes.flatMap((c, i) => [{ ...PADRAO, ...c, ...variacoes[i % variacoes.length] } as Parametros]);
+const soma = (a: number[]) => a.reduce((s, v) => s + v, 0);
+
+describe(`consistência do motor (${casos.length} combinações)`, () => {
+  it('custo projetado = soma mês a mês do que saiu do bolso, com reajuste', () => {
+    for (const p of casos) {
+      const s = simular(p);
+      const f = (k: number) => fatorCorrecao(p.incc / 100, k - 1, p.reajuste);
+      const projetado = soma(s.parcela.slice(1)) + s.lanceLivre * f(s.contemplacao);
+      expect(s.totalProjetado).toBeCloseTo(projetado, 4);
+      expect(s.totalProjetado).toBeCloseTo(s.desembolsado[s.prazo], 6);
+    }
+  });
+
+  it('custo contratado (sem reajuste) + lance embutido = carta × (1 + taxa + fundo); lance não é cobrado duas vezes', () => {
+    for (const p of casos) {
+      if (p.seguroAtivo) continue;
+      const s = simular(p);
+      // o lance só antecipa o saldo devedor. O livre sai do bolso (está no contratado); o embutido é pago com a
+      // própria carta (o cliente recebe a carta menor), então não entra no que sai do bolso
+      expect(s.totalContratado + s.lanceEmbutido).toBeCloseTo(p.valorCarta * (1 + p.taxaAdm / 100 + p.fundoReserva / 100), 4);
+      if (p.incc === 0) expect(s.totalProjetado).toBeCloseTo(s.totalContratado, 4);
+    }
+  });
+
+  it('o lance embutido sai da carta; o lance livre sai do bolso no mês da contemplação', () => {
+    for (const p of casos) {
+      const s = simular(p);
+      const c = s.contemplacao;
+      const fc = fatorCorrecao(p.incc / 100, c, p.reajuste);
+      expect(s.credito[c]).toBeCloseTo(p.valorCarta * fc - s.lanceEmbutido * fc, 4);
+      const parcelaC = s.parcela[c];
+      expect(s.desembolsado[c] - s.desembolsado[c - 1]).toBeCloseTo(parcelaC + s.lanceLivre * fatorCorrecao(p.incc / 100, c - 1, p.reajuste), 4);
+    }
+  });
+
+  it('carta: INCC no valor inteiro até a contemplação; depois, juros compostos da Selic, sem IR', () => {
+    for (const p of casos) {
+      const s = simular(p);
+      const c = s.contemplacao;
+      for (const m of [0, Math.floor(c / 2), c - 1].filter((m) => m >= 0 && m < c)) expect(s.credito[m]).toBeCloseTo(p.valorCarta * fatorCorrecao(p.incc / 100, m, p.reajuste), 6);
+      const i = Math.pow(1 + p.selic / 100, 1 / 12) - 1;
+      expect(s.credito[s.prazo]).toBeCloseTo(s.credito[c] * Math.pow(1 + i, s.prazo - c), 4);
+    }
+  });
+
+  it('parcela reduzida: o que deixou de ser pago volta dividido pelas parcelas depois da contemplação', () => {
+    for (const p of casos) {
+      if (p.modalidade !== 'sorteio' || p.seguroAtivo || p.parcelaReduzida === 100) continue;
+      const cheia = simular({ ...p, parcelaReduzida: 100, incc: 0 });
+      const red = simular({ ...p, incc: 0 });
+      expect(red.totalContratado).toBeCloseTo(cheia.totalContratado, 4);
+      if (red.contemplacao < red.prazo) expect(red.parcela[red.contemplacao + 1]).toBeGreaterThan(cheia.parcela[cheia.contemplacao + 1]);
+    }
+  });
+
+  it('CDB: juros compostos por aporte e IR calculado aporte por aporte', () => {
+    for (const p of casos.slice(0, 40)) {
+      const s = simular({ ...p, cdbAportes: 'real' });
+      const i = taxaMensal((p.cdi / 100) * (p.cdbPctCdi / 100));
+      const n = s.prazo;
+      let esperado = 0;
+      s.aportes.forEach((a, k) => {
+        const meses = n - (k + 1);
+        const bruto = a * Math.pow(1 + i, meses);
+        esperado += p.descontarIR ? bruto - (bruto - a) * aliquotaIR(meses * 30) : bruto;
+      });
+      expect(s.cdb[n]).toBeCloseTo(esperado, 3);
+      // aportes reais = exatamente o que saiu do bolso no consórcio
+      expect(soma(s.aportes)).toBeCloseTo(s.totalProjetado, 4);
+    }
+  });
+
+  it('CDB com parcela fixa: a 1ª parcela, sem reajuste, enquanto o plano tiver parcela', () => {
+    const s = simular({ ...PADRAO, cdbAportes: 'fixo', incc: 6 });
+    expect(s.aportes.every((a) => a === s.parcela[1] || a === 0)).toBe(true);
+    expect(s.cdb).toBe(s.cdbFixo);
+    expect(s.cdbFixo[s.prazo]).toBeLessThan(s.cdbReal[s.prazo]);
+  });
+});
+
+describe('financiamento', () => {
+  it('SAC e Price: taxa efetiva anual vira mensal equivalente; amortização soma o principal; saldo zera', () => {
+    for (const [principal, juros, n] of [[105_000, 0.12, 432], [700_000, 0.1, 360], [50_000, 0.15, 120]] as const) {
+      const i = taxaMensal(juros);
+      expect(Math.pow(1 + i, 12)).toBeCloseTo(1 + juros, 12);
+      for (const t of [tabelaSAC(principal, juros, n), tabelaPrice(principal, juros, n)]) {
+        expect(soma(t.map((l) => l.amortizacao))).toBeCloseTo(principal, 4);
+        expect(t[t.length - 1].saldo).toBeCloseTo(0, 4);
+        expect(soma(t.map((l) => l.parcela))).toBeCloseTo(principal + soma(t.map((l) => l.juros)), 4);
+      }
+      expect(tabelaPrice(principal, juros, n)[0].parcela).toBeCloseTo((principal * i) / (1 - Math.pow(1 + i, -n)), 6);
+    }
+  });
+
+  it('mesmo imóvel: entrada uma vez só; mesmo crédito: o banco empresta o que a carta libera, sem entrada', () => {
+    const p = { ...PADRAO, valorCarta: 200_000, modalidade: 'embutido' as const, lanceEmbutido: 20 };
+    const imovel = compararFinanciamento({ ...p, baseFinanciamento: 'imovel' });
+    expect(imovel.entrada + imovel.financiado).toBeCloseTo(200_000, 6);
+    expect(imovel.sac.totalPago - imovel.sac.totalJuros).toBeCloseTo(imovel.financiado, 4);
+    const cred = compararFinanciamento({ ...p, baseFinanciamento: 'credito' });
+    expect(cred.entrada).toBe(0);
+    expect(cred.financiado).toBeCloseTo(160_000, 6);
+  });
+});
+
+describe('exemplo do pedido: R$ 150 mil em 240 meses', () => {
+  it('contratado R$ 195.000 e projetado pela soma mês a mês, os dois disponíveis no mesmo resultado', () => {
+    const s = simular({ ...PADRAO, valorCarta: 150_000, prazo: 240 });
+    expect(s.totalContratado).toBeCloseTo(195_000, 2);
+    expect(s.totalProjetado).toBeGreaterThan(195_000);
+    expect(s.totalProjetado).toBeCloseTo(s.desembolsado[240], 6);
+  });
+});

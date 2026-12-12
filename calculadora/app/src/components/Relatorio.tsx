@@ -108,7 +108,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
   const tipoParcela = red >= 100 ? 'Parcela integral' : red === 50 ? 'Meia parcela até a contemplação' : `${red}% da parcela até a contemplação`;
   const prazoFin = fin.sac.tabela.length;
   const difPrazo = prazoFin - sim.prazo;
-  const economia = totalSac - sim.totalPagoHoje;
+  const economia = totalSac - sim.totalContratado;
   const destaques = (itens: { k: string; v: string; cls: string; nota: string }[]) => (
     <div className="rel-destaques">
       {itens.map((d) => (
@@ -122,8 +122,10 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
   );
   const destaquesFin = destaques([
     { k: 'Juros do financiamento', v: reais(fin.sac.totalJuros), cls: 'rel-red', nota: `em ${prazoFin} meses` },
-    { k: 'Diferença de prazo', v: `${difPrazo} meses`, cls: 'rel-green', nota: `${Math.round(difPrazo / 12)} anos a menos no consórcio` },
-    { k: 'Economia com o consórcio', v: reais(Math.max(0, economia)), cls: 'rel-green', nota: 'no custo total, entrada incluída' },
+    { k: 'Diferença de prazo', v: `${Math.abs(difPrazo)} meses`, cls: difPrazo > 0 ? 'rel-green' : '', nota: difPrazo > 0 ? `${Math.round(difPrazo / 12)} anos a menos no consórcio` : difPrazo < 0 ? 'a mais no consórcio' : 'mesmo prazo' },
+    economia >= 0
+      ? { k: 'Diferença no custo contratado', v: reais(economia), cls: 'rel-green', nota: 'a favor do consórcio, entrada incluída; estimativa' }
+      : { k: 'Diferença no custo contratado', v: reais(-economia), cls: '', nota: 'a favor do financiamento, entrada incluída; estimativa' },
   ]);
 
   const paradas = [
@@ -173,7 +175,10 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
             </div>
           ))}
         </div>
-        <p className="rel-nota rel-centro">Valores no fim do plano, já sem imposto. No CDB e na caixinha o rendimento é só sobre o que você depositou; na carta, a correção é sobre o valor inteiro.</p>
+        <p className="rel-nota rel-centro">
+          Valores no fim do plano. {sim.credito[sim.prazo] >= sim.cdb[sim.prazo] ? 'A carta termina à frente do CDB' : 'O CDB termina à frente da carta'}. Na carta, projeção sem IR, com a correção sobre o valor inteiro;
+          no CDB e na caixinha, o rendimento é só sobre o que foi depositado{p.descontarIR ? ', já com o IR regressivo descontado de cada aporte' : ', sem IR'}.
+        </p>
       </section>
     ) : perfil === 'financiar' ? (
       <section className="rel-sec">
@@ -185,8 +190,12 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
             <small>por mês · {sim.prazo} meses · sem entrada</small>
             <dl>
               <div>
-                <dt>Total pago</dt>
-                <dd>{reais(sim.totalPagoHoje)}</dd>
+                <dt>Total contratado</dt>
+                <dd>{reais(sim.totalContratado)}</dd>
+              </div>
+              <div>
+                <dt>Projetado com INCC</dt>
+                <dd>{reais(sim.totalProjetado)}</dd>
               </div>
               <div>
                 <dt>Juros</dt>
@@ -221,7 +230,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
         <div className="rel-barras">
           {[
             { k: 'À vista', v: p.valorCarta, cls: 'is-neutro', nota: 'tudo de uma vez' },
-            { k: 'Consórcio', v: sim.totalPagoHoje, cls: 'is-green', nota: `${sim.prazo} parcelas, sem entrada` },
+            { k: 'Consórcio', v: sim.totalContratado, cls: 'is-green', nota: `${sim.prazo} parcelas, sem entrada, sem reajuste (${reais(sim.totalProjetado)} com INCC)` },
             { k: 'Financiamento', v: totalSac, cls: 'is-red', nota: `entrada e juros, ${fin.sac.tabela.length} meses` },
           ].map((b) => (
             <div key={b.k} className={`rel-barra ${b.cls}`}>
@@ -230,7 +239,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
                 <strong>{reais(b.v)}</strong>
               </div>
               <div className="rel-barra__trilho">
-                <i style={{ width: `${(b.v / Math.max(totalSac, sim.totalPagoHoje, p.valorCarta)) * 100}%` }} />
+                <i style={{ width: `${(b.v / Math.max(totalSac, sim.totalContratado, p.valorCarta)) * 100}%` }} />
               </div>
               <small>{b.nota}</small>
             </div>
@@ -333,7 +342,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
               )}
               <span>
                 <i className="is-pago" />
-                Você pagou
+                Você pagou, com reajuste
               </span>
             </div>
           </div>
@@ -405,7 +414,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
 
         <p className="rel-premissas">
           Premissas: fundo de reserva {porcento(p.fundoReserva)}; INCC {porcento(p.incc)} ao ano sobre a carta até a contemplação e sobre a parcela; Selic {porcento(p.selic)} ao ano sobre a carta
-          depois da contemplação{p.descontarIR ? ', já sem imposto' : ''}. Financiamento SAC com {porcento(p.entradaFinanciamento)} de entrada, juros de {porcento(p.jurosFinanciamento)} ao ano,{' '}
+          depois da contemplação, em projeção sem IR (CDB e caixinha {p.descontarIR ? 'com IR regressivo descontado' : 'sem IR'}). Financiamento SAC {fin.base === 'credito' ? 'do mesmo crédito da carta, sem entrada' : `com ${porcento(p.entradaFinanciamento)} de entrada`}, juros de {porcento(p.jurosFinanciamento)} ao ano,{' '}
           {fin.sac.tabela.length} meses, sem seguros nem TR.
         </p>
         {rodape(2)}

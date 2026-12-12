@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { lerNumero } from '../lib/format';
 
 const fmt = (v: number, casas: number) =>
@@ -27,6 +27,17 @@ export function NumberField({ label, value, onChange, prefix, suffix, casas = 0,
   }, [value, casas, foco]);
 
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
+  // Digitando "60", o 6 não pode virar contemplação no mês 6 por um instante: o valor só entra depois de uma
+  // pausa de 700 ms, no Enter ou ao sair do campo.
+  const espera = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(espera.current), []);
+  const aplicar = (t: string) => {
+    window.clearTimeout(espera.current);
+    const n = lerNumero(t);
+    const final = n === null ? value : clamp(n);
+    if (final !== value) onChange(final);
+    return final;
+  };
 
   return (
     <label className={`field field--${size}`} htmlFor={id}>
@@ -45,16 +56,20 @@ export function NumberField({ label, value, onChange, prefix, suffix, casas = 0,
             requestAnimationFrame(() => e.target.select());
           }}
           onChange={(e) => {
-            setTexto(e.target.value);
-            const n = lerNumero(e.target.value);
-            if (n !== null && n >= min && n <= max) onChange(n);
+            const t = e.target.value;
+            setTexto(t);
+            window.clearTimeout(espera.current);
+            espera.current = window.setTimeout(() => {
+              const n = lerNumero(t);
+              if (n !== null && n >= min && n <= max && n !== value) onChange(n);
+            }, 700);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') setTexto(fmt(aplicar(texto), casas));
           }}
           onBlur={() => {
             setFoco(false);
-            const n = lerNumero(texto);
-            const final = n === null ? value : clamp(n);
-            onChange(final);
-            setTexto(fmt(final, casas));
+            setTexto(fmt(aplicar(texto), casas));
           }}
         />
         {suffix && <span className="field__affix field__affix--suffix">{suffix}</span>}
