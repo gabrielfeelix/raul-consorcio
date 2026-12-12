@@ -88,6 +88,10 @@ Nenhum código pronto. A base são os prints de referência acima.
 - **Antecipação da taxa:** saiu da tela, do painel de taxas e do PDF (o Raul explica por fora quando acontecer).
 - **Resumo:** em cartões, sem tabela ("cara de planilha").
 
+- **Financiamento:** 12% a.a. em 432 meses, que dá os valores do print do Raul (R$ 100 mil financiados: SAC R$ 1.181,44, Price R$ 965,52). Entrada padrão segue 20%.
+- **Modalidades de contemplação** (passo "O tempo"): sorteio, lance embutido, híbrido, livre. O lance abate o saldo devedor; o que sobra é dividido pelas parcelas que faltam. Se a parcela cair abaixo do mínimo, ela para no mínimo e o plano termina antes. O lance embutido sai da carta (o cliente recebe a carta menos o lance); o livre sai do bolso no mês da contemplação.
+- **Resumo:** jornada hoje → contemplação → fim do plano, com fio dourado.
+
 ### Em aberto (falta informação do Raul)
-- Valores reais do financiamento a cada R$ 100 mil (ele mandou um print que não veio no export).
-- Modalidades de contemplação (sorteio, lance embutido, híbrido, livre). Regras conhecidas: no sorteio com parcela cheia a parcela não muda; no lance livre a parcela não pode ficar abaixo de um mínimo e o que sobra reduz o prazo. Falta o valor mínimo e como cada lance entra na conta (veio em áudio).
+- Valor da parcela mínima no lance (hoje 50% da parcela cheia, editável em Ajustar taxas).
+- Se os valores do financiamento do print são por R$ 100 mil financiados (como está) ou por R$ 100 mil de carta.

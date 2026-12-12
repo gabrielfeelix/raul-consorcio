@@ -122,7 +122,6 @@ export default function App() {
         <header className="bar">
           <div className="marca">
             <img className="marca__logo" src="/marca/horizontal-dourado-negativo.svg" alt="Raul Carvalho Consórcios" />
-            <span className="marca__sub">Menos impulsividade. Mais estratégia.</span>
           </div>
 
           <nav className="passos" aria-label="Etapas da simulação">

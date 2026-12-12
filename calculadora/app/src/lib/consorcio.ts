@@ -42,6 +42,56 @@ export interface Parametros {
    * Contemplou: saldo devedor dividido pelas parcelas que faltam.
    */
   parcelaReduzida: number;
+  /** Como foi contemplado. Sorteio: só a regra da parcela reduzida. */
+  modalidade: Modalidade;
+  /** Lance embutido: % da carta usado como lance (sai da própria carta). */
+  lanceEmbutido: number;
+  /** Lance livre: % da carta pago do bolso na contemplação. */
+  lanceLivre: number;
+  /** Parcela mínima depois do lance, em % da parcela cheia. Abaixo disso o lance reduz o prazo. */
+  parcelaMinima: number;
+}
+
+export type Modalidade = 'sorteio' | 'embutido' | 'hibrido' | 'livre';
+
+/** % da carta que vira lance embutido e lance livre, conforme a modalidade. */
+export function lances(p: Parametros) {
+  const m = p.modalidade ?? 'sorteio';
+  const emb = m === 'embutido' || m === 'hibrido' ? Math.max(0, Math.min(50, p.lanceEmbutido ?? 0)) : 0;
+  const liv = m === 'livre' || m === 'hibrido' ? Math.max(0, Math.min(90, p.lanceLivre ?? 0)) : 0;
+  return { emb: emb / 100, liv: liv / 100 };
+}
+
+/**
+ * Lance na contemplação (reais de hoje): abate `valor` do saldo devedor.
+ * O saldo que sobra é dividido pelas parcelas que faltam; se a parcela ficar abaixo
+ * do mínimo, ela para no mínimo e o plano termina antes (o lance reduz o prazo).
+ * Devolve o último mês com parcela.
+ */
+export function aplicarLance(
+  plano: { parcelas: number[]; fundoComum: number[]; taxaAdm: number[]; fundoReserva: number[] },
+  c: number,
+  prazo: number,
+  valor: number,
+  minimo: number,
+): number {
+  if (valor <= 0 || c >= prazo) return prazo;
+  const resto = prazo - c;
+  let saldo = 0;
+  for (let k = c; k < prazo; k++) saldo += plano.parcelas[k];
+  const novo = Math.max(0, saldo - valor);
+  let meses = resto;
+  if (novo / resto < minimo) meses = Math.max(novo > 0 ? 1 : 0, Math.min(resto, Math.floor(novo / Math.max(minimo, 1e-9))));
+  const porMes = meses > 0 ? novo / meses : 0;
+  for (let k = c; k < prazo; k++) {
+    const velho = plano.parcelas[k];
+    const r = k < c + meses && velho > 0 ? porMes / velho : 0;
+    plano.parcelas[k] *= r;
+    plano.fundoComum[k] *= r;
+    plano.taxaAdm[k] *= r;
+    plano.fundoReserva[k] *= r;
+  }
+  return c + meses;
 }
 
 /** Taxa total (em pontos) quando o cliente antecipa `n` parcelas; 0 parcelas = taxa cheia. */
@@ -80,6 +130,11 @@ export interface Simulacao {
   mesCobreTaxas: number | null;
   /** Taxa anual efetiva do CDB usada (decimal). */
   taxaCdb: number;
+  /** Último mês com parcela (o lance pode encurtar o plano). */
+  fimPlano: number;
+  /** Lances em reais de hoje. */
+  lanceEmbutido: number;
+  lanceLivre: number;
 }
 
 const pct = (v: number) => v / 100;
@@ -119,7 +174,12 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
   // antecipação da taxa saiu da tela (Raul, 11/12/2026); o parâmetro fica para não quebrar estado salvo
   void antecipar;
   const plano = planoParcelas(p.valorCarta, prazo, pct(p.taxaAdm), pct(p.fundoReserva), null);
+  const cheia = plano.parcelas[0];
   reduzirAteContemplacao(plano, c, prazo, pct(p.parcelaReduzida ?? 100));
+  const { emb, liv } = lances(p);
+  const lanceEmbutidoHoje = p.valorCarta * emb;
+  const lanceLivreHoje = p.valorCarta * liv;
+  const fimPlano = aplicarLance(plano, c, prazo, lanceEmbutidoHoje + lanceLivreHoje, cheia * pct(p.parcelaMinima ?? 50));
 
   // saldo devedor (reais de hoje) antes de cada parcela, para o seguro
   const restante: number[] = new Array(prazo + 1).fill(0);
@@ -138,20 +198,22 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
     const seg = restante[k - 1] * seguro;
     seguroHoje += seg;
     const valor = (plano.parcelas[k - 1] + seg) * f;
+    // lance livre sai do bolso no mês da contemplação
+    const lanceMes = k === c ? lanceLivreHoje : 0;
     parcela.push(valor);
-    desembolsado.push(desembolsado[k - 1] + valor);
-    pagoHoje.push(pagoHoje[k - 1] + plano.parcelas[k - 1] + seg);
+    desembolsado.push(desembolsado[k - 1] + valor + lanceMes * f);
+    pagoHoje.push(pagoHoje[k - 1] + plano.parcelas[k - 1] + seg + lanceMes);
     taxasPagas.push(taxasPagas[k - 1] + (plano.taxaAdm[k - 1] + plano.fundoReserva[k - 1] + seg) * f);
   }
 
   const credito = curvaCarta(p, c, prazo);
 
-  const aportes = parcela.slice(1);
+  const aportes = parcela.slice(1).map((v, i) => (i + 1 === c ? v + lanceLivreHoje * fatorCorrecao(incc, c - 1, p.reajuste) : v));
   const taxaCdb = pct(p.cdi) * pct(p.cdbPctCdi);
   const cdb = aplicarAportes(aportes, taxaCdb, p.descontarIR);
   const tesouro = aplicarAportes(aportes, pct(p.tesouroSelic), p.descontarIR);
 
-  const totalPagoHoje = plano.parcelas.reduce((s, v) => s + v, 0) + seguroHoje;
+  const totalPagoHoje = plano.parcelas.reduce((s, v) => s + v, 0) + seguroHoje + lanceLivreHoje;
   const custoTaxasHoje = totalPagoHoje - p.valorCarta;
   let mesCobreTaxas: number | null = null;
   for (let m = 1; m <= prazo; m++) {
@@ -176,6 +238,9 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
     totalPagoHoje,
     mesCobreTaxas,
     taxaCdb,
+    fimPlano,
+    lanceEmbutido: lanceEmbutidoHoje,
+    lanceLivre: lanceLivreHoje,
   };
 }
 
@@ -186,10 +251,11 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
 export function curvaCarta(p: Parametros, c: number, prazo: number = Math.round(p.prazo)): number[] {
   const incc = pct(p.incc);
   const selicMes = Math.pow(1 + pct(p.selic), 1 / 12) - 1;
-  const naContemplacao = p.valorCarta * fatorCorrecao(incc, c, p.reajuste);
+  // lance embutido sai da própria carta: o cliente recebe a carta menos o lance
+  const naContemplacao = p.valorCarta * fatorCorrecao(incc, c, p.reajuste) * (1 - lances(p).emb);
   const out: number[] = [];
   for (let m = 0; m <= prazo; m++) {
-    if (m <= c) {
+    if (m < c) {
       out.push(p.valorCarta * fatorCorrecao(incc, m, p.reajuste));
       continue;
     }

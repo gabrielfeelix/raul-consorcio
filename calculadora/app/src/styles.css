@@ -2959,8 +2959,7 @@ img.folha__marca {
     inset: 0;
     z-index: 100;
     pointer-events: none;
-    opacity: 0.05;
-    mix-blend-mode: overlay;
+    opacity: 0.025;
     background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
 
@@ -3186,7 +3185,6 @@ img.folha__marca {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 4px 18px rgba(233, 188, 69, 0.2));
   animation:
     contemplou-titulo 3.2s cubic-bezier(0.25, 0.6, 0.3, 1) both,
     contemplou-ouro 2.2s ease 0.4s both;
@@ -3206,10 +3204,10 @@ img.folha__marca {
   100% { opacity: 0; }
 }
 @keyframes contemplou-titulo {
-  0% { opacity: 0; transform: translateY(8px) scale(0.97); filter: blur(4px); }
-  20% { opacity: 1; transform: none; filter: blur(0); }
-  80% { opacity: 1; transform: none; filter: blur(0); }
-  100% { opacity: 0; transform: translateY(-4px); filter: blur(2px); }
+  0% { opacity: 0; transform: translateY(8px) scale(0.97); }
+  20% { opacity: 1; transform: none; }
+  80% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-4px); }
 }
 @keyframes contemplou-ouro {
   from { background-position: 100% 0; }
@@ -3236,8 +3234,7 @@ img.folha__marca {
 .tchart__feixe {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  filter: blur(6px);
-  opacity: 0.6;
+  opacity: 0.35;
   animation: tchart-feixe 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .tchart__feixe-nucleo {
@@ -3274,7 +3271,6 @@ img.folha__marca {
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-dasharray: 1;
-  filter: drop-shadow(0 0 4px rgba(233, 188, 69, 0.6));
   animation: tchart-acende 3s cubic-bezier(0.4, 0, 0.2, 1) 0.25s both;
 }
 @keyframes tchart-acende {
@@ -3298,11 +3294,14 @@ img.folha__marca {
    sinal de custo (juros do banco), mais apagado.
    ========================================================= */
 :root {
-  --gold: #d2ad66;
-  --gold-hi: #e9d3a3;
-  --gold-lo: #a98544;
-  --gold-ink: #1b150a;
-  --gold-weak: rgba(210, 173, 102, 0.14);
+  --gold: #ddb045;
+  --gold-hi: #f4d886;
+  --gold-lo: #a8741a;
+  --gold-ink: #1a1204;
+  --gold-weak: rgba(221, 176, 69, 0.14);
+  /* ouro em degradê: claro → ouro → escuro → claro, como metal */
+  --ouro: linear-gradient(135deg, #fbe9a6 0%, #e9c15c 28%, #c8922b 58%, #a8741a 78%, #e6c165 100%);
+  --ouro-suave: linear-gradient(135deg, #f8e3a0 0%, #e7c063 45%, #cf9d3a 100%);
   --red: var(--gold);
   --red-press: var(--gold-lo);
   --c-adm: var(--gold);
@@ -3321,22 +3320,28 @@ img.folha__marca {
   /* botão principal: dourado fosco, texto escuro */
   .btn--primary,
   .btn--red {
-    background: linear-gradient(180deg, #e2c487, #c29b55);
+    background: var(--ouro);
+    background-size: 160% 160%;
+    background-position: 0% 0%;
     color: var(--gold-ink);
     font-weight: 600;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 24px -14px rgba(210, 173, 102, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.6), inset 0 -1px 0 rgba(90, 60, 10, 0.35), 0 10px 26px -14px rgba(221, 176, 69, 0.6);
+    transition: background-position 0.5s var(--ease), box-shadow 0.3s;
   }
   .btn--primary:hover:not(:disabled),
   .btn--red:hover:not(:disabled) {
-    background: linear-gradient(180deg, #ead0a0, #caa560);
+    background: var(--ouro);
+    background-size: 160% 160%;
+    background-position: 100% 100%;
   }
 
   /* passo atual e escolhas: dourado claro com texto escuro */
   .passo.is-atual,
   .chip[aria-checked='true'] {
-    background: var(--gold-hi);
-    border-color: var(--gold-hi);
+    background: var(--ouro-suave);
+    border-color: transparent;
     color: var(--gold-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.55);
   }
   .passo.is-atual .passo__n {
     background: var(--gold-ink);
@@ -3356,7 +3361,7 @@ img.folha__marca {
     position: absolute;
     inset: 0 30% 0 0;
     background: url('/fundo-casa.webp') 78% 62% / cover no-repeat;
-    filter: saturate(0.9) brightness(0.78) sepia(0.18);
+    filter: saturate(0.9) brightness(0.6) sepia(0.15);
     -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 45%, rgba(0, 0, 0, 0.4) 75%, transparent 100%);
     mask-image: linear-gradient(90deg, #000 0%, #000 45%, rgba(0, 0, 0, 0.4) 75%, transparent 100%);
     pointer-events: none;
@@ -3367,7 +3372,7 @@ img.folha__marca {
     inset: 0;
     background:
       linear-gradient(180deg, rgba(12, 11, 10, 0.55) 0%, transparent 30%, transparent 70%, rgba(12, 11, 10, 0.7) 100%),
-      radial-gradient(ellipse 55% 50% at 60% 60%, rgba(12, 11, 10, 0.45), transparent 70%);
+      radial-gradient(ellipse 60% 55% at 55% 50%, rgba(12, 11, 10, 0.6), transparent 72%);
     pointer-events: none;
   }
   .stage--carta .stage__in,
@@ -3377,6 +3382,11 @@ img.folha__marca {
   }
   .st--carta {
     gap: clamp(20px, 4vh, 40px);
+  }
+  .stage--carta .carta {
+    background: linear-gradient(160deg, rgba(32, 29, 25, 0.78), rgba(16, 15, 14, 0.86) 70%);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
   }
   .capa {
     text-align: center;
@@ -3397,22 +3407,53 @@ img.folha__marca {
     letter-spacing: -0.02em;
     color: #f5f3ef;
   }
-  .capa__t em {
+  .capa__t em,
+  .res__t em {
     font-style: normal;
-    color: var(--gold);
+    background: linear-gradient(100deg, #f8e29a 0%, #e4b851 40%, #c38c26 75%, #e9c86e 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   /* a carta: fio dourado e uma luz baixa em volta, parada */
   .carta {
-    background: linear-gradient(160deg, rgba(32, 29, 25, 0.78), rgba(16, 15, 14, 0.86) 70%);
-    -webkit-backdrop-filter: blur(12px) saturate(120%);
-    backdrop-filter: blur(12px) saturate(120%);
-    border: 1px solid rgba(210, 173, 102, 0.55);
+    background: linear-gradient(160deg, #1d1b18, #121110 70%);
+    border: 1px solid rgba(221, 176, 69, 0.3);
     box-shadow:
-      inset 0 1px 0 rgba(233, 211, 163, 0.18),
-      0 0 0 1px rgba(210, 173, 102, 0.08),
-      0 0 36px -6px rgba(210, 173, 102, 0.28),
+      inset 0 1px 0 rgba(244, 216, 134, 0.16),
+      0 0 34px -8px rgba(221, 176, 69, 0.3),
       0 40px 80px -30px rgb(0 0 0 / 0.85);
+  }
+  /* luz dourada que corre devagar pela borda (do canto de cima à esquerda ao de baixo à direita) */
+  .carta::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(
+      from var(--ang, 0deg),
+      rgba(168, 116, 26, 0.5) 0deg,
+      rgba(168, 116, 26, 0.5) 40deg,
+      #fbe9a6 80deg,
+      #e9c15c 100deg,
+      rgba(168, 116, 26, 0.5) 150deg,
+      rgba(168, 116, 26, 0.5) 220deg,
+      #f4d886 260deg,
+      rgba(168, 116, 26, 0.5) 310deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 2;
+    animation: carta-borda 9s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .carta::before {
+      animation: none;
+    }
   }
   .carta__guilloche path,
   .carta__guilloche path:nth-child(3n) {
@@ -3540,4 +3581,286 @@ img.folha__marca {
   .res__cen {
     grid-template-columns: 1fr;
   }
+}
+
+@property --ang {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes carta-borda {
+  to {
+    --ang: 360deg;
+  }
+}
+
+/* ===== financiamento premium (rodada 12/12) ===== */
+@media screen {
+  .duelo {
+    gap: 22px;
+  }
+  .duelo__slot {
+    position: relative;
+    display: grid;
+  }
+  .duelo__lado {
+    align-items: center;
+    text-align: center;
+    padding: 26px 26px 20px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
+  }
+  .duelo__lado.is-consorcio {
+    border-color: rgba(221, 176, 69, 0.5);
+    background: radial-gradient(120% 80% at 50% 0%, rgba(221, 176, 69, 0.12), transparent 60%), linear-gradient(180deg, #1b1812, #121110);
+    box-shadow: inset 0 1px 0 rgba(244, 216, 134, 0.15), 0 0 40px -14px rgba(221, 176, 69, 0.35);
+  }
+  .duelo__nome {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--stage-ink-2);
+  }
+  .is-consorcio .duelo__nome {
+    color: var(--gold-hi);
+  }
+  .duelo__nome img {
+    height: 16px;
+  }
+  .duelo__parcela.is-ouro {
+    background: linear-gradient(100deg, #f8e29a 0%, #e4b851 45%, #c38c26 80%, #e9c86e 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .duelo__linhas {
+    align-self: stretch;
+    text-align: left;
+  }
+  /* medalhão entre os dois lados */
+  .duelo__vs {
+    position: absolute;
+    left: -11px;
+    top: 50%;
+    z-index: 2;
+    width: 46px;
+    height: 46px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    padding: 1.5px;
+    background: var(--ouro);
+    box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.8), 0 0 18px -6px rgba(221, 176, 69, 0.5);
+  }
+  .duelo__vs span {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #141210;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold-hi);
+  }
+
+  /* total pago: duas barras na mesma escala */
+  .balanca {
+    margin: 22px 0 18px;
+    display: grid;
+    gap: 10px;
+  }
+  .balanca__t {
+    margin: 0 0 2px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--stage-ink-2);
+  }
+  .balanca__linha {
+    display: grid;
+    grid-template-columns: 150px 1fr 110px;
+    align-items: center;
+    gap: 14px;
+    font-size: 13px;
+    color: var(--stage-ink-2);
+  }
+  .balanca__linha strong {
+    text-align: right;
+    color: var(--stage-ink);
+    font-weight: 600;
+  }
+  .balanca__trilho {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+  }
+  .balanca__trilho i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    transition: width 0.6s var(--ease);
+  }
+  .balanca__linha.is-c i {
+    background: var(--ouro);
+  }
+  .balanca__linha.is-f i {
+    background: linear-gradient(90deg, rgba(224, 114, 95, 0.5), #e0725f);
+  }
+  @media (max-width: 700px) {
+    .duelo {
+      grid-template-columns: 1fr;
+    }
+    .duelo__vs {
+      left: 50%;
+      top: -11px;
+    }
+    .balanca__linha {
+      grid-template-columns: 1fr auto;
+    }
+    .balanca__trilho {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+}
+
+/* ===== resumo como jornada: hoje → contemplação → fim do plano ===== */
+.jornada {
+  list-style: none;
+  margin: 10px 0 4px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  position: relative;
+}
+/* fio dourado que liga as paradas, passando pelos pontos */
+.jornada::before {
+  content: '';
+  position: absolute;
+  left: 16.6%;
+  right: 16.6%;
+  top: 37px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(221, 176, 69, 0.35), #e7c063 50%, rgba(221, 176, 69, 0.35));
+}
+.jornada__p {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  text-align: center;
+}
+.jornada__quando {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--stage-ink-3);
+}
+.jornada__ponto {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  margin: 6px 0 10px;
+  border-radius: 50%;
+  background: #141210;
+  border: 2px solid #c8922b;
+}
+.jornada__p.is-cont .jornada__ponto {
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 6px;
+  border: 0;
+  background: var(--ouro);
+  box-shadow: 0 0 0 5px rgba(221, 176, 69, 0.14), 0 0 24px rgba(221, 176, 69, 0.45);
+}
+.jornada__p.is-cont .jornada__quando {
+  color: var(--gold-hi);
+}
+.jornada__titulo {
+  font-size: 13px;
+  color: var(--stage-ink-2);
+}
+.jornada__valor {
+  font-size: clamp(20px, 2.1vw, 28px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--stage-ink);
+}
+.jornada__p.is-cont .jornada__valor {
+  background: linear-gradient(100deg, #f8e29a 0%, #e4b851 45%, #c38c26 80%, #e9c86e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.jornada__p.is-fim .jornada__valor {
+  color: var(--green-on-dark);
+}
+.jornada__nota {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--stage-ink-3);
+  max-width: 200px;
+}
+.res__faixa {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+}
+.res__faixa > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px 10px;
+}
+.res__faixa > div + div {
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+}
+.res__faixa span {
+  font-size: 12px;
+  color: var(--stage-ink-3);
+}
+.res__faixa strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--stage-ink);
+}
+.res__faixa .is-red {
+  color: var(--red-on-dark);
+}
+@media (max-width: 700px) {
+  .jornada {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .jornada::before {
+    display: none;
+  }
+  .res__faixa {
+    grid-template-columns: 1fr;
+  }
+  .res__faixa > div + div {
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+  }
+}
+.chips-2 .chips {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+.lances {
+  display: grid;
+  gap: 8px;
+}
+.lances {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.painel__corpo {
+  overflow-y: auto;
+  scrollbar-width: thin;
 }

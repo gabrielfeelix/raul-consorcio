@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { cenarios, type ComparacaoFinanciamento, type Parametros, type Simulacao } from '../lib/consorcio';
+import { type ComparacaoFinanciamento, type Modalidade, type Parametros, type Simulacao } from '../lib/consorcio';
 import { composicaoParcela } from '../lib/derivados';
 import { duracao, porcento, reais, reaisCentavos } from '../lib/format';
 import { Carta } from '../components/Carta';
@@ -36,6 +36,13 @@ export interface StepProps {
   setPerfil: (p: Perfil) => void;
   gerarPdf: () => void;
 }
+
+export const MODALIDADES: { v: Modalidade; t: string }[] = [
+  { v: 'sorteio', t: 'Sorteio' },
+  { v: 'embutido', t: 'Lance embutido' },
+  { v: 'hibrido', t: 'Lance híbrido' },
+  { v: 'livre', t: 'Lance livre' },
+];
 
 const pctBR = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
 
@@ -374,11 +381,30 @@ export function TempoPanel({ p, set, sim, mes, setMes }: StepProps) {
           </button>
         </div>
       </div>
+      <div className="grupo">
+        <span className="grupo__t">Como foi contemplado</span>
+        <div className="chips-2">
+        <Chips nome="Modalidade" opcoes={MODALIDADES.map((o) => o.v)} valor={p.modalidade ?? 'sorteio'} onChange={(v) => set('modalidade', v)} rotulo={(v) => MODALIDADES.find((o) => o.v === v)!.t} />
+        </div>
+        {(p.modalidade === 'embutido' || p.modalidade === 'hibrido' || p.modalidade === 'livre') && (
+          <div className="lances">
+            {(p.modalidade === 'embutido' || p.modalidade === 'hibrido') && (
+              <NumberField label="Lance embutido" value={p.lanceEmbutido} onChange={(v) => set('lanceEmbutido', v)} suffix="% da carta" casas={1} max={50} />
+            )}
+            {(p.modalidade === 'livre' || p.modalidade === 'hibrido') && (
+              <NumberField label="Lance livre" value={p.lanceLivre} onChange={(v) => set('lanceLivre', v)} suffix="% da carta" casas={1} max={90} />
+            )}
+          </div>
+        )}
+      </div>
       <dl className="fases">
         <div>
           <dt>
-            Carta na contemplação
-            <small>Mês {sim.contemplacao}, {duracao(sim.contemplacao)}</small>
+            {sim.lanceEmbutido > 0 ? 'Carta que você recebe' : 'Carta na contemplação'}
+            <small>
+              Mês {sim.contemplacao}, {duracao(sim.contemplacao)}
+              {sim.lanceEmbutido > 0 ? ` · ${reais(sim.lanceEmbutido)} foram de lance` : ''}
+            </small>
           </dt>
           <dd>
             <Num value={sim.credito[sim.contemplacao]} format={reais} />
@@ -387,12 +413,21 @@ export function TempoPanel({ p, set, sim, mes, setMes }: StepProps) {
         <div>
           <dt>
             Pago até lá
-            <small>{sim.contemplacao} parcelas</small>
+            <small>{sim.lanceLivre > 0 ? `${sim.contemplacao} parcelas e o lance livre` : `${sim.contemplacao} parcelas`}</small>
           </dt>
           <dd>
             <Num value={sim.desembolsado[sim.contemplacao]} format={reais} />
           </dd>
         </div>
+        {sim.fimPlano < sim.prazo && (
+          <div>
+            <dt>
+              O plano termina antes
+              <small>A parcela chegou no mínimo; o lance encurtou o prazo</small>
+            </dt>
+            <dd className="is-green">Mês {sim.fimPlano}</dd>
+          </div>
+        )}
       </dl>
     </>
   );
@@ -430,21 +465,48 @@ export function CompareStage({ p, sim, fin, comparar }: StepProps) {
   return (
     <div className="st st--cmp">
       <div className="duelo">
-        {lados.map((l) => (
-          <div key={l.k} className={`duelo__lado${l.k === 'c' ? ' is-consorcio' : ''}`}>
-            <span className="duelo__nome">{l.nome}</span>
-            <strong className={`duelo__parcela${l.k === 'f' ? ' is-red' : ''}`}>
-              <Num value={l.parcela} format={reaisCentavos} />
+        {lados.map((l, i) => (
+          <div key={l.k} className="duelo__slot">
+            {i === 1 && (
+              <div className="duelo__vs" aria-hidden="true">
+                <span>ou</span>
+              </div>
+            )}
+            <div className={`duelo__lado${l.k === 'c' ? ' is-consorcio' : ''}`}>
+              <span className="duelo__nome">
+                {l.k === 'c' && <img src="/marca/simbolo-positivo.svg" alt="" aria-hidden="true" />}
+                {l.nome}
+              </span>
+              <strong className={`duelo__parcela${l.k === 'f' ? ' is-red' : ' is-ouro'}`}>
+                <Num value={l.parcela} format={reaisCentavos} />
+              </strong>
+              <span className="duelo__sub">{l.k === 'f' && comparar === 'sac' ? '1ª parcela' : 'por mês'}</span>
+              <dl className="duelo__linhas">
+                {l.linhas.map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="balanca" aria-label="Total pago em cada caminho">
+        <p className="balanca__t">Quanto sai do seu bolso, no total</p>
+        {[
+          { k: 'c', nome: 'Consórcio', v: sim.totalPagoHoje },
+          { k: 'f', nome: nomeFin, v: totalF },
+        ].map((b) => (
+          <div key={b.k} className={`balanca__linha is-${b.k}`}>
+            <span>{b.nome}</span>
+            <div className="balanca__trilho">
+              <i style={{ width: `${(b.v / Math.max(totalF, sim.totalPagoHoje)) * 100}%` }} />
+            </div>
+            <strong>
+              <Num value={b.v} format={reais} />
             </strong>
-            <span className="duelo__sub">{l.k === 'f' && comparar === 'sac' ? '1ª parcela' : 'por mês'}</span>
-            <dl className="duelo__linhas">
-              {l.linhas.map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
         ))}
       </div>
@@ -513,14 +575,23 @@ export function mesesCenario(sim: Simulacao) {
   return [...new Set([12, 36, 60, sim.contemplacao])].filter((m) => m <= sim.prazo).sort((a, b) => a - b);
 }
 
-export function ResumoStage({ p, sim, fin, mes, cliente }: StepProps) {
-  const pago = sim.desembolsado[mes];
-  const restante = Math.max(0, sim.desembolsado[sim.prazo] - pago);
-  // "falta pagar" só aparece quando já passou da metade: número que não assusta
-  const mostrarFalta = restante > 0 && restante <= pago;
+export function ResumoStage({ p, sim, fin, cliente }: StepProps) {
   const parcela = parcelaReferencia(p, sim);
-  const cen = cenarios(p, mesesCenario(sim));
+  const c = sim.contemplacao;
+  const depois = c < sim.prazo ? sim.parcela[Math.min(sim.prazo, c + 1)] : null;
   const nome = cliente.trim();
+  const temLance = sim.lanceEmbutido + sim.lanceLivre > 0;
+  const paradas = [
+    { k: 'hoje', quando: 'Hoje', titulo: 'Você começa', valor: reaisCentavos(parcela), nota: 'por mês, sem entrada' },
+    {
+      k: 'cont',
+      quando: `Mês ${c}`,
+      titulo: temLance ? 'Contemplado com lance' : 'Contemplado',
+      valor: reais(sim.credito[c]),
+      nota: depois ? `carta na mão · parcela passa a ${reaisCentavos(depois)}` : 'carta na mão',
+    },
+    { k: 'fim', quando: `Mês ${sim.prazo}`, titulo: 'Se a carta ficar aplicada', valor: reais(sim.credito[sim.prazo]), nota: 'no fim do plano, rendendo a Selic' },
+  ];
   return (
     <div className="st st--resumo">
       <div className="res">
@@ -531,38 +602,31 @@ export function ResumoStage({ p, sim, fin, mes, cliente }: StepProps) {
           </h2>
         </header>
 
-        <div className="res__nums">
-          <div className="res__num">
-            <span>Parcela</span>
-            <strong>{reaisCentavos(parcela)}</strong>
-            <small>Taxa de administração {pctBR(sim.taxaAdmTotal * 100)}</small>
-          </div>
-          <div className="res__num is-destaque">
-            <span>No mês {mes}, a carta vale</span>
-            <strong className="is-green">{reais(sim.credito[mes])}</strong>
-            <small>
-              Você terá pago {reais(pago)}
-              {mostrarFalta ? ` · faltam ${reais(restante)}` : ''}
-            </small>
-          </div>
-          <div className="res__num">
-            <span>No financiamento</span>
-            <strong className="is-red">{reaisCentavos(fin.sac.primeiraParcela)}</strong>
-            <small>1ª parcela, com {pctBR(p.entradaFinanciamento)} de entrada</small>
-          </div>
-        </div>
-
-        <p className="res__sec">Se for contemplado no mês</p>
-        <div className="res__cen">
-          {cen.map((c) => (
-            <div key={c.mes} className={`res__c${c.mes === sim.contemplacao ? ' is-atual' : ''}`}>
-              <span className="res__c-mes">{c.mes}</span>
-              <strong>{reais(c.naContemplacao)}</strong>
-              <small>
-                Sem usar, chega a <b>{reais(c.noFim)}</b> no fim do plano
-              </small>
-            </div>
+        <ol className="jornada">
+          {paradas.map((pt) => (
+            <li key={pt.k} className={`jornada__p is-${pt.k}`}>
+              <span className="jornada__quando">{pt.quando}</span>
+              <span className="jornada__ponto" aria-hidden="true" />
+              <span className="jornada__titulo">{pt.titulo}</span>
+              <strong className="jornada__valor">{pt.valor}</strong>
+              <small className="jornada__nota">{pt.nota}</small>
+            </li>
           ))}
+        </ol>
+
+        <div className="res__faixa">
+          <div>
+            <span>Taxa de administração</span>
+            <strong>{pctBR(sim.taxaAdmTotal * 100)}</strong>
+          </div>
+          <div>
+            <span>Total pago no consórcio</span>
+            <strong>{reais(sim.totalPagoHoje)}</strong>
+          </div>
+          <div>
+            <span>No financiamento, 1ª parcela</span>
+            <strong className="is-red">{reaisCentavos(fin.sac.primeiraParcela)}</strong>
+          </div>
         </div>
         <p className="res__aviso">{AVISO}</p>
       </div>

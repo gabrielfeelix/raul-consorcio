@@ -82,7 +82,7 @@ describe('financiamento', () => {
   it('financia carta menos entrada', () => {
     const f = compararFinanciamento(PADRAO);
     expect(f.financiado).toBe(120_000);
-    expect(f.sac.tabela.length).toBe(420);
+    expect(f.sac.tabela.length).toBe(432);
     expect(f.price.totalJuros).toBeGreaterThan(f.sac.totalJuros);
   });
 });
@@ -100,5 +100,35 @@ describe('parcela reduzida', () => {
     expect(red.parcela[61]).toBeCloseTo(saldo / 180, 6);
     expect(red.parcela[240]).toBeCloseTo(saldo / 180, 6);
     expect(red.totalPagoHoje).toBeCloseTo(cheia.totalPagoHoje, 4);
+  });
+});
+
+describe('financiamento do Raul (11/12/2026): R$ 100 mil financiados', () => {
+  it('SAC ~R$ 1.181,44 e Price ~R$ 965,52', () => {
+    const f = compararFinanciamento({ ...PADRAO, valorCarta: 100_000, entradaFinanciamento: 0 });
+    expect(Math.abs(f.sac.primeiraParcela - 1181.44)).toBeLessThan(1.5);
+    expect(Math.abs(f.price.primeiraParcela - 965.52)).toBeLessThan(1.5);
+  });
+});
+
+describe('modalidades de contemplação', () => {
+  const base = { ...PADRAO, valorCarta: 100_000, incc: 0, mesContemplacao: 60, parcelaReduzida: 100 };
+  it('sorteio com parcela cheia: nada muda', () => {
+    const s = simular({ ...base, modalidade: 'sorteio' });
+    expect(s.parcela[61]).toBeCloseTo(s.parcela[60], 8);
+    expect(s.fimPlano).toBe(240);
+  });
+  it('lance embutido: carta menor e parcela menor depois', () => {
+    const s = simular({ ...base, modalidade: 'embutido', lanceEmbutido: 25 });
+    expect(s.credito[60]).toBeCloseTo(75_000, 4);
+    expect(s.parcela[61]).toBeLessThan(s.parcela[60]);
+    expect(s.lanceEmbutido).toBeCloseTo(25_000, 6);
+  });
+  it('lance livre grande: parcela para no mínimo e o prazo encurta', () => {
+    const s = simular({ ...base, modalidade: 'livre', lanceLivre: 60, parcelaMinima: 50 });
+    expect(s.parcela[61]).toBeGreaterThanOrEqual(s.parcela[1] * 0.5 - 1e-6);
+    expect(s.fimPlano).toBeLessThan(240);
+    expect(s.parcela[240]).toBe(0);
+    expect(s.credito[60]).toBeCloseTo(100_000, 4);
   });
 });

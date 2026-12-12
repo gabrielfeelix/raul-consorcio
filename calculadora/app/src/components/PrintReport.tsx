@@ -89,6 +89,8 @@ export function PrintReport({ p, sim, fin, mes, cliente, perfil }: Props) {
       <p className="pq-sub">
         Parcela de {reaisCentavos(parcela)} por mês. Taxa de administração de {porcento(sim.taxaAdmTotal * 100)}. A parcela tem um
         reajuste por ano, pelo INCC.
+        {sim.lanceEmbutido + sim.lanceLivre > 0 &&
+          ` Contemplação no mês ${sim.contemplacao} com lance${sim.lanceEmbutido > 0 ? ` embutido de ${reais(sim.lanceEmbutido)}` : ''}${sim.lanceEmbutido > 0 && sim.lanceLivre > 0 ? ' e' : ''}${sim.lanceLivre > 0 ? ` livre de ${reais(sim.lanceLivre)}` : ''}; depois, parcela de ${reaisCentavos(sim.parcela[Math.min(sim.prazo, sim.contemplacao + 1)])}${sim.fimPlano < sim.prazo ? ` até o mês ${sim.fimPlano}` : ''}.`}
       </p>
 
       <section className="pq-hero">
