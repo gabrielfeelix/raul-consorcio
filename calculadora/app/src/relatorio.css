@@ -724,3 +724,10 @@
 .rel-tres .rel-lado > strong {
   font-size: 22px;
 }
+
+.rel-para {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 500;
+  color: #f4f2ee;
+}

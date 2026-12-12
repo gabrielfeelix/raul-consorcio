@@ -120,7 +120,7 @@ export default function App() {
     setGerando(true);
     try {
       const nome = cliente.trim();
-      await baixarPdf(relRef.current, `Simulação${nome ? ` ${nome}` : ''} - Raul Carvalho Consórcios.pdf`);
+      await baixarPdf(relRef.current, `Plano Patrimonial${nome ? ` - ${nome}` : ''} - Raul Carvalho Consórcios.pdf`);
     } catch (e) {
       console.error(e);
       window.print();

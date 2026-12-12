@@ -142,7 +142,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
     <header className="rel-head">
       <img className="rel-head__logo" src="/marca/horizontal-dourado-negativo.svg" alt="Raul Carvalho Consórcios" />
       <div className="rel-head__meta">
-        <span>{nome ? `Simulação de ${nome}` : 'Simulação personalizada'}</span>
+        <span>{nome ? `Plano Patrimonial de ${nome}` : 'Plano Patrimonial'}</span>
         <span>{hoje}</span>
       </div>
     </header>
@@ -248,7 +248,8 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
         {cabecalho}
 
         <section className="rel-hero">
-          <p className="rel-olho">{ab.olho}</p>
+          <p className="rel-olho">Plano Patrimonial</p>
+          <p className="rel-para">Preparado para {nome || 'você'}</p>
           <h1 className="rel-h1">
             Carta de <span className="rel-ouro">{reais(p.valorCarta)}</span>
             <br />
