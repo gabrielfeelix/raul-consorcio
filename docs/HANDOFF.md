@@ -169,3 +169,25 @@ No ar em raul-plataforma.vercel.app (commits "design system novo, Administraçã
 **Login:** confere e-mail e senha nos dados do navegador. Acessos de exemplo: raul@raulconsorcios.com.br / raul123 (admin), lorena@raulconsorcios.com.br / lorena123 (equipe), financeiro@raulconsorcios.com.br / fin123 (financeiro), parceiros ativos com parceiro123 (ex.: mariana.alb@email.com). Usuário desativado e parceiro bloqueado não entram; quem tem convite pendente é mandado para o link do convite. O "Trocar de perfil" no menu continua para demonstração. A versão dos dados subiu para 6: o navegador recria os exemplos na primeira abertura.
 
 **Ainda depende do Raul:** fotos dele ou de imóvel para o login (hoje é o frame do Reels), logo nova, WhatsApp real, níveis, comissões e campanhas reais.
+
+## Rodada 11–12/12 — calculadora dourada, regras do Raul e PDF Plano Patrimonial (feita)
+Fonte: conversa de WhatsApp do Raul (`D:\Downloads\Raul.zip`, 11–12/12) e respostas dele de 12/12. Detalhes de regra em `calculadora/README.md` (seções de 11–12/12). No ar: https://raul-calculadora.vercel.app.
+
+**Identidade nova (vale para todos os apps daqui em diante):** o Raul trocou o vermelho pelo **dourado do logo RC**. Ouro em degradê de metal (`--ouro` em `calculadora/app/src/styles.css`: `#fbe9a6 → #e9c15c → #c8922b → #a8741a`), fosco, sem brilho de cassino. Fundo preto com foto escurecida (`public/fundo-casa.webp`), cartões translúcidos (vidro), carta com fio dourado e luz que corre devagar pela borda. **Verde em degradê** (`#9cf0bf → #43cc86 → #1f9a63`) para valor bom do cliente (consórcio, ganho, economia); vermelho apagado (`#e0725f`) só para custo/juros. O Raul adora **texto e cards centralizados**. Logos oficiais em `public/marca/` (`horizontal-dourado-negativo.svg`, `vertical-dourado-negativo.svg`, `simbolo-positivo.svg`, marca d'água).
+
+**Calculadora, o que mudou:**
+- Parcela = (carta ÷ prazo) × [(1 + fundo de reserva) × % da parcela + taxa adm]; taxa 28%, fundo 2%, 240 meses (testes com a tabela do Raul).
+- Antecipação da taxa saiu.
+- Modalidades no passo "O tempo": sorteio, lance embutido (até 25%), híbrido, livre. Parcela mínima depois do lance fixa em 50% da cheia; excedente reduz o prazo.
+- Financiamento: 12% a.a., 432 meses, entrada 30%. Índices: INCC 6%, Selic 13,5%, CDI 13%.
+- Resumo virou jornada (hoje → contemplação → fim do plano). Financiamento com medalhão "ou" e barras de total pago.
+- **PDF "Plano Patrimonial"**: baixa direto (html-to-image + jsPDF, `src/components/Relatorio.tsx` + `src/relatorio.css`), 2 páginas A4 no visual escuro/dourado, nome do cliente no topo, conteúdo muda com a finalidade (comprar / ia financiar / fazer render). Montserrat local via `@fontsource`.
+
+**Pendente com o Raul:** validar os valores de referência do financiamento (SAC R$ 1.181,44 e Price R$ 965,52 por R$ 100 mil).
+
+## Próxima tarefa — plataforma de parceiros vira **RC Connect**
+O Raul deu nome ao app de parceiros: **RC Connect — Programa de Parceiros**. Logo de referência: `plataforma/referencias/rc-connect-logo.jpeg` (monograma RC dourado, "CONNECT" em serifada espaçada, "PROGRAMA DE PARCEIROS" dourado entre fios). Ele quer ver o app no ar com o layout novo.
+1. Trocar a identidade de `plataforma/app` para a mesma da calculadora: preto, ouro em degradê, cartões de vidro, verde em degradê para ganho, sem vermelho de marca. Tema claro continua existindo (ver como o dourado fica no claro).
+2. Nome "RC Connect" no login, no topo e no título da aba; fazer a logo em SVG a partir da referência (o "CONNECT" do print é serifado e fino; o Gabriel achou a fonte fina demais no escuro: usar peso maior ou a Montserrat, conferir legibilidade).
+3. Seguir as regras de visual da plataforma (memória `feedback-plataforma-visual`): referências antes de codar, hierarquia, nada de card white label, campanha com foto, admin completa.
+4. Conferir com Playwright (1440×900 e 390×844), commit, push e `vercel deploy --prod --yes` em `plataforma/app` (raul-plataforma.vercel.app, escopo freela1).
