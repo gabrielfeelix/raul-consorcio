@@ -3889,3 +3889,16 @@ img.folha__marca {
     color: #b3b6bd;
   }
 }
+
+/* gráfico: sem anel de foco ao clicar/arrastar (o teclado ainda move a bolinha) */
+.tchart:focus,
+.tchart:focus-visible {
+  outline: none;
+}
+/* textos cinza do palco um pouco mais claros, para ler sobre a foto */
+@media screen {
+  :root {
+    --stage-ink-2: #c3c6cd;
+    --stage-ink-3: #9a9da6;
+  }
+}

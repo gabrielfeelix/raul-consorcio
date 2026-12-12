@@ -171,14 +171,14 @@ export function TimeChart({ sim, mes, onMes, ate, pulso = 0, reduzida = 100 }: P
                   <stop offset="0.4" stopColor="#e9bc45" stopOpacity="0.08" />
                   <stop offset="1" stopColor="#e9bc45" stopOpacity="0" />
                 </radialGradient>
-                <linearGradient id="tchart-feixe" x1="0" y1="1" x2="0" y2="0">
-                  <stop offset="0" stopColor="#fff4d0" stopOpacity="0.9" />
-                  <stop offset="0.5" stopColor="#e9bc45" stopOpacity="0.45" />
+                <linearGradient id="tchart-feixe" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#e9bc45" stopOpacity="0" />
+                  <stop offset="0.5" stopColor="#f6d77a" stopOpacity="0.55" />
                   <stop offset="1" stopColor="#e9bc45" stopOpacity="0" />
                 </linearGradient>
               </defs>
               <circle className="tchart__bloom" cx={x(c)} cy={y(cred[c])} r={Math.max(W, H) * 0.4} fill="url(#tchart-bloom)" />
-              <rect className="tchart__feixe" x={x(c) - 16} y={0} width={32} height={baseY} fill="url(#tchart-feixe)" />
+              <rect className="tchart__feixe" x={x(c) - 28} y={0} width={56} height={baseY} fill="url(#tchart-feixe)" />
               <line className="tchart__feixe-nucleo" x1={x(c)} x2={x(c)} y1={0} y2={baseY} />
               <circle className="tchart__onda" cx={x(c)} cy={y(cred[c])} r={10} />
             </g>
