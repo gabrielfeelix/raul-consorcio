@@ -1,12 +1,12 @@
 'use client'
 
 /**
- * Paleta de comandos (Ctrl/Cmd + K): busca indicações e parceiros, mostra recentes
- * e dá atalhos para as ações mais comuns. Toda pelo teclado.
+ * Busca (Ctrl/Cmd + K): indicações e parceiros, recentes e atalhos para as ações mais comuns. Toda pelo teclado.
+ * No desktop é o campo do topo com dropdown; no celular, a lupa abre a busca em tela cheia.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { BarChart3, Clock, Compass, CornerDownLeft, Gift, ListChecks, PauseCircle, Plus, Search, UserPlus, Wallet } from 'lucide-react'
+import { BarChart3, Clock, Compass, CornerDownLeft, Gift, ListChecks, PauseCircle, Plus, Search, UserPlus, Wallet, X } from 'lucide-react'
 import { Avatar, cx, Medalha, Portal } from '@/components/ds'
 import { EtapaParceiro, EtapaPilula } from '@/components/indicacoes/Etapa'
 import { useLoja } from '@/lib/loja'
@@ -57,56 +57,18 @@ function IconeAcao({ children }: { children: ReactNode }) {
   return <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-sunken text-soft [&_svg]:size-4">{children}</span>
 }
 
-export function Paleta() {
+/** Monta os resultados da busca (ações, recentes, indicações e parceiros) para o texto digitado. */
+function useBusca(q: string, aberta: boolean, fechar: () => void) {
   const { dados, sessao } = useLoja()
   const router = useRouter()
-  const [aberta, setAberta] = useState(false)
-  const [q, setQ] = useState('')
-  const [ativo, setAtivo] = useState(0)
   const [recentes, setRecentes] = useState<Recente[]>([])
-  const input = useRef<HTMLInputElement>(null)
-  const lista = useRef<HTMLDivElement>(null)
   const ehRaul = sessao?.papel === 'raul'
-
   useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setAberta((a) => !a)
-      }
-    }
-    const abrir = () => setAberta(true)
-    window.addEventListener('keydown', k)
-    window.addEventListener('rc-paleta', abrir)
-    return () => {
-      window.removeEventListener('keydown', k)
-      window.removeEventListener('rc-paleta', abrir)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!aberta) return
-    setQ('')
-    setAtivo(0)
-    setRecentes(lerRecentes())
-    const anterior = document.activeElement as HTMLElement | null
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const t = setTimeout(() => input.current?.focus(), 30)
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setAberta(false)
-    window.addEventListener('keydown', esc)
-    return () => {
-      clearTimeout(t)
-      window.removeEventListener('keydown', esc)
-      document.body.style.overflow = overflow
-      anterior?.focus?.({ preventScroll: true })
-    }
+    if (aberta) setRecentes(lerRecentes())
   }, [aberta])
-
-  const fechar = () => setAberta(false)
   const ir = (href: string, r?: Recente) => {
     if (r) guardarRecente(r)
-    setAberta(false)
+    fechar()
     router.push(href)
   }
 
@@ -204,14 +166,61 @@ export function Paleta() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, dados, sessao, recentes, ehRaul])
 
+  return { itens, ehRaul }
+}
+
+/** Lista de resultados, igual no dropdown do topo e na busca do celular. */
+function ListaResultados({ itens, ativo, setAtivo, q, lista }: { itens: Item[]; ativo: number; setAtivo: (i: number) => void; q: string; lista: React.RefObject<HTMLDivElement | null> }) {
+  let grupoAnterior = ''
+  return (
+    <div ref={lista} id="paleta-lista" role="listbox" className="rolagem-fina min-h-0 flex-1 overflow-y-auto p-2">
+      {itens.length === 0 && (
+        <div className="px-4 py-8 text-center">
+          <p className="text-[14px] font-medium text-ink">Nenhum resultado para “{q.trim()}”</p>
+          <p className="mt-1 text-[13px] text-dim">Tente pelo nome, pelo telefone com DDD ou pelo que a pessoa procura.</p>
+        </div>
+      )}
+      {itens.map((it, i) => {
+        const cab = it.grupo !== grupoAnterior ? it.grupo : null
+        grupoAnterior = it.grupo
+        return (
+          <div key={it.chave}>
+            {cab && <p className={cx('px-2.5 pb-1.5 text-[11.5px] font-medium text-faint', i > 0 ? 'pt-3' : 'pt-1')}>{cab}</p>}
+            <button
+              id={`paleta-${i}`}
+              role="option"
+              aria-selected={i === ativo}
+              data-i={i}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseMove={() => i !== ativo && setAtivo(i)}
+              onClick={it.executar}
+              className={cx('flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors duration-100', i === ativo ? 'bg-sunken' : '')}
+            >
+              {it.icone}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-medium text-ink">{it.titulo}</span>
+                {it.detalhe && <span className="block truncate text-[12.5px] text-dim">{it.detalhe}</span>}
+              </span>
+              {it.fim && <span className="hidden shrink-0 sm:block">{it.fim}</span>}
+              <CornerDownLeft className={cx('h-4 w-4 shrink-0 text-faint transition-opacity', i === ativo ? 'opacity-100' : 'opacity-0')} />
+            </button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Setas, Enter e Esc no campo de busca. */
+function useTeclas(itens: Item[], fechar: () => void) {
+  const [ativo, setAtivo] = useState(0)
+  const lista = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (ativo >= itens.length) setAtivo(Math.max(0, itens.length - 1))
   }, [itens.length, ativo])
-
   useEffect(() => {
     lista.current?.querySelector(`[data-i="${ativo}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [ativo])
-
   function teclas(e: React.KeyboardEvent) {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -222,24 +231,64 @@ export function Paleta() {
     } else if (e.key === 'Enter') {
       e.preventDefault()
       itens[ativo]?.executar()
-    } else if (e.key === 'Tab') {
-      e.preventDefault()
+    } else if (e.key === 'Escape') {
+      fechar()
     }
   }
+  return { ativo, setAtivo, lista, teclas }
+}
+
+/** Celular: a lupa do topo abre a busca em tela cheia (no desktop a busca é o campo do topo, sem modal). */
+export function Paleta() {
+  const { sessao } = useLoja()
+  const [aberta, setAberta] = useState(false)
+  const [q, setQ] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const fechar = () => setAberta(false)
+  const { itens, ehRaul } = useBusca(q, aberta, fechar)
+  const { ativo, setAtivo, lista, teclas } = useTeclas(itens, fechar)
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        // desktop: foca o campo do topo; celular: abre a busca em tela cheia
+        const campo = document.getElementById('busca-topo') as HTMLInputElement | null
+        if (campo && campo.offsetParent) campo.focus()
+        else setAberta((a) => !a)
+      }
+    }
+    const abrir = () => setAberta(true)
+    window.addEventListener('keydown', k)
+    window.addEventListener('rc-paleta', abrir)
+    return () => {
+      window.removeEventListener('keydown', k)
+      window.removeEventListener('rc-paleta', abrir)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!aberta) return
+    setQ('')
+    setAtivo(0)
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const t = setTimeout(() => input.current?.focus(), 30)
+    return () => {
+      clearTimeout(t)
+      document.body.style.overflow = overflow
+    }
+  }, [aberta, setAtivo])
 
   if (!aberta || !sessao) return null
-
-  let grupoAnterior = ''
   return (
     <Portal>
-      <div className="fixed inset-0 z-[70] flex items-start justify-center px-3 pt-[12dvh] sm:px-6">
-        <div className="entra-fundo absolute inset-0 bg-overlay backdrop-blur-[2px]" onClick={fechar} />
-        <div role="dialog" aria-modal aria-label="Buscar" onKeyDown={teclas} className="entra-pop relative flex max-h-[min(560px,76dvh)] w-full max-w-[600px] flex-col overflow-hidden rounded-[14px] bg-panel shadow-modal">
-          <div className="flex items-center gap-3 border-b border-line-soft px-4">
-            <Search className="h-[18px] w-[18px] shrink-0 text-faint" />
+      <div role="dialog" aria-modal aria-label="Buscar" onKeyDown={teclas} className="entra-fundo fixed inset-0 z-[70] flex flex-col bg-canvas/90 backdrop-blur-xl">
+        <div className="flex items-center gap-2 px-3 pt-3">
+          <div className="vidro flex h-12 flex-1 items-center gap-2.5 rounded-full px-4">
+            <Search className="h-[18px] w-[18px] shrink-0 text-brand" />
             <input
               ref={input}
-              autoFocus
               value={q}
               onChange={(e) => {
                 setQ(e.target.value)
@@ -248,81 +297,87 @@ export function Paleta() {
               role="combobox"
               aria-expanded
               aria-controls="paleta-lista"
-              aria-activedescendant={itens[ativo] ? `paleta-${ativo}` : undefined}
-              placeholder={ehRaul ? 'Buscar indicação, parceiro, telefone ou ação' : 'Buscar nas minhas indicações ou ação'}
-              className="h-14 min-w-0 flex-1 bg-transparent text-[15.5px] text-ink outline-none placeholder:text-faint"
+              placeholder={ehRaul ? 'Buscar indicação ou parceiro' : 'Buscar nas minhas indicações'}
+              className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-faint"
             />
-            <button onClick={fechar} className="clicavel hidden rounded-md border border-line bg-sunken px-1.5 py-0.5 font-mono text-[10.5px] text-faint hover:text-ink sm:block">
-              Esc
-            </button>
           </div>
-
-          <div ref={lista} id="paleta-lista" role="listbox" className="rolagem-fina min-h-0 flex-1 overflow-y-auto p-2">
-            {itens.length === 0 && (
-              <div className="px-4 py-10 text-center">
-                <p className="text-[14px] font-medium text-ink">Nenhum resultado para “{q.trim()}”</p>
-                <p className="mt-1 text-[13px] text-dim">Tente pelo nome, pelo telefone com DDD ou pelo que a pessoa procura.</p>
-              </div>
-            )}
-            {itens.map((it, i) => {
-              const cab = it.grupo !== grupoAnterior ? it.grupo : null
-              grupoAnterior = it.grupo
-              return (
-                <div key={it.chave}>
-                  {cab && <p className={cx('px-2.5 pb-1.5 text-[11.5px] font-medium text-faint', i > 0 ? 'pt-3' : 'pt-1')}>{cab}</p>}
-                  <button
-                    id={`paleta-${i}`}
-                    role="option"
-                    aria-selected={i === ativo}
-                    data-i={i}
-                    onMouseMove={() => i !== ativo && setAtivo(i)}
-                    onClick={it.executar}
-                    className={cx('flex w-full items-center gap-3 rounded-[9px] px-2.5 py-2 text-left transition-colors duration-100', i === ativo ? 'bg-sunken' : '')}
-                  >
-                    {it.icone}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-medium text-ink">{it.titulo}</span>
-                      {it.detalhe && <span className="block truncate text-[12.5px] text-dim">{it.detalhe}</span>}
-                    </span>
-                    {it.fim && <span className="hidden shrink-0 sm:block">{it.fim}</span>}
-                    <CornerDownLeft className={cx('h-4 w-4 shrink-0 text-faint transition-opacity', i === ativo ? 'opacity-100' : 'opacity-0')} />
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-
-          <div className="hidden items-center gap-4 border-t border-line-soft px-4 py-2.5 text-[12px] text-faint sm:flex">
-            <span className="flex items-center gap-1.5">
-              <kbd className="rounded-md border border-line bg-sunken px-1.5 font-mono text-[10.5px]">↑</kbd>
-              <kbd className="rounded-md border border-line bg-sunken px-1.5 font-mono text-[10.5px]">↓</kbd> navegar
-            </span>
-            <span className="flex items-center gap-1.5">
-              <kbd className="rounded-md border border-line bg-sunken px-1.5 font-mono text-[10.5px]">Enter</kbd> abrir
-            </span>
-            <span className="flex items-center gap-1.5">
-              <kbd className="rounded-md border border-line bg-sunken px-1.5 font-mono text-[10.5px]">Esc</kbd> fechar
-            </span>
-          </div>
+          <button onClick={fechar} className="clicavel h-12 rounded-full px-3 text-[14px] font-semibold text-soft">
+            Cancelar
+          </button>
         </div>
+        <ListaResultados itens={itens} ativo={ativo} setAtivo={setAtivo} q={q} lista={lista} />
       </div>
     </Portal>
   )
 }
 
-/** Gatilho no topo (desktop): parece um campo de busca, abre a paleta. */
+/**
+ * Busca do topo (desktop): um campo de vidro de verdade. Ao focar, abre um dropdown logo embaixo com ações e
+ * recentes; ao digitar, os resultados aparecem ali mesmo. Sem modal (pedido do Gabriel, 12/12).
+ */
 export function GatilhoBusca() {
-  const { sessao } = useLoja()
+  const [q, setQ] = useState('')
+  const [aberta, setAberta] = useState(false)
   const [mac, setMac] = useState(false)
+  const caixa = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLInputElement>(null)
   useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), [])
+  const fechar = () => {
+    setAberta(false)
+    setQ('')
+    input.current?.blur()
+  }
+  const { itens, ehRaul } = useBusca(q, aberta, fechar)
+  const { ativo, setAtivo, lista, teclas } = useTeclas(itens, fechar)
+
+  useEffect(() => {
+    if (!aberta) return
+    const fora = (e: MouseEvent) => !caixa.current?.contains(e.target as Node) && setAberta(false)
+    document.addEventListener('mousedown', fora)
+    return () => document.removeEventListener('mousedown', fora)
+  }, [aberta])
+
   return (
-    <button
-      onClick={abrirPaleta}
-      className="clicavel group flex h-11 w-full max-w-[440px] items-center gap-2.5 rounded-[9px] bg-panel pr-3 pl-3.5 text-left text-[14px] text-faint shadow-card hover:text-dim"
-    >
-      <Search className="h-[17px] w-[17px] shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{sessao?.papel === 'raul' ? 'Buscar indicação, parceiro ou telefone' : 'Buscar nas minhas indicações'}</span>
-      <kbd className="rounded-md border border-line bg-sunken px-1.5 py-0.5 font-mono text-[10.5px] text-faint">{mac ? '⌘ K' : 'Ctrl K'}</kbd>
-    </button>
+    <div ref={caixa} className="relative w-full max-w-[460px]">
+      <label
+        className={cx(
+          'vidro group flex h-11 w-full cursor-text items-center gap-2.5 rounded-full pr-2 pl-4 text-[14px] transition-shadow',
+          aberta && 'shadow-[var(--vidro-borda),0_0_0_1px_rgb(221_176_69/0.45),var(--vidro-sombra)]',
+        )}
+      >
+        <Search className="h-[17px] w-[17px] shrink-0 text-brand" />
+        <input
+          ref={input}
+          id="busca-topo"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value)
+            setAtivo(0)
+            setAberta(true)
+          }}
+          onFocus={() => setAberta(true)}
+          onKeyDown={teclas}
+          role="combobox"
+          aria-expanded={aberta}
+          aria-controls="paleta-lista"
+          aria-activedescendant={aberta && itens[ativo] ? `paleta-${ativo}` : undefined}
+          placeholder={ehRaul ? 'Buscar indicação, parceiro ou telefone' : 'Buscar nas minhas indicações'}
+          className="h-full min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-dim"
+        />
+        {q ? (
+          <button type="button" onClick={() => (setQ(''), input.current?.focus())} aria-label="Limpar" className="clicavel flex h-7 w-7 items-center justify-center rounded-full text-dim hover:bg-sunken hover:text-ink">
+            <X className="h-4 w-4" />
+          </button>
+        ) : (
+          <kbd className="rounded-full bg-sunken px-2.5 py-1 font-mono text-[11px] text-dim">{mac ? '⌘ K' : 'Ctrl K'}</kbd>
+        )}
+      </label>
+
+      {aberta && (
+        <div className="entra-menu absolute inset-x-0 top-[calc(100%+8px)] z-50 flex max-h-[min(460px,70dvh)] flex-col overflow-hidden rounded-[18px] bg-panel/95 shadow-pop ring-1 ring-line backdrop-blur-xl" style={{ transformOrigin: 'top center' }}>
+          <ListaResultados itens={itens} ativo={ativo} setAtivo={setAtivo} q={q} lista={lista} />
+        </div>
+      )}
+    </div>
   )
 }

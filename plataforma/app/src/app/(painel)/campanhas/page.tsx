@@ -74,7 +74,7 @@ export default function Campanhas() {
 
       {encerradas.length > 0 && (
         <Secao titulo="Encerradas">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
             {encerradas.map((c) => (
               <CartaoCampanha key={c.id} c={c} niveis={dados.niveis} tamanho="mini" />
             ))}

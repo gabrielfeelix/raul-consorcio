@@ -103,11 +103,11 @@ export function CartaoCampanha({ c, niveis, tamanho = 'normal', onClick, classNa
   const Raiz = onClick ? 'button' : 'div'
   const base = cx('vidro group flex w-full overflow-hidden rounded-[18px] text-left', onClick && 'clicavel', className)
 
-  // Destaque: um quadrado só para o prêmio, com a foto ocupando tudo e o texto por cima, no pé, centralizado
+  // Destaque: um retângulo deitado só para o prêmio (o quadrado ficava alto demais), com a foto ocupando tudo e o texto por cima, no pé, centralizado
   // (como um tile da App Store). Sempre escuro, mesmo no tema claro: é foto.
   if (tamanho === 'destaque')
     return (
-      <Raiz type={onClick ? 'button' : undefined} onClick={onClick} className={cx('dark group relative isolate flex aspect-square w-full flex-col overflow-hidden rounded-[22px] bg-[#0c0b0a] text-left text-ink shadow-[0_30px_60px_-30px_rgb(0_0_0/0.8)]', onClick && 'clicavel', className)}>
+      <Raiz type={onClick ? 'button' : undefined} onClick={onClick} className={cx('dark group relative isolate flex aspect-[4/3] w-full flex-col overflow-hidden rounded-[22px] sm:aspect-[16/10] lg:aspect-auto lg:min-h-[380px] bg-[#0c0b0a] text-left text-ink shadow-[0_30px_60px_-30px_rgb(0_0_0/0.8)]', onClick && 'clicavel', className)}>
         <FotoPremio c={c} className="!absolute inset-0 -z-10 rounded-none" />
         <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/0.45)_0%,rgb(0_0_0/0)_26%,rgb(0_0_0/0.15)_46%,rgb(0_0_0/0.82)_72%,rgb(0_0_0/0.94)_100%)]" />
         <span className="flex items-center justify-between gap-2 p-5">
@@ -117,7 +117,7 @@ export function CartaoCampanha({ c, niveis, tamanho = 'normal', onClick, classNa
         <span className="mt-auto flex flex-col items-center px-6 pb-6 text-center sm:px-8 sm:pb-7">
           <span className="text-[14px] font-medium text-white/75">{regraCampanha(c)}</span>
           <span className="mt-1 font-title text-[34px] leading-[1.04] font-semibold tracking-[-0.03em] text-white sm:text-[40px]">{c.premio}</span>
-          <span className="mt-5 block w-full max-w-[360px]">
+          <span className="mt-4 block w-full max-w-[360px]">
             <Progresso c={c} niveis={niveis} compacto />
           </span>
           <span className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-[#f1d98f]">
