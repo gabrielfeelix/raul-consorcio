@@ -74,9 +74,6 @@ export function PrintReport({ p, sim, fin, mes, cliente, perfil }: Props) {
       <header className="pq-head">
         <div className="pq-brand">
           <img src="/marca/horizontal-positivo.svg" alt="Raul Carvalho Consórcios" />
-          <div>
-            <span>Menos impulsividade. Mais estratégia.</span>
-          </div>
         </div>
         <div className="pq-meta">
           {cliente.trim() ? `Simulação para ${cliente.trim()}` : 'Simulação personalizada'} · {hoje}
