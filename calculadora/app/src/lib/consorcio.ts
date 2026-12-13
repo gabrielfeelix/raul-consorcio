@@ -179,12 +179,25 @@ export interface Simulacao {
   /** Último mês com parcela (o lance pode encurtar o plano). */
   fimPlano: number;
   /**
+   * Quitação extraordinária: quando a contemplação cai perto do fim e o cliente vinha pagando
+   * parcela reduzida, o fundo comum e o fundo de reserva que deixaram de ser pagos se concentram
+   * nas poucas parcelas que sobram, e a última fica muito acima das anteriores. O valor é devido
+   * (o total contratado não muda) — o que faltava era avisar. `null` quando não há concentração.
+   * Pedido do Raul, 13/12/2026.
+   */
+  quitacao: { mes: number; valor: number; vezes: number } | null;
+  /**
    * Lance embutido em reais DA CONTEMPLAÇÃO (carta já corrigida pelo INCC): é o que de fato sai do
    * crédito do cliente e o que a tela e o PDF mostram. Mesma base usada em `credito[c]`.
    */
   lanceEmbutido: number;
-  /** Lance livre em reais de hoje (sai do bolso no mês da contemplação, junto com a parcela). */
+  /**
+   * Lance livre em reais DA CONTEMPLAÇÃO (carta já corrigida): é o que sai do bolso nesse mês e o
+   * que a tela e o PDF mostram. Mesma base do `lanceEmbutido` e do `credito[c]`.
+   */
   lanceLivre: number;
+  /** Lance livre em reais de hoje, base usada no custo contratado. */
+  lanceLivreHoje: number;
   /** Lance embutido em reais de hoje, base usada na amortização do saldo devedor. */
   lanceEmbutidoHoje: number;
 }
@@ -239,6 +252,8 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
 
   const incc = pct(p.incc);
   const seguro = p.seguroAtivo ? pct(p.seguroPctMes) : 0;
+  // fator da carta no mês da contemplação: base dos lances (embutido e livre)
+  const fcCarta = fatorCorrecao(incc, c, p.reajuste);
 
   const parcela = [0];
   const desembolsado = [0];
@@ -253,7 +268,11 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
     // lance livre sai do bolso no mês da contemplação
     const lanceMes = k === c ? lanceLivreHoje : 0;
     parcela.push(valor);
-    desembolsado.push(desembolsado[k - 1] + valor + lanceMes * f);
+    // o lance livre é percentual da CARTA no mês da contemplação, então corrige pelo fator da
+    // carta naquele mês (fc), não pelo fator da parcela do mês anterior (f). Nos meses de
+    // reajuste anual os dois diferem, e o desembolso saía de uma base e a exibição de outra
+    // (Raul, 13/12/2026).
+    desembolsado.push(desembolsado[k - 1] + valor + lanceMes * fcCarta);
     pagoHoje.push(pagoHoje[k - 1] + plano.parcelas[k - 1] + seg + lanceMes);
     taxasPagas.push(taxasPagas[k - 1] + (plano.taxaAdm[k - 1] + plano.fundoReserva[k - 1] + seg) * f);
   }
@@ -282,6 +301,16 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
     }
   }
 
+  // Quitação extraordinária: contemplação perto do fim com parcela reduzida concentra o fundo
+  // comum e o fundo de reserva não pagos nas poucas parcelas que restam. O valor é devido; só
+  // precisa ser avisado. Sinaliza quando a última parcela passa do dobro da parcela cheia.
+  const parcelaCheiaHoje = cheia;
+  const ultima = plano.parcelas[fimPlano - 1] ?? 0;
+  const quitacao =
+    ultima > parcelaCheiaHoje * 2 && parcelaCheiaHoje > 0
+      ? { mes: fimPlano, valor: parcela[fimPlano] ?? 0, vezes: ultima / parcelaCheiaHoje }
+      : null;
+
   return {
     prazo,
     contemplacao: c,
@@ -303,9 +332,11 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
     mesCobreTaxas,
     taxaCdb,
     fimPlano,
-    // exibido na mesma base do crédito: percentual sobre a carta corrigida na contemplação
-    lanceEmbutido: lanceEmbutidoHoje * fatorCorrecao(incc, c, p.reajuste),
-    lanceLivre: lanceLivreHoje,
+    quitacao,
+    // exibidos na mesma base do crédito: percentual sobre a carta corrigida na contemplação
+    lanceEmbutido: lanceEmbutidoHoje * fcCarta,
+    lanceLivre: lanceLivreHoje * fcCarta,
+    lanceLivreHoje,
     lanceEmbutidoHoje,
   };
 }
@@ -368,8 +399,21 @@ export function compararFinanciamento(p: Parametros): ComparacaoFinanciamento {
   const base: BaseFinanciamento = p.baseFinanciamento === 'credito' ? 'credito' : 'imovel';
   const prazo = Math.max(1, Math.round(p.prazo));
   const c = Math.min(prazo, Math.max(1, Math.round(p.mesContemplacao)));
-  const valor = base === 'credito' ? p.valorCarta * (1 - lancesEfetivos(p, c, prazo).emb) : p.valorCarta;
-  const entrada = base === 'credito' ? 0 : valor * pct(p.entradaFinanciamento);
+  const e = Math.min(0.95, Math.max(0, pct(p.entradaFinanciamento)));
+  let valor: number;
+  let entrada: number;
+  if (base === 'credito') {
+    // "Mesmo crédito" (Raul, 13/12/2026): o banco tem que EMPRESTAR o mesmo crédito que a carta
+    // libera, mantendo o percentual de entrada configurado. O valor do imóvel sobe na proporção
+    // (crédito ÷ (1 − entrada%)), de modo que, depois da entrada, o financiado seja o crédito.
+    // Ex.: crédito 150.000 com 30% → imóvel 214.285,71, entrada 64.285,71, financiado 150.000.
+    const credito = p.valorCarta * (1 - lancesEfetivos(p, c, prazo).emb);
+    valor = credito / (1 - e);
+    entrada = valor - credito;
+  } else {
+    valor = p.valorCarta;
+    entrada = valor * e;
+  }
   const financiado = valor - entrada;
   const n = Math.max(1, Math.round(p.prazoFinanciamento || p.prazo));
   const sac = tabelaSAC(financiado, pct(p.jurosFinanciamento), n);

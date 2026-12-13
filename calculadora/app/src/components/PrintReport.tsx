@@ -205,7 +205,7 @@ export function PrintReport({ p, sim, fin, mes, cliente, perfil, comparar }: Pro
       <footer className="pq-foot">
         <p className="pq-premissas">
           Premissas: fundo de reserva {porcento(p.fundoReserva)}; INCC {porcento(p.incc)} ao ano sobre a carta até a contemplação e sobre a parcela; Selic {porcento(p.selic)} ao ano sobre
-          a carta depois da contemplação, em projeção sem IR (CDB e caixinha {p.descontarIR ? 'com IR regressivo descontado' : 'sem IR'}). {nomeFin} {fin.base === 'credito' ? 'do mesmo crédito da carta, sem entrada' : `com ${porcento(p.entradaFinanciamento)} de entrada`}, juros de {porcento(p.jurosFinanciamento)}{' '}
+          a carta depois da contemplação, em projeção sem IR (CDB e caixinha {p.descontarIR ? 'com IR regressivo descontado' : 'sem IR'}). {nomeFin} {fin.base === 'credito' ? `do mesmo crédito da carta (imóvel de ${reais(fin.valor)}, entrada de ${porcento(p.entradaFinanciamento)})` : `com ${porcento(p.entradaFinanciamento)} de entrada`}, juros de {porcento(p.jurosFinanciamento)}{' '}
           ao ano, {fx.tabela.length} meses, sem seguros nem TR.
         </p>
         <p className="pq-aviso">{AVISO}</p>

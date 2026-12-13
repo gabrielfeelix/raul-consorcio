@@ -224,6 +224,18 @@ export function ParcelaPanel({ p, set, sim }: StepProps) {
             </div>
           )}
         </dl>
+        {/*
+          Quitação extraordinária (Raul, 13/12/2026): com parcela reduzida e contemplação perto do
+          fim, o que deixou de ser pago se concentra nas últimas parcelas. O valor é devido; o que
+          faltava era avisar o cliente em vez de só mostrar um número muito alto.
+        */}
+        {sim.quitacao && (
+          <p className="aviso-quitacao">
+            A contemplação no mês {sim.contemplacao} deixa <strong>{reaisCentavos(sim.quitacao.valor)}</strong> para a última parcela (mês {sim.quitacao.mes}): o
+            fundo comum e o fundo de reserva que a parcela reduzida adiou se concentram no fim do plano. Nada é cobrado a mais — é o mesmo total contratado,
+            pago de uma vez só no encerramento.
+          </p>
+        )}
       </div>
     </>
   );
@@ -564,7 +576,7 @@ export function ComparePanel({ p, set, sim, fin, comparar, setComparar }: StepPr
       </div>
       <p className="nota">
         {fin.base === 'credito'
-          ? `O banco empresta os mesmos ${reais(fin.valor)} que a carta libera, sem entrada`
+          ? `O banco empresta os mesmos ${reais(fin.financiado)} que a carta libera: imóvel de ${reais(fin.valor)} com ${pctBR(p.entradaFinanciamento)} de entrada`
           : `Financiamento de um imóvel de ${reais(fin.valor)}, com ${pctBR(p.entradaFinanciamento)} de entrada`}
         , juros de {pctBR(p.jurosFinanciamento)} ao ano (efetivos), em {p.prazoFinanciamento} meses. Valores contratados, sem seguros nem TR. É uma estimativa, não economia garantida.
       </p>
@@ -608,7 +620,7 @@ export function mesesCenario(sim: Simulacao) {
   return [...new Set([12, 36, 60, sim.contemplacao])].filter((m) => m <= sim.prazo).sort((a, b) => a - b);
 }
 
-export function ResumoStage({ p, sim, fin, cliente }: StepProps) {
+export function ResumoStage({ p, sim, fin, cliente, comparar }: StepProps) {
   const parcela = parcelaReferencia(p, sim);
   const c = sim.contemplacao;
   const depois = c < sim.prazo ? sim.parcela[Math.min(sim.prazo, c + 1)] : null;
@@ -658,8 +670,9 @@ export function ResumoStage({ p, sim, fin, cliente }: StepProps) {
             <small className="res__sub">{reais(sim.totalProjetado)} projetado com INCC</small>
           </div>
           <div>
-            <span>No financiamento, 1ª parcela</span>
-            <strong className="is-red">{reaisCentavos(fin.sac.primeiraParcela)}</strong>
+            {/* o resumo mostrava sempre a 1ª do SAC, mesmo com Price escolhido (Raul, 13/12/2026) */}
+            <span>No financiamento {comparar === 'price' ? 'Price' : 'SAC'}, {comparar === 'price' ? 'parcela' : '1ª parcela'}</span>
+            <strong className="is-red">{reaisCentavos((comparar === 'price' ? fin.price : fin.sac).primeiraParcela)}</strong>
           </div>
         </div>
         <p className="res__aviso">{AVISO}</p>

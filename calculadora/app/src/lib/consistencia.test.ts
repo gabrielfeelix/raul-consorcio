@@ -24,8 +24,8 @@ describe(`consistência do motor (${casos.length} combinações)`, () => {
   it('custo projetado = soma mês a mês do que saiu do bolso, com reajuste', () => {
     for (const p of casos) {
       const s = simular(p);
-      const f = (k: number) => fatorCorrecao(p.incc / 100, k - 1, p.reajuste);
-      const projetado = soma(s.parcela.slice(1)) + s.lanceLivre * f(s.contemplacao);
+      // o lance livre corrige pelo fator da carta no mês da contemplação (não o da parcela anterior)
+      const projetado = soma(s.parcela.slice(1)) + s.lanceLivreHoje * fatorCorrecao(p.incc / 100, s.contemplacao, p.reajuste);
       expect(s.totalProjetado).toBeCloseTo(projetado, 4);
       expect(s.totalProjetado).toBeCloseTo(s.desembolsado[s.prazo], 6);
     }
@@ -53,7 +53,9 @@ describe(`consistência do motor (${casos.length} combinações)`, () => {
       expect(s.credito[c]).toBeCloseTo(p.valorCarta * fc - s.lanceEmbutido, 4);
       expect(s.lanceEmbutido).toBeCloseTo(s.lanceEmbutidoHoje * fc, 6);
       const parcelaC = s.parcela[c];
-      expect(s.desembolsado[c] - s.desembolsado[c - 1]).toBeCloseTo(parcelaC + s.lanceLivre * fatorCorrecao(p.incc / 100, c - 1, p.reajuste), 4);
+      // o lance livre sai do bolso já corrigido pela carta daquele mês
+      expect(s.desembolsado[c] - s.desembolsado[c - 1]).toBeCloseTo(parcelaC + s.lanceLivre, 4);
+      expect(s.lanceLivre).toBeCloseTo(s.lanceLivreHoje * fc, 6);
     }
   });
 
@@ -121,9 +123,13 @@ describe('financiamento', () => {
     const imovel = compararFinanciamento({ ...p, baseFinanciamento: 'imovel' });
     expect(imovel.entrada + imovel.financiado).toBeCloseTo(200_000, 6);
     expect(imovel.sac.totalPago - imovel.sac.totalJuros).toBeCloseTo(imovel.financiado, 4);
+    // "Mesmo crédito" mantém o percentual de entrada e sobe o imóvel na proporção, de modo que o
+    // banco financie exatamente o crédito que a carta libera (Raul, 13/12/2026)
     const cred = compararFinanciamento({ ...p, baseFinanciamento: 'credito' });
-    expect(cred.entrada).toBe(0);
     expect(cred.financiado).toBeCloseTo(160_000, 6);
+    expect(cred.valor).toBeCloseTo(160_000 / (1 - 0.3), 4);
+    expect(cred.entrada).toBeCloseTo(cred.valor - 160_000, 6);
+    expect(cred.entrada / cred.valor).toBeCloseTo(0.3, 9);
   });
 });
 
@@ -226,6 +232,60 @@ describe('auditoria: lance embutido na mesma base e combinações cruzadas', () 
           const semIncc = simular({ ...p, incc: 0 });
           expect(semIncc.totalProjetado).toBeCloseTo(semIncc.totalContratado, 4);
         }
+  });
+});
+
+/** Três ajustes finais pedidos pelo Raul em 13/12/2026. */
+describe('ajustes finais de 13/12', () => {
+  it('lance livre e híbrido: o exibido é o que sai do bolso, inclusive nos meses de reajuste', () => {
+    for (const modalidade of ['livre', 'hibrido'] as Modalidade[])
+      for (const mesContemplacao of [12, 13, 24, 25, 60, 61, 120])
+        for (const reajuste of ['anual', 'mensal'] as const) {
+          const p = { ...PADRAO, valorCarta: 150_000, prazo: 240, mesContemplacao, modalidade, reajuste, lanceLivre: 20, lanceEmbutido: 25, incc: 6 };
+          const s = simular(p);
+          const c = s.contemplacao;
+          const fc = fatorCorrecao(p.incc / 100, c, p.reajuste);
+          // o que sai do bolso no mês da contemplação = parcela daquele mês + lance livre exibido
+          expect(s.desembolsado[c] - s.desembolsado[c - 1]).toBeCloseTo(s.parcela[c] + s.lanceLivre, 4);
+          expect(s.lanceLivre).toBeCloseTo(s.lanceLivreHoje * fc, 6);
+          // embutido na mesma base: exibido + crédito = carta corrigida
+          expect(s.lanceEmbutido + s.credito[c]).toBeCloseTo(p.valorCarta * fc, 4);
+          // o CDB recebe exatamente os mesmos aportes que saíram do bolso
+          expect(soma(s.aportes)).toBeCloseTo(s.totalProjetado, 4);
+        }
+  });
+
+  it('quitação extraordinária é sinalizada, sem eliminar valor devido nem criar teto', () => {
+    const p = { ...PADRAO, valorCarta: 300_000, prazo: 120, parcelaReduzida: 50, mesContemplacao: 120, modalidade: 'sorteio' as const };
+    const s = simular(p);
+    // o total contratado continua inteiro: nada foi apagado nem limitado
+    expect(s.totalContratado).toBeCloseTo(300_000 * (1 + p.taxaAdm / 100 + p.fundoReserva / 100), 4);
+    expect(s.quitacao).not.toBeNull();
+    expect(s.quitacao!.mes).toBe(s.fimPlano);
+    expect(s.quitacao!.valor).toBeCloseTo(s.parcela[s.fimPlano], 6);
+    // plano normal não dispara o aviso
+    expect(simular({ ...PADRAO, valorCarta: 300_000, prazo: 120, parcelaReduzida: 50, mesContemplacao: 12 }).quitacao).toBeNull();
+    expect(simular({ ...PADRAO, parcelaReduzida: 100 }).quitacao).toBeNull();
+  });
+
+  it('"mesmo crédito" mantém a entrada e financia exatamente o crédito da carta', () => {
+    for (const valorCarta of [80_000, 150_000, 420_000])
+      for (const entradaFinanciamento of [0, 20, 30, 50])
+        for (const lanceEmbutido of [0, 25]) {
+          const p = { ...PADRAO, valorCarta, entradaFinanciamento, baseFinanciamento: 'credito' as const,
+            modalidade: (lanceEmbutido ? 'embutido' : 'sorteio') as Modalidade, lanceEmbutido };
+          const f = compararFinanciamento(p);
+          const s = simular(p);
+          const credito = valorCarta - s.lanceEmbutidoHoje;
+          expect(f.financiado).toBeCloseTo(credito, 4);
+          expect(f.entrada + f.financiado).toBeCloseTo(f.valor, 6);
+          if (entradaFinanciamento > 0) expect(f.entrada / f.valor).toBeCloseTo(entradaFinanciamento / 100, 9);
+        }
+    // exemplo do Raul: 150 mil com 30%
+    const f = compararFinanciamento({ ...PADRAO, valorCarta: 150_000, entradaFinanciamento: 30, baseFinanciamento: 'credito', modalidade: 'sorteio' });
+    expect(f.valor).toBeCloseTo(214_285.71, 1);
+    expect(f.entrada).toBeCloseTo(64_285.71, 1);
+    expect(f.financiado).toBeCloseTo(150_000, 6);
   });
 });
 

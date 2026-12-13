@@ -3923,3 +3923,19 @@ img.folha__marca {
 .app .balanca__linha.is-c strong {
   color: #5fd896;
 }
+
+/* aviso de quitação extraordinária no painel da parcela (Raul, 13/12/2026) */
+.aviso-quitacao {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--gold-weak);
+  background: var(--gold-weak);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.aviso-quitacao strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
