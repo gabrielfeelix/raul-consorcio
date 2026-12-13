@@ -424,15 +424,35 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
 });
 
 /** Fotografa cada página do relatório e baixa um PDF A4. As bibliotecas só carregam no clique. */
+/**
+ * Gera o PDF A4 a partir das páginas montadas na tela.
+ *
+ * O Raul achou o relatório "cortando o final, mesmo aumentando ou diminuindo o zoom" (13/12/2026):
+ * cada `.rel-pg` tem altura fixa (1123px = A4 a 96dpi) com `overflow: hidden`, então quando o
+ * conteúdo passava disso ele era recortado em silêncio — e o zoom do leitor de PDF não ajuda,
+ * porque o corte acontece na hora de gerar. Agora a imagem é capturada pela altura REAL do
+ * conteúdo e encaixada na página inteira, mantendo a proporção: nada é cortado.
+ */
 export async function baixarPdf(raiz: HTMLElement, nomeArquivo: string) {
   const [{ toPng }, { jsPDF }] = await Promise.all([import('html-to-image'), import('jspdf')]);
   await document.fonts.ready;
   const paginas = Array.from(raiz.querySelectorAll<HTMLElement>('.rel-pg'));
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+  const A4_L = 210;
+  const A4_A = 297;
   for (let i = 0; i < paginas.length; i++) {
-    const png = await toPng(paginas[i], { pixelRatio: 2.5, cacheBust: true, backgroundColor: '#0b0a09' });
+    const pg = paginas[i];
+    // altura real do conteúdo: o maior entre a caixa e o que de fato foi desenhado dentro dela
+    const altura = Math.max(pg.clientHeight, pg.scrollHeight);
+    const largura = pg.clientWidth;
+    const png = await toPng(pg, { pixelRatio: 2.5, cacheBust: true, backgroundColor: '#0b0a09', width: largura, height: altura });
     if (i > 0) pdf.addPage();
-    pdf.addImage(png, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+    // encaixa mantendo a proporção; se o conteúdo passou da página, a folha inteira é reduzida
+    // junto, em vez de ter o pé cortado
+    const escala = Math.min(A4_L / largura, A4_A / altura);
+    const l = largura * escala;
+    const a = altura * escala;
+    pdf.addImage(png, 'PNG', (A4_L - l) / 2, (A4_A - a) / 2, l, a, undefined, 'FAST');
   }
   pdf.save(nomeArquivo);
 }

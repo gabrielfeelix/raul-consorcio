@@ -77,8 +77,6 @@ export default function App() {
 
   const set = useCallback(<K extends keyof Parametros>(k: K, v: Parametros[K]) => setP((old) => ({ ...old, [k]: v })), []);
   const sim = useMemo(() => simular(p), [p]);
-  const sem = useMemo(() => simular(p, false), [p]);
-  const com = useMemo(() => simular(p, true), [p]);
   const fin = useMemo(() => compararFinanciamento(p), [p]);
   const m = Math.min(Math.max(1, mes), sim.prazo);
   const setMes = useCallback((v: number) => setMesRaw(Math.round(v)), []);
@@ -129,7 +127,7 @@ export default function App() {
     }
   };
   const atual = PASSOS[passo];
-  const props: StepProps = { p, set, setP, sim, sem, com, fin, mes: m, setMes, comparar, setComparar, cliente, setCliente, perfil, setPerfil, gerarPdf, gerando };
+  const props: StepProps = { p, set, setP, sim, fin, mes: m, setMes, comparar, setComparar, cliente, setCliente, perfil, setPerfil, gerarPdf, gerando };
   const ultimo = passo === PASSOS.length - 1;
 
   return (
@@ -225,7 +223,7 @@ export default function App() {
       </div>
 
       <Relatorio ref={relRef} p={p} sim={sim} fin={fin} cliente={cliente} perfil={perfil} />
-      <PrintReport p={p} sim={sim} sem={sem} com={com} fin={fin} mes={m} cliente={cliente} perfil={perfil} />
+      <PrintReport p={p} sim={sim} fin={fin} mes={m} cliente={cliente} perfil={perfil} />
     </TipProvider>
   );
 }

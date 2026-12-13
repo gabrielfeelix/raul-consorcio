@@ -113,3 +113,15 @@ Tudo sai de `simular()` e `compararFinanciamento()` (`src/lib/consorcio.ts`); te
 - **Financiamento:** `baseFinanciamento` = `imovel` (mesmo imóvel, com entrada, contada uma vez) ou `credito` (o banco empresta o crédito que a carta libera, sem entrada). Juros anuais efetivos → mensais equivalentes. Diferença mostrada como "no custo contratado", não como economia garantida.
 - **Campos:** o valor digitado só entra depois de 700 ms de pausa, no Enter ou ao sair do campo.
 - Testes: `src/lib/consistencia.test.ts` (216 combinações).
+
+## Rodada de 13/12/2026 (correções do Raul por WhatsApp)
+
+- **Parcela e carta não trocam de índice juntas.** O Raul: *"deu a entender que o valor é corrigido pelo INCC após a contemplação"*. A **parcela** é corrigida pelo **INCC do primeiro ao último mês**; o que passa a render a **Selic** depois da contemplação é a **carta** (o crédito), se o cliente não usar. Os dois cartões do passo "O tempo" mostravam *parcela* nos dois lados e o segundo dizia "Selic", sugerindo troca de índice na parcela. Agora um cartão é a parcela (INCC, do início ao fim) e o outro é a carta (INCC até a contemplação, Selic depois). Travado por teste: mudar a Selic não altera nenhuma parcela nem os totais.
+- **"Total contratado" de R$ 186.750 numa carta de 150 mil está correto** e o próprio Raul confirmou (*"é o valor da taxa de adm, então ele contratou e vai pagar por isso, tá correto"*). É carta + taxa de administração + fundo de reserva — o que ele assina, não o crédito. Nada mudou no número.
+- **PDF cortando o final** (*"e tá cortando o final ali, mesmo aumentando ou diminuindo o zoom"*): cada `.rel-pg` tem altura fixa de 1123px com `overflow: hidden`, e o conteúdo passava disso (pág. 1 em 45px, pág. 2 em 83px), sendo recortado em silêncio na geração — por isso o zoom do leitor não resolvia. O espaçamento do relatório foi apertado e `baixarPdf()` passou a capturar pela **altura real** do conteúdo e encaixar na folha mantendo a proporção. Nada é cortado.
+- **Tamanho para notebook.** A etapa 4 estourava a altura do palco a 100% de zoom em 1366×768 (conteúdo de 559px num palco de 519px) porque a tipografia era dimensionada por `vw` (largura) enquanto o limite é a **altura**. Agora usa `min(vw, vh)` e os dois cartões ocupam cerca de metade do palco, com margem larga — a referência aprovada pelo Gabriel. Confere a 100%, 80% e 67%.
+- **Motor único:** `simular(p, antecipar)` ignorava o 2º argumento desde que a antecipação saiu da tela, mas o App ainda calculava `sem` e `com` (duas simulações idênticas por render, passadas adiante sem uso). Removidas.
+
+### Em aberto (dependem da administradora)
+- Valores de referência SAC/Price do financiamento.
+- O Raul vai validar taxas e valores **com o gestor dele** (dito em 13/12).

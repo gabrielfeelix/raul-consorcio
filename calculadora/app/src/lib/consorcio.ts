@@ -166,6 +166,7 @@ export interface Simulacao {
   totalContratado: number;
   /** Custo projetado: soma mês a mês do que sai do bolso com os reajustes configurados (INCC). */
   totalProjetado: number;
+  /** Taxa de administração total do plano, em DECIMAL (0,28 = 28%). Quem exibe multiplica por 100. */
   taxaAdmTotal: number;
   /** Custo das taxas do plano inteiro, em reais de hoje (adm + fundo + seguro). */
   custoTaxasHoje: number;

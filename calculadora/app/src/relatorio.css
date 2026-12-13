@@ -25,10 +25,10 @@
   width: 794px;
   height: 1123px;
   overflow: hidden;
-  padding: 34px 44px 28px;
+  padding: 28px 44px 22px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 13px;
   background:
     radial-gradient(70% 40% at 100% 0%, rgba(221, 176, 69, 0.1), transparent 70%),
     radial-gradient(60% 35% at 0% 100%, rgba(221, 176, 69, 0.07), transparent 70%),
@@ -403,7 +403,7 @@
 
 /* ---------- página 2 ---------- */
 .rel-pg--2 .rel-sec + .rel-sec {
-  margin-top: 6px;
+  margin-top: 0;
 }
 .rel-duelo {
   display: grid;

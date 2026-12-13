@@ -122,6 +122,52 @@ describe('financiamento', () => {
   });
 });
 
+/**
+ * Correção do Raul (13/12/2026): a PARCELA é corrigida pelo INCC do primeiro ao último mês.
+ * A Selic só corrige a CARTA depois da contemplação. Os cartões do passo "O tempo" mostravam
+ * parcela nos dois lados e diziam "Selic" no segundo, dando a entender que a parcela trocava
+ * de índice na contemplação.
+ */
+describe('a parcela segue o INCC do início ao fim; a Selic é só da carta', () => {
+  it('a razão entre parcelas de anos seguidos é o INCC, inclusive atravessando a contemplação', () => {
+    for (const p of casos) {
+      // fora: parcela reduzida e lance mudam o PATAMAR da parcela na contemplação (regra própria,
+      // amortização do saldo devedor); o que se testa aqui é só o índice de reajuste
+      if (p.seguroAtivo || p.parcelaReduzida !== 100) continue;
+      if (p.modalidade !== 'sorteio') continue;
+      const s = simular(p);
+      if (s.fimPlano < s.prazo) continue;
+      const incc = p.incc / 100;
+      for (const m of [1, 13, 25]) {
+        const depois = m + 12;
+        if (depois > s.prazo || s.parcela[m] === 0 || s.parcela[depois] === 0) continue;
+        const esperado = p.reajuste === 'anual' ? 1 + incc : Math.pow(1 + incc, 1);
+        expect(s.parcela[depois] / s.parcela[m]).toBeCloseTo(esperado, 6);
+      }
+    }
+  });
+
+  it('mudar a Selic não mexe em nenhuma parcela, só na carta depois da contemplação', () => {
+    const base = { ...PADRAO, valorCarta: 150_000, prazo: 240, mesContemplacao: 60 };
+    const a = simular({ ...base, selic: 9 });
+    const b = simular({ ...base, selic: 13.5 });
+    expect(a.parcela).toEqual(b.parcela);
+    expect(a.totalContratado).toBeCloseTo(b.totalContratado, 9);
+    expect(a.totalProjetado).toBeCloseTo(b.totalProjetado, 9);
+    // a carta só diverge depois da contemplação
+    expect(a.credito[60]).toBeCloseTo(b.credito[60], 6);
+    expect(b.credito[240]).toBeGreaterThan(a.credito[240]);
+  });
+
+  it('mudar o INCC mexe na parcela e na carta antes da contemplação', () => {
+    const base = { ...PADRAO, valorCarta: 150_000, prazo: 240, mesContemplacao: 60 };
+    const a = simular({ ...base, incc: 4 });
+    const b = simular({ ...base, incc: 8 });
+    expect(b.parcela[240]).toBeGreaterThan(a.parcela[240]);
+    expect(b.credito[59]).toBeGreaterThan(a.credito[59]);
+  });
+});
+
 describe('exemplo do pedido: R$ 150 mil em 240 meses', () => {
   it('contratado R$ 195.000 e projetado pela soma mês a mês, os dois disponíveis no mesmo resultado', () => {
     const s = simular({ ...PADRAO, valorCarta: 150_000, prazo: 240 });

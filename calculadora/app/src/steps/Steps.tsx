@@ -23,8 +23,6 @@ export interface StepProps {
   set: <K extends keyof Parametros>(k: K, v: Parametros[K]) => void;
   setP: React.Dispatch<React.SetStateAction<Parametros>>;
   sim: Simulacao;
-  sem: Simulacao;
-  com: Simulacao;
   fin: ComparacaoFinanciamento;
   mes: number;
   setMes: (m: number) => void;
@@ -358,24 +356,31 @@ export function TempoPanel({ p, set, sim, mes, setMes }: StepProps) {
           {tocando ? 'Pausar' : 'Reproduzir'}
         </button>
       </div>
+      {/*
+        São duas linhas diferentes, não duas fases da mesma coisa (correção do Raul, 13/12/2026).
+        A PARCELA é corrigida pelo INCC do primeiro ao último mês. O que troca de índice na
+        contemplação é a CARTA (o crédito): até lá corrige pelo INCC, depois rende a Selic se
+        o cliente não usar. Antes os dois cartões mostravam parcela, e o segundo dizia "Selic",
+        dando a entender que a parcela passava a ser corrigida pela Selic.
+      */}
       <div className="vidas">
-        <div className={depois ? '' : 'is-atual'}>
-          <span>Antes da contemplação</span>
-          <Num className="vidas__parc" value={sim.parcela[Math.min(Math.max(1, mes), sim.contemplacao)]} format={reaisCentavos} />
+        <div className="vidas__item">
+          <span>Sua parcela</span>
+          <Num className="vidas__parc" value={sim.parcela[Math.min(Math.max(1, mes), sim.prazo)]} format={reaisCentavos} />
           <small>por mês</small>
-          <strong>INCC {pctBR(p.incc)} ao ano</strong>
+          <strong>INCC {pctBR(p.incc)} ao ano, do início ao fim</strong>
         </div>
-        <div className={depois ? 'is-atual' : ''}>
-          <span>Depois</span>
-          {sim.contemplacao < sim.prazo ? (
-            <>
-              <Num className="vidas__parc" value={sim.parcela[Math.min(sim.prazo, Math.max(mes, sim.contemplacao + 1))]} format={reaisCentavos} />
-              <small>por mês</small>
-            </>
-          ) : (
-            <span className="vidas__parc">—</span>
-          )}
-          <strong>Selic {pctBR(p.selic)} ao ano</strong>
+        <div className="vidas__item is-carta">
+          <span>{depois ? 'Sua carta, aplicada' : 'Sua carta'}</span>
+          <Num className="vidas__parc" value={sim.credito[Math.min(Math.max(0, mes), sim.prazo)]} format={reais} />
+          <small>{depois ? 'se não usar o crédito' : `crédito corrigido no mês ${mes}`}</small>
+          <strong>
+            {depois
+              ? `Selic ${pctBR(p.selic)} ao ano`
+              : sim.contemplacao < sim.prazo
+                ? `INCC ${pctBR(p.incc)} até a contemplação`
+                : `INCC ${pctBR(p.incc)} ao ano`}
+          </strong>
         </div>
       </div>
       <div className="grupo">

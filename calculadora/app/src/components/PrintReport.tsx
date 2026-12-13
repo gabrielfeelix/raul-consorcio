@@ -8,8 +8,6 @@ import { AVISO } from './Aviso';
 interface Props {
   p: Parametros;
   sim: Simulacao;
-  sem: Simulacao;
-  com: Simulacao;
   fin: ComparacaoFinanciamento;
   mes: number;
   cliente: string;
