@@ -9,7 +9,7 @@ import { ModalNivel } from '@/components/niveis/ModalNivel'
 import { useAcesso, useLoja, useParceiroAtual } from '@/lib/loja'
 import { ConfigNiveis } from '@/components/niveis/ConfigNiveis'
 import type { Nivel } from '@/lib/tipos'
-import { comissao, fechadasDoParceiro, niveisOrdenados, nivelDoParceiro, reais, soDigitos } from '@/lib/regras'
+import { comissao, ehParceiroCliente, fechadasDoParceiro, niveisOrdenados, nivelDoParceiro, reais, soDigitos } from '@/lib/regras'
 
 function prazoTexto(n: Nivel) {
   return n.mesmoMes ? 'No mesmo mês do fechamento' : `${n.prazoDias} dias após o fechamento`
@@ -24,13 +24,23 @@ function PremiosParceiro() {
   const { dados } = useLoja()
   const parceiro = useParceiroAtual()
   if (!parceiro) return null
+  // Parceiro indicador (ainda não é cliente) evolui de nível e acompanha o progresso, mas não
+  // acessa os benefícios do nível: prêmios, presentes e experiências são de quem é cliente.
+  const cliente = ehParceiroCliente(parceiro)
   const niveis = niveisOrdenados(dados.niveis)
   const n = nivelDoParceiro(dados, parceiro.id)
   const fechadas = fechadasDoParceiro(dados, parceiro.id)
 
   return (
     <>
-      <PageHeader title="Níveis e prêmios" subtitle="Cada contrato fechado conta para o próximo nível. Quanto mais alto, maior a comissão e mais rápido o pagamento." />
+      <PageHeader
+        title={cliente ? 'Níveis e prêmios' : 'Seus níveis'}
+        subtitle={
+          cliente
+            ? 'Cada contrato fechado conta para o próximo nível. Quanto mais alto, maior a comissão e mais rápido o pagamento.'
+            : 'Cada contrato fechado conta para o próximo nível. Quanto mais alto, maior a comissão e mais rápido o pagamento. Os prêmios do programa são para quem também é cliente do Raul.'
+        }
+      />
 
       <Card className="mb-3 flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
         <InsigniaNivel nivel={n.atual} niveis={niveis} tamanho={88} className="sobe-nivel self-start sm:self-center" />
@@ -93,7 +103,7 @@ function PremiosParceiro() {
                     </div>
                   </div>
                 </div>
-                <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-3 text-[13px] sm:grid-cols-[1fr_1fr_1.3fr]">
+                <dl className={cx('grid flex-1 grid-cols-2 gap-x-4 gap-y-3 text-[13px]', cliente ? 'sm:grid-cols-[1fr_1fr_1.3fr]' : 'sm:grid-cols-2')}>
                   <div>
                     <dt className="text-[12px] text-dim">Por contrato</dt>
                     <dd className="mt-0.5 font-semibold">
@@ -105,6 +115,7 @@ function PremiosParceiro() {
                     <dt className="text-[12px] text-dim">Você recebe</dt>
                     <dd className="mt-0.5 font-semibold">{nv.mesmoMes ? 'No mesmo mês' : `${nv.prazoDias} dias após fechar`}</dd>
                   </div>
+                  {cliente && (
                   <div className="col-span-2 sm:col-span-1">
                     <dt className="text-[12px] text-dim">Prêmios</dt>
                     <dd className="mt-1 flex flex-col gap-1.5">
@@ -117,6 +128,7 @@ function PremiosParceiro() {
                       ))}
                     </dd>
                   </div>
+                  )}
                 </dl>
               </li>
             )

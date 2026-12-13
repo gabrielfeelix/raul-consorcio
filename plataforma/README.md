@@ -148,3 +148,30 @@ cd plataforma/app && npm install && npm run dev   # http://localhost:3100
 - **Nível usado no pagamento**: se o parceiro sobe de nível entre o fechamento e o pagamento, vale o prazo do nível antigo ou do novo?
 - **"Mesmo mês" no nível 3**: se o contrato fecha no dia 30, paga no mesmo mês ou no próximo?
 - **LGPD**: o parceiro vai cadastrar dados de terceiros (nome, telefone). Precisa de consentimento do indicado e de um aviso de privacidade.
+
+## Parceiro cliente × parceiro indicador (Raul, 13/12/2026)
+
+O Raul perguntou: *"se eu quiser disponibilizar o app para quem não é cliente, mas tem potencial de indicar, existe como separar essas duas visões na plataforma?"* — e mandou a tabela de permissões. Dá, e está implementado.
+
+**Quem é quem:** vale o campo `clienteDesde`, que já existia no cadastro. Quem tem data (já comprou um consórcio com o Raul) é **parceiro cliente**; quem não tem é **parceiro indicador**. Não precisa marcar nada à mão: ao fechar o primeiro contrato, o indicador vira cliente sozinho. A regra está num lugar só, `ehParceiroCliente()` em `src/lib/regras.ts`.
+
+**O que cada um vê** (exatamente a tabela dele):
+
+| | Parceiro cliente | Parceiro indicador |
+|---|---|---|
+| Indicar, acompanhar indicações, bonificações, histórico de pagamentos | sim | sim |
+| Evoluir de nível e consultar o progresso | sim | sim |
+| Campanhas e ranking das campanhas | sim | **não** |
+| Premiações, presentes e experiências exclusivas | sim | **não** |
+| Benefícios do nível | sim | **não** |
+
+**Como foi feito:**
+- `navegacao.ts` ganhou `soCliente`, e **Campanhas** some do menu do indicador (barra lateral e barra do celular).
+- `/campanhas` bloqueia o acesso direto pelo endereço, com recado explicando que é para quem também é cliente.
+- **Níveis e prêmios** vira **"Seus níveis"** para o indicador: ele vê o nível, quanto falta para o próximo, a comissão e o prazo de pagamento — a coluna de prêmios sai, e a grade se ajusta para duas colunas.
+- A **home do parceiro** esconde o card de campanha em destaque, a seção "Outras campanhas" e os prêmios do nível; o card de nível passa a ocupar a largura toda.
+- As **notificações de campanha** (sino e aviso em tempo real) não chegam ao indicador — ele não recebe aviso do que não pode abrir.
+- A tela do parceiro, no lado do Raul, mostra a pílula **Parceiro cliente** ou **Parceiro indicador**.
+- Nos dados de exemplo entrou o **Bruno Vasconcelos** (`bruno.v@email.com` / `parceiro123`), parceiro indicador, para o Raul testar as duas visões lado a lado.
+
+Layout, cores e animações não mudaram.

@@ -212,7 +212,11 @@ export default function ParceiroDetalhe({ params }: { params: Promise<{ id: stri
                 <MapPin className="h-4 w-4 text-faint" /> {p.cidade}
               </li>
             </ul>
-            {p.clienteDesde && <p className="mt-4 text-[12px] text-faint">Cliente desde {data(p.clienteDesde)}</p>}
+            {/* cliente x indicador: define o que ele vê na plataforma (Raul, 13/12/2026) */}
+            <div className="mt-4 flex items-center gap-2">
+              {p.clienteDesde ? <Pilula tom="ok">Parceiro cliente</Pilula> : <Pilula>Parceiro indicador</Pilula>}
+              <span className="text-[12px] text-faint">{p.clienteDesde ? `Cliente desde ${data(p.clienteDesde)}` : 'Ainda não comprou: sem campanhas e prêmios'}</span>
+            </div>
           </Card>
 
           <Card className="p-5">

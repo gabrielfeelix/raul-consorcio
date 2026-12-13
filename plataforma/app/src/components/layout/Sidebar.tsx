@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { PanelLeft } from 'lucide-react'
 import { cx } from '@/components/ds'
-import { useLoja, useUsuarioAtual } from '@/lib/loja'
-import { acessoDe, pagamentos } from '@/lib/regras'
+import { useLoja, useParceiroAtual, useUsuarioAtual } from '@/lib/loja'
+import { acessoDe, ehParceiroCliente, pagamentos } from '@/lib/regras'
 import { PERMISSOES_PADRAO } from '@/lib/exemplo'
 import { NAV, itemAtivo, type ItemNav } from './navegacao'
 import { Marca, Selo } from './Marca'
@@ -17,7 +17,11 @@ export function Sidebar() {
   const ativo = itemAtivo(caminho)
   const { sessao, dados } = useLoja()
   const usuario = useUsuarioAtual()
-  const pode = (it: ItemNav) => sessao?.papel !== 'raul' || !it.tela || acessoDe(dados.permissoes ?? PERMISSOES_PADRAO, usuario.funcao, it.tela) !== 'nenhum'
+  const parceiro = useParceiroAtual()
+  // item só de cliente some para o parceiro indicador (quem ainda não comprou)
+  const pode = (it: ItemNav) =>
+    (!it.soCliente || sessao?.papel !== 'parceiro' || ehParceiroCliente(parceiro)) &&
+    (sessao?.papel !== 'raul' || !it.tela || acessoDe(dados.permissoes ?? PERMISSOES_PADRAO, usuario.funcao, it.tela) !== 'nenhum')
   const [recolhida, setRecolhida] = useState(false)
   if (!sessao) return null
 

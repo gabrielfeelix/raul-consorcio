@@ -8,9 +8,9 @@ import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
 import { InsigniaNivel } from '@/components/niveis/Insignia'
 import { ComoFunciona } from '@/components/niveis/ComoFunciona'
 import { NovoNivel } from './NovoNivel'
-import { BarraProgresso, Botao, Card, Estatistica, ItemLista, Lista, Modal, Numero, Recebimento } from '@/components/ds'
+import { BarraProgresso, Botao, Card, cx, Estatistica, ItemLista, Lista, Modal, Numero, Recebimento } from '@/components/ds'
 import { useLoja, useParceiroAtual } from '@/lib/loja'
-import { baseComissao, campanhasDoParceiro, comissao, dataCurta, diasAte, fechouContrato, nivelDoParceiro, ordenarParaDestaque, pagamentos, primeiroNome, reais, statusCampanha } from '@/lib/regras'
+import { baseComissao, campanhasDoParceiro, comissao, ehParceiroCliente, dataCurta, diasAte, fechouContrato, nivelDoParceiro, ordenarParaDestaque, pagamentos, primeiroNome, reais, statusCampanha } from '@/lib/regras'
 import type { Nivel } from '@/lib/tipos'
 
 const comoGanha = (n: Nivel) => `${reais(n.valorFixo)} + ${reais(n.valorPor100k)} a cada R$ 100 mil`
@@ -41,7 +41,9 @@ export function InicioParceiro() {
   const proximoPag = aReceber.find((p) => diasAte(p.previsto) >= 0) ?? aReceber[0]
   const seFosseProximo = nivel.proximo ? aReceber.reduce((s, p) => s + comissao(nivel.proximo!, baseComissao(p.indicacao)), 0) : 0
 
-  const campanhas = ordenarParaDestaque(campanhasDoParceiro(dados.campanhas ?? [], nivel.atual.id).filter((c) => statusCampanha(c) !== 'encerrada'))
+  // parceiro indicador (ainda não é cliente) não participa de campanhas nem dos prêmios do nível
+  const cliente = ehParceiroCliente(parceiro)
+  const campanhas = cliente ? ordenarParaDestaque(campanhasDoParceiro(dados.campanhas ?? [], nivel.atual.id).filter((c) => statusCampanha(c) !== 'encerrada')) : []
   const [destaque, ...outras] = campanhas
 
   const pctNivel = nivel.proximo ? Math.max(4, ((fechadas - nivel.atual.minFechadas) / (nivel.proximo.minFechadas - nivel.atual.minFechadas)) * 100) : 100
@@ -91,7 +93,8 @@ export function InicioParceiro() {
       </div>
 
       {/* 2. Campanha do mês (quadrado com foto) + nível */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className={cx('mt-4 grid gap-4', cliente && 'lg:grid-cols-2')}>
+        {cliente && (
         <div data-tour="card-campanha">
           {destaque ? (
             <CartaoCampanha c={destaque} niveis={dados.niveis} tamanho="destaque" className="h-full" />
@@ -103,6 +106,7 @@ export function InicioParceiro() {
             </Card>
           )}
         </div>
+        )}
 
         <Card data-tour="card-nivel" className="flex flex-col items-center p-6 text-center sm:px-8">
           <p className="flex items-center gap-1.5 text-[11.5px] font-semibold tracking-[0.2em] text-dim uppercase">
@@ -139,7 +143,7 @@ export function InicioParceiro() {
               <p className="text-[12.5px] font-medium text-dim">Hoje, no {nivel.atual.nome}</p>
               <p className="mt-1.5 text-[14px] font-semibold text-ink">{comoGanha(nivel.atual)}</p>
               <p className="mt-0.5 text-[13px] text-dim">{quandoRecebe(nivel.atual)}</p>
-              {nivel.atual.premios.filter((p) => !/^recebe/i.test(p)).slice(0, 2).map((p) => (
+              {cliente && nivel.atual.premios.filter((p) => !/^recebe/i.test(p)).slice(0, 2).map((p) => (
                 <p key={p} className="mt-2 flex items-center gap-2 text-[13px] font-medium text-soft">
                   <Gift className="h-3.5 w-3.5 text-brand" /> {p}
                 </p>
@@ -150,7 +154,7 @@ export function InicioParceiro() {
                 <p className="text-[12.5px] font-medium text-brand">No {nivel.proximo.nome}</p>
                 <p className="mt-1.5 text-[14px] font-semibold text-ink">{comoGanha(nivel.proximo)}</p>
                 <p className="mt-0.5 text-[13px] text-dim">{quandoRecebe(nivel.proximo)}</p>
-                {nivel.proximo.premios
+                {(cliente ? nivel.proximo.premios : [])
                   .filter((p) => !nivel.atual.premios.includes(p) && !/^recebe/i.test(p))
                   .slice(0, 2)
                   .map((p) => (
@@ -160,7 +164,7 @@ export function InicioParceiro() {
                   ))}
               </div>
             ) : (
-              <div className="flex items-center rounded-[14px] p-4 text-[13px] text-dim ring-1 ring-line ring-inset">Você já tem todos os benefícios do programa.</div>
+              <div className="flex items-center rounded-[14px] p-4 text-[13px] text-dim ring-1 ring-line ring-inset">{cliente ? 'Você já tem todos os benefícios do programa.' : 'Você chegou ao nível mais alto do programa.'}</div>
             )}
           </div>
 
@@ -175,7 +179,8 @@ export function InicioParceiro() {
         </Card>
       </div>
 
-      {/* 3. Outras campanhas: quadradinhos com foto, lado a lado */}
+      {/* 3. Outras campanhas: quadradinhos com foto, lado a lado (só parceiro cliente) */}
+      {cliente && (
       <section className="mt-9">
         <div className="mb-4 flex flex-col items-center text-center">
           <h2 className="font-title text-[20px] font-semibold tracking-[-0.015em]">Outras campanhas</h2>
@@ -201,6 +206,7 @@ export function InicioParceiro() {
           </button>
         </div>
       </section>
+      )}
 
       {parceiro.viuTour && <NovoNivel parceiro={parceiro} />}
       <ModalSugestao parceiroId={parceiro.id} aberto={sugerindo} onFechar={() => setSugerindo(false)} />

@@ -5,7 +5,7 @@ import { Lightbulb, Settings2 } from 'lucide-react'
 import { Avatar, Botao, BotaoLink, Card, Lista, ItemLista, PageHeader, Secao } from '@/components/ds'
 import { CartaoCampanha, ModalSugestao } from '@/components/campanhas/Campanhas'
 import { useLoja, useAcesso, useParceiroAtual } from '@/lib/loja'
-import { campanhasDoParceiro, haQuanto, nivelDoParceiro, ordenarParaDestaque, statusCampanha } from '@/lib/regras'
+import { campanhasDoParceiro, ehParceiroCliente, haQuanto, nivelDoParceiro, ordenarParaDestaque, statusCampanha } from '@/lib/regras'
 
 /** Campanhas: o parceiro vê as do nível dele (ativas, próximas, encerradas); o Raul vê todas e as sugestões. */
 export default function Campanhas() {
@@ -26,6 +26,9 @@ export default function Campanhas() {
   }, [ehRaul, naoLidas, marcarSugestoesLidas])
 
   if (ehRaul && acesso === 'nenhum') return <p className="py-10 text-center text-[14px] text-dim">Sua função não tem acesso às campanhas.</p>
+  // campanhas são do parceiro cliente; o indicador não entra nem pelo endereço direto
+  if (!ehRaul && parceiro && !ehParceiroCliente(parceiro))
+    return <p className="py-10 text-center text-[14px] text-dim">As campanhas são para parceiros que também são clientes do Raul. Fale com ele para saber como participar.</p>
 
   const base = parceiro ? campanhasDoParceiro(dados.campanhas ?? [], nivelDoParceiro(dados, parceiro.id).atual.id) : dados.campanhas ?? []
   const ativas = ordenarParaDestaque(base.filter((c) => statusCampanha(c) === 'ativa'))

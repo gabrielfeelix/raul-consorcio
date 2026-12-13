@@ -55,6 +55,16 @@ export function progressoNivel(niveis: Nivel[], fechadas: number) {
   return { atual, proximo, faltam, pct, indice: idx }
 }
 
+/**
+ * Parceiro cliente x parceiro indicador (Raul, 13/12/2026).
+ * Cliente é quem já comprou um consórcio com o Raul (tem `clienteDesde`): só ele vê campanhas,
+ * ranking, premiações, presentes, experiências e os benefícios do nível. O indicador entra para
+ * indicar e acompanhar — indica, vê bonificações e pagamentos, e evolui de nível normalmente.
+ */
+export function ehParceiroCliente(p?: Parceiro | null): boolean {
+  return Boolean(p?.clienteDesde)
+}
+
 export function nivelDoParceiro(dados: Dados, parceiroId: string) {
   return progressoNivel(dados.niveis, fechadasDoParceiro(dados, parceiroId))
 }

@@ -23,7 +23,8 @@ function rng(seed: number) {
   }
 }
 
-const PARCEIROS: Array<Omit<Parceiro, 'id' | 'desde' | 'convite' | 'viuTour'> & { diasDesde: number }> = [
+/** `indicador: true` = ainda não comprou com o Raul, então entra como parceiro indicador. */
+const PARCEIROS: Array<Omit<Parceiro, 'id' | 'desde' | 'convite' | 'viuTour'> & { diasDesde: number; indicador?: boolean }> = [
   { nome: 'Mariana Albuquerque', telefone: '44999120034', email: 'mariana.alb@email.com', cidade: 'Maringá/PR', status: 'ativo', diasDesde: 300 },
   { nome: 'Carlos Henrique Prado', telefone: '44998771203', email: 'carlos.prado@email.com', cidade: 'Maringá/PR', status: 'ativo', diasDesde: 260 },
   { nome: 'Juliana Tavares', telefone: '44991345566', email: 'ju.tavares@email.com', cidade: 'Sarandi/PR', status: 'ativo', diasDesde: 210 },
@@ -31,6 +32,8 @@ const PARCEIROS: Array<Omit<Parceiro, 'id' | 'desde' | 'convite' | 'viuTour'> & 
   { nome: 'Patrícia Nogueira', telefone: '44996234478', email: 'patricia.n@email.com', cidade: 'Paiçandu/PR', status: 'ativo', diasDesde: 140 },
   { nome: 'Eduardo Siqueira', telefone: '44995509981', email: 'edu.siqueira@email.com', cidade: 'Maringá/PR', status: 'ativo', diasDesde: 95 },
   { nome: 'Fernanda Lima', telefone: '44993128840', email: 'fe.lima@email.com', cidade: 'Londrina/PR', status: 'ativo', diasDesde: 50 },
+  // parceiro indicador: indica, mas ainda não é cliente (Raul, 13/12/2026)
+  { nome: 'Bruno Vasconcelos', telefone: '44994408812', email: 'bruno.v@email.com', cidade: 'Maringá/PR', status: 'ativo', diasDesde: 70, indicador: true },
   { nome: 'Thiago Barreto', telefone: '44992017735', email: 'thiago.b@email.com', cidade: 'Maringá/PR', status: 'convidado', diasDesde: 2 },
 ]
 
@@ -137,9 +140,11 @@ export function gerarExemplo(agora = new Date()): Dados {
     cidade: p.cidade,
     status: p.status,
     desde: iso(p.diasDesde, 10, agora),
-    clienteDesde: iso(p.diasDesde + 30, 10, agora),
+    // sem clienteDesde o parceiro é indicador: indica e evolui de nível, sem campanhas nem prêmios
+    clienteDesde: p.indicador ? undefined : iso(p.diasDesde + 30, 10, agora),
     convite: `cv${(i + 7) * 7919}`,
-    viuTour: i !== 7,
+    // só o convidado (Thiago) ainda não viu o tour; o índice mudou quando entrou o Bruno
+    viuTour: p.status !== 'convidado',
     senha: p.status === 'ativo' ? 'parceiro123' : undefined,
   }))
 

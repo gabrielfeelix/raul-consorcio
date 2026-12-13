@@ -34,7 +34,12 @@ export interface Parceiro {
   desde: string // ISO
   status: 'ativo' | 'convidado'
   convite: string
-  /** Cliente do Raul desde (contrato que ele próprio comprou). */
+  /**
+   * Cliente do Raul desde (contrato que ele próprio comprou). É o que separa as duas visões:
+   * com data, é **parceiro cliente** (vê campanhas, prêmios e benefícios do nível); sem data,
+   * é **parceiro indicador** — indica, acompanha e evolui de nível, mas sem as recompensas.
+   * Vira cliente sozinho quando fecha o primeiro contrato. (Raul, 13/12/2026.)
+   */
   clienteDesde?: string
   viuTour: boolean
   /** URL da foto de perfil (sem foto, mostra as iniciais). */

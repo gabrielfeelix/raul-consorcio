@@ -7,7 +7,7 @@ import { Bell, LogOut, Moon, Search, Sun, Compass, RefreshCw, ArrowRightLeft } f
 import { abrirAcao, abrirPaleta, GatilhoBusca, Paleta } from '@/components/busca/Paleta'
 import { Avatar, cx, Medalha, Modal } from '@/components/ds'
 import { useLoja, useParceiroAtual, useUsuarioAtual } from '@/lib/loja'
-import { campanhasDoParceiro, haQuanto, linkWhatsApp, nivelDoParceiro, primeiroNome, WHATS_RAUL } from '@/lib/regras'
+import { campanhasDoParceiro, ehParceiroCliente, haQuanto, linkWhatsApp, nivelDoParceiro, primeiroNome, WHATS_RAUL } from '@/lib/regras'
 import { BOTAO_WHATS, IconeWhatsApp } from '@/components/ds/WhatsApp'
 import { NAV, itemAtivo } from './navegacao'
 import { Marca, Selo } from './Marca'
@@ -40,7 +40,8 @@ function Notificacoes() {
 
   const itens = useMemo(() => {
     const lista: { id: string; em: string; texto: string; quem: string; href: string; imagem?: string }[] = []
-    if (sessao?.papel === 'parceiro' && sessao.parceiroId) {
+    // campanha é só do parceiro cliente: o indicador não recebe aviso do que não pode abrir
+    if (sessao?.papel === 'parceiro' && sessao.parceiroId && ehParceiroCliente(dados.parceiros.find((x) => x.id === sessao.parceiroId))) {
       const nivel = nivelDoParceiro(dados, sessao.parceiroId).atual
       for (const c of campanhasDoParceiro(dados.campanhas ?? [], nivel.id)) lista.push({ id: 'c' + c.id, em: c.criadaEm, texto: `nova campanha: ${c.premio}`, quem: c.nome, href: '/campanhas', imagem: c.imagem })
     }
@@ -302,10 +303,15 @@ export function Header() {
 /** Celular: topo + barra de baixo. */
 export function BarraCelular() {
   const { sessao } = useLoja()
+  const parceiro = useParceiroAtual()
   const caminho = usePathname()
   const ativo = itemAtivo(caminho)
   if (!sessao) return null
-  const itens = NAV[sessao.papel].flatMap((g) => g.itens).slice(0, 5)
+  // itens só de cliente não aparecem para o parceiro indicador
+  const itens = NAV[sessao.papel]
+    .flatMap((g) => g.itens)
+    .filter((it) => !it.soCliente || sessao.papel !== 'parceiro' || ehParceiroCliente(parceiro))
+    .slice(0, 5)
   return (
     <>
       <div className="fixed inset-x-0 top-0 z-30 flex h-[60px] items-center gap-2 border-b border-line-soft bg-canvas/70 px-3 backdrop-blur-xl backdrop-saturate-150 md:hidden">

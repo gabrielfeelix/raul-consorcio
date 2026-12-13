@@ -12,6 +12,8 @@ export interface ItemNav {
   tela?: Tela
   /** Abre um modal em vez de navegar. */
   acao?: 'nova-indicacao'
+  /** Só para parceiro cliente (quem já comprou). O indicador não vê. (Raul, 13/12/2026.) */
+  soCliente?: boolean
 }
 
 export const NAV: Record<Papel, { nome?: string; itens: ItemNav[] }[]> = {
@@ -48,7 +50,7 @@ export const NAV: Record<Papel, { nome?: string; itens: ItemNav[] }[]> = {
         { chave: 'inicio', rotulo: 'Início', href: '/inicio', icone: Home, tour: 'nav-inicio' },
         { chave: 'nova', rotulo: 'Indicar alguém', href: '/indicacoes/nova', icone: Plus, tour: 'nav-indicar', acao: 'nova-indicacao' },
         { chave: 'indicacoes', rotulo: 'Minhas indicações', href: '/indicacoes', icone: ListChecks, tour: 'nav-indicacoes' },
-        { chave: 'campanhas', rotulo: 'Campanhas', href: '/campanhas', icone: Megaphone, tour: 'nav-campanhas' },
+        { chave: 'campanhas', rotulo: 'Campanhas', href: '/campanhas', icone: Megaphone, tour: 'nav-campanhas', soCliente: true },
         { chave: 'premios', rotulo: 'Níveis e prêmios', href: '/premios', icone: Gift, tour: 'nav-premios' },
       ],
     },
