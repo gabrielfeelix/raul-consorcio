@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import { cenarios, type ComparacaoFinanciamento, type Parametros, type Simulacao } from '../lib/consorcio';
 import { CONTATO } from '../lib/contato';
 import { porcento, reais, reaisCentavos } from '../lib/format';
-import { mesesCenario, parcelaReferencia, type Perfil } from '../steps/Steps';
+import { mesesCenario, parcelaReferencia, type Comparar, type Perfil } from '../steps/Steps';
 import { AVISO } from './Aviso';
 
 interface Props {
@@ -11,6 +11,8 @@ interface Props {
   fin: ComparacaoFinanciamento;
   cliente: string;
   perfil: Perfil;
+  /** Modalidade escolhida no passo 4 (SAC ou Price). O PDF tem que seguir a mesma. */
+  comparar: Comparar;
 }
 
 const USOS: { t: string; d: string; icone: string }[] = [
@@ -94,19 +96,22 @@ function Icone({ d }: { d: string }) {
  * Relatório para baixar em PDF: duas páginas A4 (794 × 1123 px), no visual do sistema
  * (preto, dourado, cartões translúcidos). Fica fora da tela; gerarPdf() fotografa cada página.
  */
-export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ p, sim, fin, cliente, perfil }, ref) {
+export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ p, sim, fin, cliente, perfil, comparar }, ref) {
   const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
   const nome = cliente.trim();
   const parcela = parcelaReferencia(p, sim);
   const c = sim.contemplacao;
   const depois = c < sim.prazo ? sim.parcela[Math.min(sim.prazo, c + 1)] : null;
   const cen = cenarios(p, mesesCenario(sim));
-  const totalSac = fin.entrada + fin.sac.totalPago;
+  // auditoria de 13/12/2026: o PDF mostrava sempre o SAC, mesmo com Price escolhido no passo 4
+  const fx = comparar === 'price' ? fin.price : fin.sac;
+  const nomeFin = comparar === 'price' ? 'Financiamento Price' : 'Financiamento SAC';
+  const totalSac = fin.entrada + fx.totalPago;
   const temLance = sim.lanceEmbutido + sim.lanceLivre > 0;
   const ab = ABERTURA[perfil];
   const red = p.parcelaReduzida ?? 100;
   const tipoParcela = red >= 100 ? 'Parcela integral' : red === 50 ? 'Meia parcela até a contemplação' : `${red}% da parcela até a contemplação`;
-  const prazoFin = fin.sac.tabela.length;
+  const prazoFin = fx.tabela.length;
   const difPrazo = prazoFin - sim.prazo;
   const economia = totalSac - sim.totalContratado;
   const destaques = (itens: { k: string; v: string; cls: string; nota: string }[]) => (
@@ -121,7 +126,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
     </div>
   );
   const destaquesFin = destaques([
-    { k: 'Juros do financiamento', v: reais(fin.sac.totalJuros), cls: 'rel-red', nota: `em ${prazoFin} meses` },
+    { k: 'Juros do financiamento', v: reais(fx.totalJuros), cls: 'rel-red', nota: `em ${prazoFin} meses` },
     { k: 'Diferença de prazo', v: `${Math.abs(difPrazo)} meses`, cls: difPrazo > 0 ? 'rel-green' : '', nota: difPrazo > 0 ? `${Math.round(difPrazo / 12)} anos a menos no consórcio` : difPrazo < 0 ? 'a mais no consórcio' : 'mesmo prazo' },
     economia >= 0
       ? { k: 'Diferença no custo contratado', v: reais(economia), cls: 'rel-green', nota: 'a favor do consórcio, entrada incluída; estimativa' }
@@ -207,9 +212,9 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
             <span>ou</span>
           </div>
           <div className="rel-lado">
-            <span className="rel-lado__nome">Financiamento SAC</span>
-            <strong className="rel-red">{reaisCentavos(fin.sac.primeiraParcela)}</strong>
-            <small>1ª parcela · {fin.sac.tabela.length} meses · entrada de {reais(fin.entrada)}</small>
+            <span className="rel-lado__nome">{nomeFin}</span>
+            <strong className="rel-red">{reaisCentavos(fx.primeiraParcela)}</strong>
+            <small>1ª parcela · {fx.tabela.length} meses · entrada de {reais(fin.entrada)}</small>
             <dl>
               <div>
                 <dt>Total pago</dt>
@@ -217,7 +222,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
               </div>
               <div>
                 <dt>Juros</dt>
-                <dd className="rel-red">{reais(fin.sac.totalJuros)}</dd>
+                <dd className="rel-red">{reais(fx.totalJuros)}</dd>
               </div>
             </dl>
           </div>
@@ -231,7 +236,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
           {[
             { k: 'À vista', v: p.valorCarta, cls: 'is-neutro', nota: 'tudo de uma vez' },
             { k: 'Consórcio', v: sim.totalContratado, cls: 'is-green', nota: `${sim.prazo} parcelas, sem entrada, sem reajuste (${reais(sim.totalProjetado)} com INCC)` },
-            { k: 'Financiamento', v: totalSac, cls: 'is-red', nota: `entrada e juros, ${fin.sac.tabela.length} meses` },
+            { k: 'Financiamento', v: totalSac, cls: 'is-red', nota: `entrada e juros, ${fx.tabela.length} meses` },
           ].map((b) => (
             <div key={b.k} className={`rel-barra ${b.cls}`}>
               <div className="rel-barra__top">
@@ -414,8 +419,8 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
 
         <p className="rel-premissas">
           Premissas: fundo de reserva {porcento(p.fundoReserva)}; INCC {porcento(p.incc)} ao ano sobre a carta até a contemplação e sobre a parcela; Selic {porcento(p.selic)} ao ano sobre a carta
-          depois da contemplação, em projeção sem IR (CDB e caixinha {p.descontarIR ? 'com IR regressivo descontado' : 'sem IR'}). Financiamento SAC {fin.base === 'credito' ? 'do mesmo crédito da carta, sem entrada' : `com ${porcento(p.entradaFinanciamento)} de entrada`}, juros de {porcento(p.jurosFinanciamento)} ao ano,{' '}
-          {fin.sac.tabela.length} meses, sem seguros nem TR.
+          depois da contemplação, em projeção sem IR (CDB e caixinha {p.descontarIR ? 'com IR regressivo descontado' : 'sem IR'}). {nomeFin} {fin.base === 'credito' ? 'do mesmo crédito da carta, sem entrada' : `com ${porcento(p.entradaFinanciamento)} de entrada`}, juros de {porcento(p.jurosFinanciamento)} ao ano,{' '}
+          {fx.tabela.length} meses, sem seguros nem TR.
         </p>
         {rodape(2)}
       </div>

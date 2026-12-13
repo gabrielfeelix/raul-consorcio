@@ -178,9 +178,15 @@ export interface Simulacao {
   taxaCdb: number;
   /** Último mês com parcela (o lance pode encurtar o plano). */
   fimPlano: number;
-  /** Lances em reais de hoje. */
+  /**
+   * Lance embutido em reais DA CONTEMPLAÇÃO (carta já corrigida pelo INCC): é o que de fato sai do
+   * crédito do cliente e o que a tela e o PDF mostram. Mesma base usada em `credito[c]`.
+   */
   lanceEmbutido: number;
+  /** Lance livre em reais de hoje (sai do bolso no mês da contemplação, junto com a parcela). */
   lanceLivre: number;
+  /** Lance embutido em reais de hoje, base usada na amortização do saldo devedor. */
+  lanceEmbutidoHoje: number;
 }
 
 const pct = (v: number) => v / 100;
@@ -297,8 +303,10 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
     mesCobreTaxas,
     taxaCdb,
     fimPlano,
-    lanceEmbutido: lanceEmbutidoHoje,
+    // exibido na mesma base do crédito: percentual sobre a carta corrigida na contemplação
+    lanceEmbutido: lanceEmbutidoHoje * fatorCorrecao(incc, c, p.reajuste),
     lanceLivre: lanceLivreHoje,
+    lanceEmbutidoHoje,
   };
 }
 
@@ -307,6 +315,11 @@ export function simular(p: Parametros, antecipar: boolean = false): Simulacao {
  * até c, o valor inteiro da carta corrige pelo INCC (igual à parcela); no mês c, o valor corrigido (menos o lance
  * embutido) vira o capital inicial e rende a Selic em juros compostos até o fim do plano.
  * Sem desconto de IR ou de outros encargos: é projeção, sujeita às condições da administradora.
+ *
+ * O lance embutido é um percentual do CRÉDITO NA CONTEMPLAÇÃO (carta já corrigida pelo INCC), que é
+ * como a administradora contrata: quem pede 25% de embutido recebe 75% do crédito daquele mês.
+ * `simular()` devolve esse mesmo valor em `lanceEmbutido`, para que tela, PDF e amortização usem
+ * uma base só (auditoria de 13/12/2026).
  */
 export function curvaCarta(p: Parametros, c: number, prazo: number = Math.round(p.prazo)): number[] {
   const incc = pct(p.incc);

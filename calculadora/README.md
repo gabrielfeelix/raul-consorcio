@@ -125,3 +125,15 @@ Tudo sai de `simular()` e `compararFinanciamento()` (`src/lib/consorcio.ts`); te
 ### Em aberto (dependem da administradora)
 - Valores de referência SAC/Price do financiamento.
 - O Raul vai validar taxas e valores **com o gestor dele** (dito em 13/12).
+
+## Auditoria do agente do Raul (13/12/2026)
+
+Cada ponto foi conferido contra o código antes de mexer; dois eram erros reais, um estava com o diagnóstico trocado e um era pergunta.
+
+1. **SAC e Price não sincronizavam com o PDF — era erro, corrigido.** `Relatorio.tsx` e `PrintReport.tsx` liam `fin.sac` fixo (9 ocorrências) e nem recebiam a modalidade escolhida: com Price selecionado no passo 4, o PDF seguia mostrando a 1ª parcela e os juros do SAC. Agora os dois recebem `comparar` e leem uma fonte só (`fx`), inclusive nos rótulos ("Financiamento Price" em vez de "Financiamento SAC" fixo).
+2. **Lance embutido com duas bases — era erro, corrigido, mas o diagnóstico do auditor estava invertido.** Ele disse que o *valor exibido* estava errado; na verdade exibição e amortização já concordavam (as duas em reais de hoje) e quem usava outra base era o **crédito**: `curvaCarta()` descontava o percentual sobre a carta **corrigida**. Numa carta de 150 mil contemplada no mês 60 com 25% de embutido, a tela mostrava R$ 37.500 e o crédito perdia R$ 50.183. Como contratualmente o lance embutido é percentual do **crédito na contemplação**, `simular()` passou a devolver `lanceEmbutido` já corrigido (o que sai do crédito, e o que a tela e o PDF mostram) e `lanceEmbutidoHoje` para a amortização do saldo devedor, que trabalha em reais de hoje. Agora **lance exibido + crédito recebido = carta corrigida**, travado por teste.
+3. **Parcelas reduzidas — resposta, sem mudança.** Em 50% e 70% encolhem o **fundo comum** e o **fundo de reserva**; a **taxa de administração é paga cheia** desde a 1ª parcela. Numa carta de 150 mil em 240 meses: cheia R$ 812,50 (fundo comum R$ 625,00 · adm R$ 175,00 · reserva R$ 12,50); 70% R$ 621,25 (R$ 437,50 · R$ 175,00 · R$ 8,75); 50% R$ 493,75 (R$ 312,50 · R$ 175,00 · R$ 6,25). É a fórmula que o Raul passou em 11/12. Como o auditor pediu, **nada foi alterado** antes da confirmação da administradora.
+4. **Validação geral.** Novos testes cruzam parcela reduzida (100/70/50) × lance embutido (0/5/15/25) × contemplação (1/12/60/137/200/240) × SAC e Price: nada fica negativo ou NaN, sem INCC o contratado é igual ao projetado, e Price tem parcela constante e mais juros que o SAC no mesmo prazo. Os **três modelos de PDF** (comprar, financiar, investir) foram medidos e cabem na folha. Suíte: **53 testes**.
+
+### Sobre valores fixos no código
+O motor não tem nenhuma taxa fixa: tudo vem de `PADRAO` (`src/lib/defaults.ts`) e é editável em "Ajustar taxas". As duas únicas constantes são regras que o Raul fixou em 12/12 — `PARCELA_MINIMA` (50% da parcela cheia depois do lance) e `LANCE_EMBUTIDO_MAX` (25% da carta) — nomeadas e documentadas. Os números soltos em `Chart`, `TimeChart` e `Carta` são medidas de desenho; `VALORES` e `PRAZOS` em `Steps.tsx` são só atalhos de botão, e qualquer valor pode ser digitado.

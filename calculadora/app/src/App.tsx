@@ -222,8 +222,8 @@ export default function App() {
         </div>
       </div>
 
-      <Relatorio ref={relRef} p={p} sim={sim} fin={fin} cliente={cliente} perfil={perfil} />
-      <PrintReport p={p} sim={sim} fin={fin} mes={m} cliente={cliente} perfil={perfil} />
+      <Relatorio ref={relRef} p={p} sim={sim} fin={fin} cliente={cliente} perfil={perfil} comparar={comparar} />
+      <PrintReport p={p} sim={sim} fin={fin} mes={m} cliente={cliente} perfil={perfil} comparar={comparar} />
     </TipProvider>
   );
 }

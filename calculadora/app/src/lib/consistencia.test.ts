@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compararFinanciamento, simular, type Modalidade, type Parametros } from './consorcio';
 import { aliquotaIR, fatorCorrecao, tabelaPrice, tabelaSAC, taxaMensal } from './finance';
+import { composicaoParcela } from './derivados';
 import { PADRAO } from './defaults';
 
 /** Combinações variadas: crédito, prazo, taxas, índices, contemplação, parcela, lance, IR e aportes. */
@@ -36,7 +37,9 @@ describe(`consistência do motor (${casos.length} combinações)`, () => {
       const s = simular(p);
       // o lance só antecipa o saldo devedor. O livre sai do bolso (está no contratado); o embutido é pago com a
       // própria carta (o cliente recebe a carta menor), então não entra no que sai do bolso
-      expect(s.totalContratado + s.lanceEmbutido).toBeCloseTo(p.valorCarta * (1 + p.taxaAdm / 100 + p.fundoReserva / 100), 4);
+      // na amortização o lance vale em reais de hoje (lanceEmbutidoHoje); `lanceEmbutido` é o mesmo
+      // lance em reais da contemplação, que é o que o cliente vê sair do crédito
+      expect(s.totalContratado + s.lanceEmbutidoHoje).toBeCloseTo(p.valorCarta * (1 + p.taxaAdm / 100 + p.fundoReserva / 100), 4);
       if (p.incc === 0) expect(s.totalProjetado).toBeCloseTo(s.totalContratado, 4);
     }
   });
@@ -46,7 +49,9 @@ describe(`consistência do motor (${casos.length} combinações)`, () => {
       const s = simular(p);
       const c = s.contemplacao;
       const fc = fatorCorrecao(p.incc / 100, c, p.reajuste);
-      expect(s.credito[c]).toBeCloseTo(p.valorCarta * fc - s.lanceEmbutido * fc, 4);
+      // o crédito recebido é a carta corrigida menos o lance embutido, os dois na mesma base
+      expect(s.credito[c]).toBeCloseTo(p.valorCarta * fc - s.lanceEmbutido, 4);
+      expect(s.lanceEmbutido).toBeCloseTo(s.lanceEmbutidoHoje * fc, 6);
       const parcelaC = s.parcela[c];
       expect(s.desembolsado[c] - s.desembolsado[c - 1]).toBeCloseTo(parcelaC + s.lanceLivre * fatorCorrecao(p.incc / 100, c - 1, p.reajuste), 4);
     }
@@ -165,6 +170,62 @@ describe('a parcela segue o INCC do início ao fim; a Selic é só da carta', ()
     const b = simular({ ...base, incc: 8 });
     expect(b.parcela[240]).toBeGreaterThan(a.parcela[240]);
     expect(b.credito[59]).toBeGreaterThan(a.credito[59]);
+  });
+});
+
+/** Auditoria de 13/12/2026 (agente do Raul). */
+describe('auditoria: lance embutido na mesma base e combinações cruzadas', () => {
+  it('o lance embutido exibido é o que sai do crédito: exibido + crédito = carta corrigida', () => {
+    for (const mesContemplacao of [1, 12, 60, 137, 240])
+      for (const lanceEmbutido of [5, 15, 25])
+        for (const parcelaReduzida of [100, 70, 50]) {
+          const p = { ...PADRAO, valorCarta: 150_000, prazo: 240, mesContemplacao, parcelaReduzida, modalidade: 'embutido' as const, lanceEmbutido };
+          const s = simular(p);
+          const corrigida = p.valorCarta * fatorCorrecao(p.incc / 100, s.contemplacao, p.reajuste);
+          expect(s.lanceEmbutido + s.credito[s.contemplacao]).toBeCloseTo(corrigida, 4);
+          // a amortização usa o mesmo lance, em reais de hoje
+          expect(s.lanceEmbutido).toBeCloseTo(s.lanceEmbutidoHoje * fatorCorrecao(p.incc / 100, s.contemplacao, p.reajuste), 6);
+        }
+  });
+
+  it('parcela reduzida: só fundo comum e fundo de reserva encolhem; a taxa de administração é cheia', () => {
+    const base = { ...PADRAO, valorCarta: 150_000, prazo: 240, mesContemplacao: 60, incc: 0 };
+    const cheia = composicaoParcela({ ...base, parcelaReduzida: 100 }, simular({ ...base, parcelaReduzida: 100 }), false, 1);
+    for (const red of [70, 50]) {
+      const p = { ...base, parcelaReduzida: red };
+      const c = composicaoParcela(p, simular(p), false, 1);
+      expect(c.adm).toBeCloseTo(cheia.adm, 6);
+      expect(c.fundoComum).toBeCloseTo(cheia.fundoComum * (red / 100), 6);
+      expect(c.reserva).toBeCloseTo(cheia.reserva * (red / 100), 6);
+    }
+  });
+
+  it('Price e SAC: cada um com a sua parcela e o seu total, sem trocar de tabela', () => {
+    const p = { ...PADRAO, valorCarta: 150_000, prazo: 240 };
+    const f = compararFinanciamento(p);
+    expect(f.price.primeiraParcela).not.toBeCloseTo(f.sac.primeiraParcela, 2);
+    // Price: parcela constante. SAC: decrescente
+    expect(f.price.primeiraParcela).toBeCloseTo(f.price.ultimaParcela, 6);
+    expect(f.sac.ultimaParcela).toBeLessThan(f.sac.primeiraParcela);
+    // Price paga mais juros que o SAC no mesmo prazo
+    expect(f.price.totalJuros).toBeGreaterThan(f.sac.totalJuros);
+  });
+
+  it('combinação cruzada: reduzida + embutido + contemplação + Price continua coerente', () => {
+    for (const parcelaReduzida of [100, 50])
+      for (const lanceEmbutido of [0, 25])
+        for (const mesContemplacao of [12, 60, 200]) {
+          const p = { ...PADRAO, valorCarta: 300_000, prazo: 240, mesContemplacao, parcelaReduzida,
+            modalidade: (lanceEmbutido ? 'embutido' : 'sorteio') as Modalidade, lanceEmbutido };
+          const s = simular(p);
+          // nada negativo, nada NaN
+          expect(Number.isFinite(s.totalContratado) && s.totalContratado > 0).toBe(true);
+          expect(s.credito.every((v) => Number.isFinite(v) && v >= 0)).toBe(true);
+          expect(s.parcela.every((v) => Number.isFinite(v) && v >= 0)).toBe(true);
+          // o contratado não depende do índice: sem INCC, contratado = projetado
+          const semIncc = simular({ ...p, incc: 0 });
+          expect(semIncc.totalProjetado).toBeCloseTo(semIncc.totalContratado, 4);
+        }
   });
 });
 

@@ -1,7 +1,7 @@
 import { cenarios, type ComparacaoFinanciamento, type Parametros, type Simulacao } from '../lib/consorcio';
 import { CONTATO } from '../lib/contato';
 import { duracao, porcento, reais, reaisCentavos } from '../lib/format';
-import { mesesCenario, parcelaReferencia, type Perfil } from '../steps/Steps';
+import { mesesCenario, parcelaReferencia, type Comparar, type Perfil } from '../steps/Steps';
 import { Chart } from './Chart';
 import { AVISO } from './Aviso';
 
@@ -12,6 +12,8 @@ interface Props {
   mes: number;
   cliente: string;
   perfil: Perfil;
+  /** Modalidade escolhida no passo 4 (SAC ou Price); o relatório segue a mesma. */
+  comparar: Comparar;
 }
 
 /** O que o cliente pode fazer com uma carta de imóvel (lista do Raul, reunião de 01/12). */
@@ -33,12 +35,15 @@ const CAMINHOS = [
  * PDF para o cliente levar. Uma página A4, fundo branco (gasta pouca tinta), logo do Raul.
  * Mostra só a porcentagem das taxas e só o primeiro reajuste. O bloco de comparação muda com o perfil.
  */
-export function PrintReport({ p, sim, fin, mes, cliente, perfil }: Props) {
+export function PrintReport({ p, sim, fin, mes, cliente, perfil, comparar }: Props) {
   const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
   const pago = sim.desembolsado[mes];
   const parcela = parcelaReferencia(p, sim);
   const cen = cenarios(p, mesesCenario(sim));
-  const totalSac = fin.entrada + fin.sac.totalPago;
+  // auditoria de 13/12/2026: seguia sempre o SAC, mesmo com Price escolhido no passo 4
+  const fx = comparar === 'price' ? fin.price : fin.sac;
+  const nomeFin = comparar === 'price' ? 'Financiamento Price' : 'Financiamento SAC';
+  const totalSac = fin.entrada + fx.totalPago;
   const fim = sim.prazo;
 
   const comparacao =
@@ -56,9 +61,9 @@ export function PrintReport({ p, sim, fin, mes, cliente, perfil }: Props) {
             t: 'Consórcio ou financiamento',
             itens: [
               { k: 'Parcela no consórcio', v: reaisCentavos(parcela), cls: 'pq-green' },
-              { k: `1ª parcela do financiamento`, v: reaisCentavos(fin.sac.primeiraParcela), cls: 'pq-red' },
-              { k: 'Prazo', v: `${sim.prazo} contra ${fin.sac.tabela.length} meses`, cls: '' },
-              { k: 'Juros do financiamento', v: reais(fin.sac.totalJuros), cls: 'pq-red' },
+              { k: `1ª parcela do financiamento`, v: reaisCentavos(fx.primeiraParcela), cls: 'pq-red' },
+              { k: 'Prazo', v: `${sim.prazo} contra ${fx.tabela.length} meses`, cls: '' },
+              { k: 'Juros do financiamento', v: reais(fx.totalJuros), cls: 'pq-red' },
             ],
             texto: `No financiamento você mora desde o começo, mas paga juros. No consórcio não existe juros e não tem entrada.`,
           }
@@ -200,8 +205,8 @@ export function PrintReport({ p, sim, fin, mes, cliente, perfil }: Props) {
       <footer className="pq-foot">
         <p className="pq-premissas">
           Premissas: fundo de reserva {porcento(p.fundoReserva)}; INCC {porcento(p.incc)} ao ano sobre a carta até a contemplação e sobre a parcela; Selic {porcento(p.selic)} ao ano sobre
-          a carta depois da contemplação, em projeção sem IR (CDB e caixinha {p.descontarIR ? 'com IR regressivo descontado' : 'sem IR'}). Financiamento SAC {fin.base === 'credito' ? 'do mesmo crédito da carta, sem entrada' : `com ${porcento(p.entradaFinanciamento)} de entrada`}, juros de {porcento(p.jurosFinanciamento)}{' '}
-          ao ano, {fin.sac.tabela.length} meses, sem seguros nem TR.
+          a carta depois da contemplação, em projeção sem IR (CDB e caixinha {p.descontarIR ? 'com IR regressivo descontado' : 'sem IR'}). {nomeFin} {fin.base === 'credito' ? 'do mesmo crédito da carta, sem entrada' : `com ${porcento(p.entradaFinanciamento)} de entrada`}, juros de {porcento(p.jurosFinanciamento)}{' '}
+          ao ano, {fx.tabela.length} meses, sem seguros nem TR.
         </p>
         <p className="pq-aviso">{AVISO}</p>
       </footer>
