@@ -309,7 +309,7 @@
   z-index: -1;
 }
 
-/* Fundo do app: no escuro, a casa da calculadora bem escurecida em cima e luz dourada; no claro, luz quente. */
+/* Fundo do app: no escuro, preto com um degradê leve; no claro, luz quente. */
 .fundo-app { position: relative; isolation: isolate; background: var(--canvas); }
 .fundo-app::before {
   content: '';
@@ -321,11 +321,13 @@
     radial-gradient(55vw 60vh at 100% 0%, rgb(210 173 102 / 0.16), transparent 60%),
     radial-gradient(45vw 55vh at 0% 100%, rgb(67 204 134 / 0.07), transparent 65%);
 }
+/* A foto da casa saiu (Gabriel, 13/12/2026): fundo preto com um degradê leve,
+   só o fio dourado no alto e um respiro verde embaixo, bem discretos. */
 .dark .fundo-app::before {
   background:
-    linear-gradient(180deg, rgb(9 9 10 / 0.74) 0%, rgb(9 9 10 / 0.93) 38%, #09090a 66%),
-    radial-gradient(55vw 60vh at 100% 0%, rgb(210 173 102 / 0.1), transparent 60%),
-    url('/fundo-casa.webp') center top / cover no-repeat;
+    radial-gradient(55vw 60vh at 100% 0%, rgb(210 173 102 / 0.08), transparent 62%),
+    radial-gradient(45vw 55vh at 0% 100%, rgb(67 204 134 / 0.04), transparent 66%),
+    linear-gradient(180deg, #121113 0%, #0d0d0e 45%, #09090a 100%);
 }
 .dark .fundo-app::after {
   content: '';
