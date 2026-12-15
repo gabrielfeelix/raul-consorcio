@@ -1,5 +1,7 @@
 'use client'
 
+import { situacaoPagamento } from '@/lib/regrasPrograma'
+
 import { use, useState } from 'react'
 import { Mail, MapPin, Phone, Plus, SearchX } from 'lucide-react'
 import { Avatar, Botao, BotaoLink, Card, CardHeader, cx, Numero, PageHeader, Paginacao, Pilula, Progresso, Segmentado, useLinhaClicavel, usePaginacao, Vazio } from '@/components/ds'
@@ -8,6 +10,7 @@ import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
 import { InsigniaNivel } from '@/components/niveis/Insignia'
 import { useLoja } from '@/lib/loja'
 import { baseComissao, comissao, data, dataCurta, fechouContrato, formatarTelefone, haQuanto, linkWhatsApp, niveisOrdenados, nivelDoParceiro, pagamentos, primeiroNome, reais, reaisCurto, TIPOS_BEM } from '@/lib/regras'
+import { ehParceiroCliente as _epc } from '@/lib/regras'
 import { ConviteAcoes } from '@/components/parceiros/Convite'
 import { BOTAO_WHATS, IconeWhatsApp } from '@/components/ds/WhatsApp'
 
@@ -214,7 +217,13 @@ export default function ParceiroDetalhe({ params }: { params: Promise<{ id: stri
             </ul>
             {/* cliente x indicador: define o que ele vê na plataforma (Raul, 13/12/2026) */}
             <div className="mt-4 flex items-center gap-2">
-              {p.clienteDesde ? <Pilula tom="ok">Parceiro cliente</Pilula> : <Pilula>Parceiro indicador</Pilula>}
+              {_epc(p) ? <Pilula tom="ok">Parceiro cliente</Pilula> : <Pilula>Parceiro indicador</Pilula>}
+              {p.consorcio === 'quitado' && <Pilula>Consórcio quitado</Pilula>}
+              {p.consorcio === 'cancelado' && <Pilula>Consórcio cancelado</Pilula>}
+              {(() => {
+                const a = situacaoPagamento(dados, p)
+                return a.situacao === 'adimplente' ? null : <Pilula tom="aviso">{a.situacao === 'inadimplente' ? `Inadimplente · ${a.dias} dias` : `Em atraso · ${a.dias} dias`}</Pilula>
+              })()}
               <span className="text-[12px] text-faint">{p.clienteDesde ? `Cliente desde ${data(p.clienteDesde)}` : 'Ainda não comprou: sem campanhas e prêmios'}</span>
             </div>
           </Card>

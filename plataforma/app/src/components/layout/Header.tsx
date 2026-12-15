@@ -7,7 +7,7 @@ import { Bell, LogOut, Moon, Search, Sun, Compass, RefreshCw, ArrowRightLeft } f
 import { abrirAcao, abrirPaleta, GatilhoBusca, Paleta } from '@/components/busca/Paleta'
 import { Avatar, cx, Medalha, Modal } from '@/components/ds'
 import { useLoja, useParceiroAtual, useUsuarioAtual } from '@/lib/loja'
-import { campanhasDoParceiro, ehParceiroCliente, haQuanto, linkWhatsApp, nivelDoParceiro, primeiroNome, WHATS_RAUL } from '@/lib/regras'
+import { campanhasVisiveis, ehParceiroCliente, haQuanto, linkWhatsApp, nivelDoParceiro, primeiroNome, WHATS_RAUL } from '@/lib/regras'
 import { BOTAO_WHATS, IconeWhatsApp } from '@/components/ds/WhatsApp'
 import { NAV, itemAtivo } from './navegacao'
 import { Marca, Selo } from './Marca'
@@ -42,8 +42,7 @@ function Notificacoes() {
     const lista: { id: string; em: string; texto: string; quem: string; href: string; imagem?: string }[] = []
     // campanha é só do parceiro cliente: o indicador não recebe aviso do que não pode abrir
     if (sessao?.papel === 'parceiro' && sessao.parceiroId && ehParceiroCliente(dados.parceiros.find((x) => x.id === sessao.parceiroId))) {
-      const nivel = nivelDoParceiro(dados, sessao.parceiroId).atual
-      for (const c of campanhasDoParceiro(dados.campanhas ?? [], nivel.id)) lista.push({ id: 'c' + c.id, em: c.criadaEm, texto: `nova campanha: ${c.premio}`, quem: c.nome, href: '/campanhas', imagem: c.imagem })
+      for (const c of campanhasVisiveis(dados, dados.parceiros.find((x) => x.id === sessao.parceiroId)!)) lista.push({ id: 'c' + c.id, em: c.criadaEm, texto: `nova campanha: ${c.premio}`, quem: c.nome, href: '/campanhas', imagem: c.imagem })
     }
     for (const i of dados.indicacoes) {
       if (sessao?.papel === 'parceiro' && i.parceiroId !== sessao.parceiroId) continue

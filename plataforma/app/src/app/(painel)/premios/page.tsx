@@ -1,5 +1,8 @@
 'use client'
 
+import { TabelaInadimplencia, TextoRegras } from '@/components/regras/Regras'
+import { regrasDe } from '@/lib/regrasPrograma'
+
 import { useEffect, useState } from 'react'
 import { Check, Gift, LayoutGrid, Lock, Pencil, Plus, Rows3 } from 'lucide-react'
 import { Botao, Card, CardHeader, cx, PageHeader, Pilula, Progresso } from '@/components/ds'
@@ -154,6 +157,21 @@ function PremiosParceiro() {
             </li>
           ))}
         </ol>
+      </Card>
+
+      <Card className="mt-4 p-6 sm:p-8">
+        <h2 className="text-center font-title text-[20px] font-semibold tracking-[-0.015em]">Regras do programa</h2>
+        <p className="mt-1 text-center text-[13px] text-dim">Como funciona o RC Connect para clientes e indicadores.</p>
+        <div className="mx-auto mt-7 max-w-[760px]">
+          <TextoRegras texto={regrasDe(dados).programa} />
+          {cliente && (
+            <>
+              <h3 className="mt-8 font-title text-[16px] font-semibold">Tabela de inadimplência</h3>
+              <p className="mt-1 mb-3 text-[13px] text-dim">Conta a partir do vencimento da parcela do seu consórcio.</p>
+              <TabelaInadimplencia regras={regrasDe(dados).inadimplencia} />
+            </>
+          )}
+        </div>
       </Card>
     </>
   )

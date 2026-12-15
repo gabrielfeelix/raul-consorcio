@@ -1,11 +1,14 @@
 'use client'
 
+import { TextoRegras } from '@/components/regras/Regras'
+import { regrasDe } from '@/lib/regrasPrograma'
+
 import { useEffect, useState } from 'react'
 import { Lightbulb, Settings2 } from 'lucide-react'
 import { Avatar, Botao, BotaoLink, Card, Lista, ItemLista, PageHeader, Secao } from '@/components/ds'
 import { CartaoCampanha, ModalSugestao } from '@/components/campanhas/Campanhas'
 import { useLoja, useAcesso, useParceiroAtual } from '@/lib/loja'
-import { campanhasDoParceiro, ehParceiroCliente, haQuanto, nivelDoParceiro, ordenarParaDestaque, statusCampanha } from '@/lib/regras'
+import { campanhasVisiveis, ehParceiroCliente, haQuanto, nivelDoParceiro, ordenarParaDestaque, statusCampanha } from '@/lib/regras'
 
 /** Campanhas: o parceiro vê as do nível dele (ativas, próximas, encerradas); o Raul vê todas e as sugestões. */
 export default function Campanhas() {
@@ -30,7 +33,7 @@ export default function Campanhas() {
   if (!ehRaul && parceiro && !ehParceiroCliente(parceiro))
     return <p className="py-10 text-center text-[14px] text-dim">As campanhas são para parceiros que também são clientes do Raul. Fale com ele para saber como participar.</p>
 
-  const base = parceiro ? campanhasDoParceiro(dados.campanhas ?? [], nivelDoParceiro(dados, parceiro.id).atual.id) : dados.campanhas ?? []
+  const base = parceiro ? campanhasVisiveis(dados, parceiro) : dados.campanhas ?? []
   const ativas = ordenarParaDestaque(base.filter((c) => statusCampanha(c) === 'ativa'))
   const proximas = base.filter((c) => statusCampanha(c) === 'agendada').sort((a, b) => a.inicio.localeCompare(b.inicio))
   const encerradas = base.filter((c) => statusCampanha(c) === 'encerrada').sort((a, b) => b.fim.localeCompare(a.fim))
@@ -111,6 +114,12 @@ export default function Campanhas() {
           </Card>
         </Secao>
       )}
+
+      <Secao titulo="Regras das campanhas" descricao={ehRaul ? 'O texto que os parceiros leem. Edite em Administração → Regras.' : 'Como as campanhas funcionam no RC Connect.'}>
+        <Card className="p-6 sm:p-8">
+          <TextoRegras texto={regrasDe(dados).campanhas} className="mx-auto max-w-[760px]" />
+        </Card>
+      </Secao>
 
       {parceiro && <ModalSugestao parceiroId={parceiro.id} aberto={sugerindo} onFechar={() => setSugerindo(false)} />}
     </>

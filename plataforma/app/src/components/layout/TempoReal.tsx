@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAvisar } from '@/components/ds/Avisos'
 import { useLoja } from '@/lib/loja'
-import { campanhasDoParceiro, ehParceiroCliente, nivelDoParceiro, primeiroNome } from '@/lib/regras'
+import { campanhasVisiveis, ehParceiroCliente, nivelDoParceiro, primeiroNome } from '@/lib/regras'
 
 /** Mostra a notificação do navegador (se a pessoa permitiu) e o aviso na tela. */
 function notificar(titulo: string, corpo: string, icone?: string, aoClicar?: () => void) {
@@ -40,8 +40,7 @@ export function TempoReal() {
     let atuais: { id: string; titulo: string; corpo: string; href: string; icone?: string }[] = []
     // idem: campanha não chega para o parceiro indicador
     if (sessao.papel === 'parceiro' && sessao.parceiroId && ehParceiroCliente(dados.parceiros.find((x) => x.id === sessao.parceiroId))) {
-      const nivel = nivelDoParceiro(dados, sessao.parceiroId).atual
-      atuais = campanhasDoParceiro(dados.campanhas ?? [], nivel.id).map((c) => ({ id: 'c:' + c.id, titulo: 'Nova campanha do Raul', corpo: `${c.premio} · ${c.nome}`, href: '/campanhas', icone: c.imagem.startsWith('http') ? c.imagem : undefined }))
+      atuais = campanhasVisiveis(dados, dados.parceiros.find((x) => x.id === sessao.parceiroId)!).map((c) => ({ id: 'c:' + c.id, titulo: 'Nova campanha do Raul', corpo: `${c.premio} · ${c.nome}`, href: '/campanhas', icone: c.imagem.startsWith('http') ? c.imagem : undefined }))
     } else if (sessao.papel === 'raul') {
       // as que o próprio Raul cadastrou não precisam de aviso
       atuais = dados.indicacoes.filter((i) => !i.eventos[0]?.texto.startsWith('Raul cadastrou')).map((i) => {

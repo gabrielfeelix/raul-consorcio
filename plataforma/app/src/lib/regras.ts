@@ -62,7 +62,72 @@ export function progressoNivel(niveis: Nivel[], fechadas: number) {
  * indicar e acompanhar — indica, vê bonificações e pagamentos, e evolui de nível normalmente.
  */
 export function ehParceiroCliente(p?: Parceiro | null): boolean {
-  return Boolean(p?.clienteDesde)
+  if (!p) return false
+  // exceção do Raul: indicador com campanha liberada individualmente também vê a área de campanhas
+  if (p.campanhasLiberadas?.length) return true
+  // cancelou o consórcio: volta a ser só indicador (Raul, 14/12). Quitou: segue vendo as campanhas em que já estava.
+  return Boolean(p.clienteDesde) && p.consorcio !== 'cancelado'
+}
+
+/* ---------------- Inadimplência e campanhas (regras do Raul, 14/12/2026) ---------------- */
+
+const dia = (d: string | Date) => {
+  const x = new Date(d)
+  x.setHours(0, 0, 0, 0)
+  return x
+}
+
+/** Tolerância de atraso em dias (Administração → Regras; padrão 31). */
+export function toleranciaDias(dados: Dados) {
+  return dados.regras?.inadimplencia?.toleranciaDias ?? 31
+}
+
+/**
+ * Períodos em que as indicações do parceiro não contam para as campanhas: atrasos que passaram da tolerância,
+ * os já regularizados e o atual. Valem do vencimento até a regularização (o atual, até hoje e adiante).
+ */
+export function periodosInadimplente(dados: Dados, p: Parceiro, hoje: Date = new Date()) {
+  const tol = toleranciaDias(dados)
+  const out: { de: Date; ate: Date | null }[] = []
+  for (const x of p.inadimplencias ?? []) {
+    const de = dia(x.de)
+    const ate = dia(x.ate)
+    if ((ate.getTime() - de.getTime()) / 86_400_000 > tol) out.push({ de, ate })
+  }
+  if (p.parcelaVencidaDesde) {
+    const de = dia(p.parcelaVencidaDesde)
+    if ((dia(hoje).getTime() - de.getTime()) / 86_400_000 > tol) out.push({ de, ate: null })
+  }
+  return out
+}
+
+/**
+ * Quais campanhas o parceiro vê e disputa:
+ * - indicador: nenhuma, salvo as liberadas pelo admin;
+ * - cancelou: nenhuma (além das liberadas);
+ * - quitou: só as que começaram enquanto era cliente;
+ * - virou cliente: as que começam depois da contratação (não entra nas que já estavam em andamento).
+ * O nível também filtra (campanha para níveis específicos).
+ */
+export function campanhasVisiveis(dados: Dados, p: Parceiro) {
+  const nivelId = nivelDoParceiro(dados, p.id).atual.id
+  const liberadas = new Set(p.campanhasLiberadas ?? [])
+  return campanhasDoParceiro(dados.campanhas ?? [], nivelId).concat((dados.campanhas ?? []).filter((c) => liberadas.has(c.id) && !(c.niveis.length === 0 || c.niveis.includes(nivelId)))).filter((c) => {
+    if (liberadas.has(c.id)) return true
+    if (!p.clienteDesde || p.consorcio === 'cancelado') return false
+    if (dia(c.inicio) < dia(p.clienteDesde)) return false
+    if (p.consorcio === 'quitado' && p.consorcioEncerradoEm && dia(c.inicio) > dia(p.consorcioEncerradoEm)) return false
+    return true
+  })
+}
+
+/** Inadimplente há mais que a tolerância no encerramento da campanha: desclassificado, mesmo regularizando depois. */
+export function desclassificado(dados: Dados, c: Campanha, p: Parceiro, hoje: Date = new Date()) {
+  if (dados.regras?.inadimplencia?.direitos?.premiacoes?.depois === true) return false
+  const fim = dia(c.fim)
+  if (fim > dia(hoje)) return false
+  const tol = toleranciaDias(dados)
+  return periodosInadimplente(dados, p, hoje).some(({ de, ate }) => (fim.getTime() - de.getTime()) / 86_400_000 > tol && (ate === null || ate >= fim))
 }
 
 export function nivelDoParceiro(dados: Dados, parceiroId: string) {
@@ -353,9 +418,17 @@ export function acessoDe(permissoes: Permissoes | undefined, funcao: Funcao, tel
 
 /** Contratos do parceiro fechados dentro do período da campanha, e quanto falta para a meta. */
 export function progressoCampanha(dados: Dados, c: Campanha, parceiroId: string) {
-  const fechados = dados.indicacoes.filter((i) => i.parceiroId === parceiroId && fechouContrato(i) && dentro(i.fechadoEm, new Date(c.inicio), new Date(c.fim))).length
+  const p = dados.parceiros.find((x) => x.id === parceiroId)
+  // com mais dias de atraso que a tolerância, o que fecha durante a inadimplência não conta (a bonificação continua)
+  const contaNaInadimplencia = dados.regras?.inadimplencia?.direitos?.contarCampanhas?.depois === true
+  const periodos = p && !contaNaInadimplencia ? periodosInadimplente(dados, p) : []
+  const naoConta = (em?: string) => !!em && periodos.some(({ de, ate }) => dia(em) >= de && (ate === null || dia(em) <= ate))
+  const doPeriodo = dados.indicacoes.filter((i) => i.parceiroId === parceiroId && fechouContrato(i) && dentro(i.fechadoEm, new Date(c.inicio), new Date(c.fim)))
+  const fechados = doPeriodo.filter((i) => !naoConta(i.fechadoEm)).length
+  const descontados = doPeriodo.length - fechados
   const meta = Math.max(1, c.meta || 1)
-  return { fechados, meta, faltam: Math.max(0, meta - fechados), bateu: fechados >= meta }
+  const fora = p ? desclassificado(dados, c, p) : false
+  return { fechados, meta, faltam: Math.max(0, meta - fechados), bateu: !fora && fechados >= meta, descontados, desclassificado: fora, inadimplente: periodos.some((x) => x.ate === null) }
 }
 
 /** A regra em uma frase: "Feche 2 contratos e ganhe" / "Cada contrato vale um cupom". */

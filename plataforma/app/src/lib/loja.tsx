@@ -5,7 +5,7 @@
  * Quando entrar o banco (Supabase), estas ações viram chamadas à API, e as telas não mudam.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Acesso, Campanha, Dados, Email, Etapa, Evento, Indicacao, Nivel, Parceiro, Permissoes, Sessao, Tela, Usuario } from './tipos'
+import type { Acesso, Campanha, Dados, Email, Etapa, Evento, Indicacao, Nivel, Parceiro, Permissoes, RegrasPrograma, Sessao, Tela, Usuario } from './tipos'
 import { gerarExemplo, PERMISSOES_PADRAO, USUARIOS_PADRAO, VERSAO_DADOS } from './exemplo'
 import { acessoDe, ETAPA_POR_ID, fechadasDoParceiro, nivelPorFechadas, novoId } from './regras'
 
@@ -45,6 +45,7 @@ interface Loja {
   salvarUsuario: (u: Omit<Usuario, 'id'> & { id?: string }) => void
   removerUsuario: (id: string) => void
   salvarPermissoes: (p: Permissoes) => void
+  salvarRegras: (r: RegrasPrograma) => void
   /** Gera um convite novo e registra o e-mail para o parceiro. */
   reenviarConvite: (parceiroId: string) => void
 }
@@ -289,6 +290,9 @@ export function LojaProvider({ children }: { children: ReactNode }) {
       },
       salvarPermissoes(p) {
         setDados((d) => ({ ...d, permissoes: p }))
+      },
+      salvarRegras(r) {
+        setDados((d) => ({ ...d, regras: r }))
       },
       reenviarConvite(parceiroId) {
         setDados((d) => {

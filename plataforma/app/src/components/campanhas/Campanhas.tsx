@@ -7,6 +7,8 @@ import { CampoData } from '@/components/ds/controles'
 import { useAvisar } from '@/components/ds/Avisos'
 import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
 import { useLoja, useParceiroAtual } from '@/lib/loja'
+import { regrasDe } from '@/lib/regrasPrograma'
+import { TextoRegras } from '@/components/regras/Regras'
 import { data, dataCurta, niveisOrdenados, plural, progressoCampanha, regraCampanha, seloCampanha, statusCampanha } from '@/lib/regras'
 import type { Campanha, Nivel } from '@/lib/tipos'
 
@@ -51,8 +53,11 @@ function Progresso({ c, niveis, compacto }: { c: Campanha; niveis: Nivel[]; comp
       </p>
     )
   const p = progressoCampanha(dados, c, parceiro.id)
-  const texto =
-    st === 'encerrada'
+  const texto = p.desclassificado
+    ? 'Desclassificado: parcela em atraso no encerramento'
+    : p.inadimplente && st === 'ativa'
+      ? 'Parcela em atraso: o que fechar agora não conta para a campanha'
+      : st === 'encerrada'
       ? p.bateu
         ? c.tipo === 'sorteio' ? 'Você participou do sorteio' : 'Você ganhou esta campanha'
         : `Você fechou ${p.fechados} de ${p.meta}`
@@ -70,7 +75,12 @@ function Progresso({ c, niveis, compacto }: { c: Campanha; niveis: Nivel[]; comp
         </p>
       )}
       <Casinhas feitos={p.fechados} meta={p.meta} ok={p.bateu} />
-      <p className={cx('mt-2 font-medium', compacto ? 'text-[12px]' : 'text-[13px]', p.bateu ? 'text-ok' : 'text-soft')}>{texto}</p>
+      <p className={cx('mt-2 font-medium', compacto ? 'text-[12px]' : 'text-[13px]', p.desclassificado || p.inadimplente ? 'text-warn' : p.bateu ? 'text-ok' : 'text-soft')}>{texto}</p>
+      {!compacto && p.descontados > 0 && (
+        <p className="mt-1 text-[12px] text-dim">
+          {p.descontados} {p.descontados === 1 ? 'contrato fechado' : 'contratos fechados'} durante a inadimplência {p.descontados === 1 ? 'não conta' : 'não contam'} (a bonificação continua).
+        </p>
+      )}
     </div>
   )
 }
@@ -173,6 +183,21 @@ function Pergunta({ p, r }: { p: string; r: string }) {
   )
 }
 
+/** Regras gerais das campanhas, escritas pelo Raul em Administração → Regras. */
+function RegrasGerais() {
+  const { dados } = useLoja()
+  const [aberta, setAberta] = useState(false)
+  return (
+    <div className="rounded-[12px] bg-sunken">
+      <button type="button" onClick={() => setAberta(!aberta)} aria-expanded={aberta} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[13.5px] font-semibold text-ink">
+        Regras gerais das campanhas
+        <ChevronDown className={cx('h-4 w-4 shrink-0 text-dim transition-transform', aberta && 'rotate-180')} />
+      </button>
+      {aberta && <TextoRegras texto={regrasDe(dados).campanhas} className="entra-pagina px-4 pb-4" />}
+    </div>
+  )
+}
+
 /** Tudo sobre a campanha: o que ganha, o passo a passo, as regras e as dúvidas. Os cartões ficam enxutos e o detalhe mora aqui. */
 export function DetalheCampanha({ c, niveis, aberto, onFechar }: { c: Campanha; niveis: Nivel[]; aberto: boolean; onFechar: () => void }) {
   const parceiro = useParceiroAtual()
@@ -251,6 +276,7 @@ export function DetalheCampanha({ c, niveis, aberto, onFechar }: { c: Campanha; 
         <div>
           <p className="mb-3 font-title text-[15px] font-semibold">Dúvidas</p>
           <div className="flex flex-col gap-2">
+            <RegrasGerais />
             {duvidas.map((d) => (
               <Pergunta key={d.p} {...d} />
             ))}

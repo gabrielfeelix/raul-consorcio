@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { KeyRound, Layers, Megaphone, ShieldCheck, Users } from 'lucide-react'
+import { BookText, KeyRound, Layers, Megaphone, ShieldCheck, Users } from 'lucide-react'
 import { cx, PageHeader } from '@/components/ds'
 import { useAcesso } from '@/lib/loja'
 
@@ -11,6 +11,7 @@ const ABAS = [
   { href: '/admin/permissoes', rotulo: 'Permissões', Icone: ShieldCheck },
   { href: '/admin/campanhas', rotulo: 'Campanhas', Icone: Megaphone },
   { href: '/admin/niveis', rotulo: 'Níveis e comissões', Icone: Layers },
+  { href: '/admin/regras', rotulo: 'Regras', Icone: BookText },
   { href: '/admin/parceiros', rotulo: 'Acesso dos parceiros', Icone: KeyRound },
 ]
 

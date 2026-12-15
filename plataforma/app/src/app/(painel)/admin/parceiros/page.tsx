@@ -5,7 +5,8 @@ import { Copy, Eye, EyeOff, Pencil, Search, Send } from 'lucide-react'
 import { Avatar, Botao, Campo, Card, Marcador, Medalha, PainelLateral, PontoStatus, Segmentado, Tabela, type Coluna, type TomStatus } from '@/components/ds'
 import { useAvisar } from '@/components/ds/Avisos'
 import { useLoja } from '@/lib/loja'
-import { haQuanto, nivelDoParceiro } from '@/lib/regras'
+import { haQuanto, nivelDoParceiro, statusCampanha, toleranciaDias } from '@/lib/regras'
+import { CampoData } from '@/components/ds/controles'
 import type { Parceiro } from '@/lib/tipos'
 
 type Situacao = 'ativo' | 'convite' | 'bloqueado'
@@ -29,6 +30,16 @@ function PainelAcesso({ parceiro, aberto, onFechar }: { parceiro: Parceiro; aber
   const [ver, setVer] = useState(false)
   const [bloqueado, setBloqueado] = useState(!!parceiro.bloqueado)
   const [erro, setErro] = useState('')
+  // consórcio e campanhas (regras do Raul, 14/12/2026)
+  const [consorcio, setConsorcio] = useState<'ativo' | 'cancelado' | 'quitado'>(parceiro.consorcio ?? 'ativo')
+  const [encerradoEm, setEncerradoEm] = useState(parceiro.consorcioEncerradoEm?.slice(0, 10) ?? '')
+  const [vencida, setVencida] = useState(parceiro.parcelaVencidaDesde?.slice(0, 10) ?? '')
+  const [inadimplencias, setInadimplencias] = useState(parceiro.inadimplencias ?? [])
+  const [liberadas, setLiberadas] = useState<string[]>(parceiro.campanhasLiberadas ?? [])
+  const ehCliente = !!parceiro.clienteDesde
+  const emAndamento = (dados.campanhas ?? []).filter((c) => statusCampanha(c) !== 'encerrada')
+  const diasAtraso = vencida ? Math.max(0, Math.round((Date.now() - new Date(vencida).getTime()) / 86_400_000)) : 0
+  const tol = toleranciaDias(dados)
   const atual = dados.parceiros.find((p) => p.id === parceiro.id) ?? parceiro
   const link = typeof window !== 'undefined' ? `${window.location.origin}/convite/${atual.convite}` : `/convite/${atual.convite}`
   const ultimoConvite = (dados.emails ?? []).find((e) => e.parceiroId === parceiro.id && e.assunto.startsWith('Convite'))
@@ -38,7 +49,17 @@ function PainelAcesso({ parceiro, aberto, onFechar }: { parceiro: Parceiro; aber
     if (!/^\S+@\S+\.\S+$/.test(e)) return setErro('Confira o e-mail.')
     if (dados.parceiros.some((p) => p.email === e && p.id !== parceiro.id)) return setErro('Outro parceiro já usa esse e-mail.')
     if (senha && senha.length < 6) return setErro('A senha precisa de pelo menos 6 caracteres.')
-    atualizarParceiro(parceiro.id, { email: e, bloqueado, ...(senha ? { senha } : {}) })
+    if (ehCliente && consorcio !== 'ativo' && !encerradoEm) return setErro(`Informe a data ${consorcio === 'quitado' ? 'da quitação' : 'do cancelamento'}.`)
+    atualizarParceiro(parceiro.id, {
+      email: e,
+      bloqueado,
+      ...(senha ? { senha } : {}),
+      consorcio: ehCliente ? consorcio : undefined,
+      consorcioEncerradoEm: ehCliente && consorcio !== 'ativo' ? encerradoEm : undefined,
+      parcelaVencidaDesde: ehCliente && consorcio === 'ativo' && vencida ? vencida : undefined,
+      inadimplencias,
+      campanhasLiberadas: liberadas,
+    })
     avisar?.('Acesso atualizado')
     onFechar()
   }
@@ -109,6 +130,63 @@ function PainelAcesso({ parceiro, aberto, onFechar }: { parceiro: Parceiro; aber
             </Botao>
           </div>
         </div>
+        {ehCliente ? (
+          <div className="flex flex-col gap-4 rounded-[14px] bg-sunken p-4">
+            <div>
+              <p className="text-[13px] font-semibold text-ink">Consórcio do parceiro</p>
+              <p className="mt-1 text-[12.5px] text-dim">Cancelado: vira indicador e sai das campanhas. Quitado: termina as campanhas em que já estava, sem entrar em novas.</p>
+            </div>
+            <Segmentado
+              opcoes={[
+                { id: 'ativo', rotulo: 'Ativo' },
+                { id: 'quitado', rotulo: 'Quitado' },
+                { id: 'cancelado', rotulo: 'Cancelado' },
+              ]}
+              valor={consorcio}
+              onChange={setConsorcio}
+            />
+            {consorcio !== 'ativo' && (
+              <Campo rotulo={consorcio === 'quitado' ? 'Data da quitação' : 'Data do cancelamento'} obrigatorio>
+                <CampoData valor={encerradoEm} onChange={setEncerradoEm} rotuloAria="Data" />
+              </Campo>
+            )}
+            {consorcio === 'ativo' && (
+              <Campo rotulo="Parcela em atraso desde" dica={vencida ? (diasAtraso > tol ? `${diasAtraso} dias de atraso: passou da tolerância de ${tol} dias. As indicações deste período não contam nas campanhas.` : `${diasAtraso} dias de atraso, dentro da tolerância de ${tol} dias.`) : 'Vazio = em dia. Marque o vencimento da parcela atrasada.'}>
+                <span className="flex items-center gap-2">
+                  <CampoData valor={vencida} onChange={setVencida} rotuloAria="Vencimento da parcela em atraso" className="flex-1" />
+                  {vencida && (
+                    <Botao
+                      tamanho="sm"
+                      variante="secundario"
+                      className="bg-panel"
+                      onClick={() => {
+                        // regularizou: o período fica guardado para não contar retroativamente
+                        setInadimplencias([...inadimplencias, { de: vencida, ate: new Date().toISOString().slice(0, 10) }])
+                        setVencida('')
+                      }}
+                    >
+                      Regularizar
+                    </Botao>
+                  )}
+                </span>
+              </Campo>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 rounded-[14px] bg-sunken p-4">
+            <div>
+              <p className="text-[13px] font-semibold text-ink">Campanhas liberadas (exceção)</p>
+              <p className="mt-1 text-[12.5px] text-dim">Indicador não vê campanhas. Durante uma negociação, você pode liberar uma campanha em andamento só para ele.</p>
+            </div>
+            {emAndamento.length === 0 && <p className="text-[12.5px] text-faint">Nenhuma campanha em andamento.</p>}
+            {emAndamento.map((c) => (
+              <Marcador key={c.id} marcado={liberadas.includes(c.id)} onChange={(v) => setLiberadas(v ? [...liberadas, c.id] : liberadas.filter((x) => x !== c.id))}>
+                <span className="block font-semibold text-ink">{c.premio}</span>
+                <span className="block text-[12.5px] text-dim">{c.nome}</span>
+              </Marcador>
+            ))}
+          </div>
+        )}
         <div className="rounded-[14px] p-4 ring-1 ring-line ring-inset">
           <Marcador marcado={bloqueado} onChange={setBloqueado}>
             <span className="block font-semibold text-ink">Bloquear acesso</span>

@@ -175,3 +175,14 @@ O Raul perguntou: *"se eu quiser disponibilizar o app para quem não é cliente,
 - Nos dados de exemplo entrou o **Bruno Vasconcelos** (`bruno.v@email.com` / `parceiro123`), parceiro indicador, para o Raul testar as duas visões lado a lado.
 
 Layout, cores e animações não mudaram.
+
+## Regras do programa, campanhas e inadimplência (Raul, 14/12/2026)
+Fonte: WhatsApp de 14/12 (zip "+55 44 8816-5420"), Etapa 02 — nível de entrada e perfis dos parceiros.
+
+- **Administração → Regras** (`/admin/regras`): o Raul escreve as regras do programa e das campanhas (texto livre: `#`/`##` título, `-` item, `|` tabela com ✅/❌), muda a tolerância e a tabela de inadimplência, vê a prévia e salva. Padrão em `src/lib/regrasPrograma.ts` (texto dele de 14/12). O parceiro lê em "Seus níveis"/"Níveis e prêmios" (regras do programa e, se cliente, a tabela) e em Campanhas (regras das campanhas, também no detalhe de cada uma).
+- **Inadimplência** (cliente): o vencimento da parcela em atraso é marcado em Administração → Acesso dos parceiros. Até 31 dias nada muda. Do 32º dia em diante, o que fecha não conta nas campanhas e não conquista premiação; bonificação, indicações, ranking e nível continuam. "Regularizar" guarda o período (não volta retroativo). Inadimplente há mais de 31 dias no encerramento de uma campanha = desclassificado. A home do parceiro mostra o aviso; a ficha do parceiro no lado do Raul mostra a pílula.
+- **Consórcio cancelado**: vira indicador e sai das campanhas. **Quitado**: termina as campanhas que começaram enquanto era cliente e não entra em novas.
+- **Indicador que vira cliente**: participa só das campanhas que começam depois da contratação.
+- **Exceção**: em Acesso dos parceiros, o admin libera uma campanha em andamento para um indicador específico.
+- Lógica central em `src/lib/regras.ts`: `campanhasVisiveis`, `periodosInadimplente`, `desclassificado`, `progressoCampanha`.
+- Exemplo: Patrícia Nogueira está com a parcela 40 dias em atraso. A versão dos dados subiu para 7 (os navegadores recriam os exemplos).

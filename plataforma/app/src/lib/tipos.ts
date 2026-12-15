@@ -41,6 +41,19 @@ export interface Parceiro {
    * Vira cliente sozinho quando fecha o primeiro contrato. (Raul, 13/12/2026.)
    */
   clienteDesde?: string
+  /**
+   * Vencimento da parcela em atraso do consórcio do parceiro cliente (ISO). Vazio = adimplente.
+   * Conta a tolerância de inadimplência a partir daqui (Raul, 14/12/2026: 31 dias corridos).
+   */
+  parcelaVencidaDesde?: string
+  /** Atrasos já regularizados que passaram da tolerância: o que fechou dentro deles não conta nas campanhas (sem retroativo). */
+  inadimplencias?: { de: string; ate: string }[]
+  /** Situação do consórcio do parceiro cliente. Cancelado: vira indicador. Quitado: termina as campanhas em que já estava. */
+  consorcio?: 'ativo' | 'cancelado' | 'quitado'
+  /** Data do cancelamento ou da quitação. */
+  consorcioEncerradoEm?: string
+  /** Campanhas liberadas pelo admin como exceção (indicador em negociação, por exemplo). */
+  campanhasLiberadas?: string[]
   viuTour: boolean
   /** URL da foto de perfil (sem foto, mostra as iniciais). */
   foto?: string
@@ -154,6 +167,22 @@ export interface Dados {
   sugestoes: Sugestao[]
   usuarios: Usuario[]
   permissoes: Permissoes
+  /** Regras do programa, das campanhas e da inadimplência, escritas pelo Raul na Administração. */
+  regras?: RegrasPrograma
+}
+
+/** Direitos do parceiro cliente que a inadimplência pode suspender. */
+export type Direito = 'verCampanhas' | 'verRanking' | 'indicar' | 'bonificacoes' | 'contarCampanhas' | 'premiacoes' | 'manterNivel'
+
+export interface RegrasPrograma {
+  /** Texto livre: "## " vira título, "- " vira item de lista. */
+  programa: string
+  campanhas: string
+  inadimplencia: {
+    toleranciaDias: number
+    /** Para cada direito: vale dentro da tolerância e vale depois dela. */
+    direitos: Record<Direito, { tolerancia: boolean; depois: boolean }>
+  }
 }
 
 export interface Sessao {

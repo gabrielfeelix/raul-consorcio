@@ -5,7 +5,7 @@
 import type { Campanha, Dados, Etapa, Evento, Indicacao, Nivel, Parceiro, Permissoes, TipoBem, Usuario } from './tipos'
 import { comissao, dataPagamento, ETAPA_POR_ID, nivelPorFechadas } from './regras'
 
-export const VERSAO_DADOS = 6
+export const VERSAO_DADOS = 7
 
 /** Proposta inicial de níveis. Valores provisórios: o Raul vai passar os definitivos. */
 export const NIVEIS_PADRAO: Nivel[] = [
@@ -24,12 +24,13 @@ function rng(seed: number) {
 }
 
 /** `indicador: true` = ainda não comprou com o Raul, então entra como parceiro indicador. */
-const PARCEIROS: Array<Omit<Parceiro, 'id' | 'desde' | 'convite' | 'viuTour'> & { diasDesde: number; indicador?: boolean }> = [
+const PARCEIROS: Array<Omit<Parceiro, 'id' | 'desde' | 'convite' | 'viuTour'> & { diasDesde: number; indicador?: boolean; atrasoDias?: number }> = [
   { nome: 'Mariana Albuquerque', telefone: '44999120034', email: 'mariana.alb@email.com', cidade: 'Maringá/PR', status: 'ativo', diasDesde: 300 },
   { nome: 'Carlos Henrique Prado', telefone: '44998771203', email: 'carlos.prado@email.com', cidade: 'Maringá/PR', status: 'ativo', diasDesde: 260 },
   { nome: 'Juliana Tavares', telefone: '44991345566', email: 'ju.tavares@email.com', cidade: 'Sarandi/PR', status: 'ativo', diasDesde: 210 },
   { nome: 'Rafael Monteiro', telefone: '44997650012', email: 'rafa.monteiro@email.com', cidade: 'Maringá/PR', status: 'ativo', diasDesde: 180 },
-  { nome: 'Patrícia Nogueira', telefone: '44996234478', email: 'patricia.n@email.com', cidade: 'Paiçandu/PR', status: 'ativo', diasDesde: 140 },
+  { nome: 'Patrícia Nogueira', telefone: '44996234478', email: 'patricia.n@email.com', cidade: 'Paiçandu/PR', status: 'ativo', diasDesde: 140, atrasoDias: 40 },
+  // ↑ parcela do consórcio em atraso há 40 dias: passou da tolerância de 31 (Raul, 14/12/2026)
   { nome: 'Eduardo Siqueira', telefone: '44995509981', email: 'edu.siqueira@email.com', cidade: 'Maringá/PR', status: 'ativo', diasDesde: 95 },
   { nome: 'Fernanda Lima', telefone: '44993128840', email: 'fe.lima@email.com', cidade: 'Londrina/PR', status: 'ativo', diasDesde: 50 },
   // parceiro indicador: indica, mas ainda não é cliente (Raul, 13/12/2026)
@@ -142,6 +143,7 @@ export function gerarExemplo(agora = new Date()): Dados {
     desde: iso(p.diasDesde, 10, agora),
     // sem clienteDesde o parceiro é indicador: indica e evolui de nível, sem campanhas nem prêmios
     clienteDesde: p.indicador ? undefined : iso(p.diasDesde + 30, 10, agora),
+    parcelaVencidaDesde: p.atrasoDias ? iso(p.atrasoDias, 10, agora) : undefined,
     convite: `cv${(i + 7) * 7919}`,
     // só o convidado (Thiago) ainda não viu o tour; o índice mudou quando entrou o Bruno
     viuTour: p.status !== 'convidado',
