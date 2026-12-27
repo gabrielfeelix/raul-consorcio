@@ -1,0 +1,39 @@
+# Banco do RC Connect (Supabase)
+
+Migrations em `plataforma/supabase/migrations`, na ordem do nome. Testes: `cd plataforma/supabase && npm i && npm test` (sobe tudo num Postgres em memória, não precisa de Supabase nem Docker).
+
+| Arquivo | O que tem |
+| --- | --- |
+| `…100_tabelas` | Tabelas, tipos e índices |
+| `…200_regras` | Quem é quem, nível, recorrência, inadimplência, ranking |
+| `…300_operacoes` | Funções que o app chama (contrato, parcela, pagamento, convite, campanha), avisos, rotina diária, auditoria |
+| `…400_seguranca` | RLS, permissões por tela, fotos e tempo real |
+| `…500_regras_iniciais` | Níveis, recorrência, benefícios, textos e campanhas em rascunho. Sem parceiro de exemplo |
+
+## Como funciona
+
+- **Senha** só existe no Supabase Auth. `equipe.id` é o usuário; `parceiros.usuario_id` fica vazio até o convite ser aceito.
+- **Cliente ou indicador** não é um campo: quem tem linha em `consorcios` é cliente.
+- **Dinheiro e etapa** só mudam pelas funções (`registrar_contrato`, `confirmar_parcela`, `registrar_pagamento`…). O app não tem permissão para alterar essas colunas direto.
+- **Permissão por tela** (`permissoes`) vale no banco, não só na interface.
+- **Rotina diária** (`app.rotina_diaria`, 00h10, pg_cron): apura campanhas que acabaram, abre a próxima edição, avisa as que começam e resolve os benefícios do dia.
+- **E-mails** entram na fila `emails`. O envio ainda precisa ser feito pelo servidor do app.
+
+## Como cada regra foi interpretada (confirmar com o Raul)
+
+As regras são a proposta dele de 18/12/2026. Valores e prazos se editam no app; estes pontos são decisão de modelagem:
+
+1. Contrato cancelado: a conversão continua contando para nível e campanha; só o saldo não pago some.
+2. Pessoa com várias cotas: conta uma vez. Cota fechada no mesmo dia da primeira usa o mesmo nível; cota posterior usa o nível do momento.
+3. Bimestre é o do calendário (jan–fev, mar–abr…). O adicional vale para as vendas do bimestre seguinte.
+4. Pagamento em Dobro: soma uma bonificação padrão inteira, sem recorrência, em cada venda com saldo aberto no encerramento, paga nas etapas que faltam.
+5. Resort: mínimo de 6 **conversões** (a primeira mensagem falava em indicações realizadas).
+6. Benefício com adimplência: 2 atrasos ou mais desde a última apuração perdem o próximo, e a conta zera.
+7. Subir a exigência de um nível não rebaixa quem já estava nele.
+8. Quem cancelou o consórcio sai das campanhas; quem quitou termina as que já tinham começado.
+
+## Para ligar no Supabase
+
+1. Criar o projeto (região São Paulo) e aplicar as migrations na ordem.
+2. Criar o login do Raul no Auth e a linha dele em `equipe` com função `admin`.
+3. Guardar URL, chave anon e chave service_role nas variáveis da Vercel. A service_role nunca vai para o navegador nem para o repositório.

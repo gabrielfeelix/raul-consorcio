@@ -201,3 +201,18 @@ Aprovado pelo Gabriel: logo A (Cinzel) e a home reorganizada. No ar em raul-plat
 - **Home do parceiro**: topo centralizado com selo do nível e um único CTA dourado; carta do próximo pagamento no meio, "A receber" e "Já recebido" (verde) dos lados; campanha do mês em quadrado com a foto inteira e o texto por cima; nível centralizado com o que muda no próximo e "se já fosse X"; outras campanhas em quadradinhos com foto; atalho para as indicações.
 - Cartões com `dark` na classe forçam os tokens escuros (carta e fotos ficam escuras no tema claro).
 - **Ajustes de 12/12 (noite):** fundo mais escuro e cinzas mais claros no escuro (`--dim #b3b3bb`, `--faint #8e8e97`); vidro com fundo escuro por baixo. Campanha do mês e nível viraram retângulos deitados (`lg:min-h-[380px]`), e o "se já fosse X" virou uma faixa dourada. Saiu o cartão "indicações feitas" da home. A tela de campanhas não estica mais a foto. A busca do topo é um campo de vidro com os resultados num dropdown, sem modal; no celular, a lupa abre a busca em tela cheia. O tema salvo agora fica em `rc-connect-tema`.
+
+## Rodada 27/12 — banco do RC Connect (modelado e testado, app ainda não ligado)
+
+**Feito:** ajustes rápidos no ar (diferença de tempo na calculadora, aviso de parcela em atraso, convite para virar cliente) e o banco inteiro em `plataforma/supabase`. Leia `docs/BANCO.md` antes de mexer.
+
+**O app ainda usa localStorage** e as regras antigas (4 níveis, valor fixo + por 100 mil, prazo por nível). Falta:
+
+1. Trocar `src/lib/loja.tsx` para ler e gravar no Supabase, chamando as funções do banco. Não repetir a conta de nível, comissão ou ranking no navegador.
+2. Login, convite (`/convite/[codigo]` com `ver_convite` e `aceitar_convite`), "Recuperar senha" (hoje o botão não faz nada) e criação de usuário da equipe pelo servidor.
+3. Telas a adaptar: níveis (5, sem valor fixo nem prazo), pagamentos (2 etapas por contrato, parcelas do indicado, suspenso, cancelado), ficha da indicação (várias cotas), campanhas (ranking no lugar de meta e sorteio), acesso do parceiro (consórcios e atrasos).
+4. Telas novas (mostrar referências ao Gabriel antes): ranking da campanha para o parceiro e programa de experiências.
+5. Tirar o que é só de demonstração: "Trocar de perfil", "restaurar exemplo", senhas e parceiros de `lib/exemplo.ts`, fotos do Unsplash, `WHATS_RAUL` fixo (usar `configuracoes.whatsapp`), avisos lidos e preferências no localStorage.
+6. Servidor que envia a fila de `emails`.
+
+**Depende do Gabriel/Raul:** acesso ao Supabase, confirmação das regras de 18/12, número do WhatsApp, fotos dos prêmios e as 11 fotos da LP.

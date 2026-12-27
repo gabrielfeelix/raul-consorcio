@@ -103,7 +103,7 @@ Next 16 + Tailwind 4, com a mesma linguagem visual do painel do CT Argel Riboli 
 cd plataforma/app && npm install && npm run dev   # http://localhost:3100
 ```
 
-- **Ainda sem banco.** Os dados são de exemplo e ficam no navegador (localStorage). A camada `src/lib/loja.tsx` concentra todas as ações, para trocar por Supabase sem mexer nas telas.
+- **App ainda não ligado ao banco.** Os dados são de exemplo e ficam no navegador (localStorage, em `src/lib/loja.tsx`). O banco já está modelado e testado em `supabase/` (ver [`docs/BANCO.md`](../docs/BANCO.md)).
 - **Login de demonstração:** abaixo do cartão de login há atalhos para entrar como Raul ou como parceiro. O parceiro Thiago (convite pendente) abre o onboarding guiado.
 - **Raul:** Início (dashboard com período), Indicações (quadro arrastável + lista), tela do lead, Parceiros (convite por e-mail e link para WhatsApp), Pagamentos, Relatórios (exporta CSV), Níveis e prêmios (configurável).
 - **Parceiro:** Início (nível, quanto falta, quando e quanto recebe), Indicar alguém (modal), Minhas indicações (só leitura, com passo a passo), Níveis e prêmios, onboarding guiado.
