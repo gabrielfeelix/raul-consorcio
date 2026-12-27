@@ -1,0 +1,35 @@
+---
+// A carta da calculadora (borda de ouro com luz correndo e desenho de cédula), para as LPs.
+const { tipo = "Carta de crédito", sub = "Imóvel", valor = "R$ 300.000", base = "240 meses", class: cls = "", ...resto } = Astro.props;
+const linhas = Array.from({ length: 9 }, (_, j) => {
+  const R = 70 + j * 16, a = 10 + j * 1.6; let d = "";
+  for (let i = 0; i <= 360; i++) { const t = (i / 360) * Math.PI * 2, r = R + a * Math.sin(18 * t + j * 0.45); d += `${i ? "L" : "M"}${(300 + r * Math.cos(t)).toFixed(1)},${(190 + r * Math.sin(t)).toFixed(1)}`; }
+  return d + "Z";
+});
+---
+<figure class:list={["carta", cls]} {...resto}>
+  <svg class="carta__g" viewBox="0 0 400 252" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">{linhas.map((d) => <path d={d} />)}</svg>
+  <div class="carta__t"><span><b data-c="tipo">{tipo}</b><small data-c="sub">{sub}</small></span><img src="/marca/simbolo-positivo.svg" alt="" width="46" height="34" /></div>
+  <p class="carta__v" data-c="valor">{valor}</p>
+  <p class="carta__b" data-c="base">{base}</p>
+</figure>
+<style is:global>
+  @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  @keyframes carta-borda { to { --ang: 360deg; } }
+  .carta { position: relative; width: min(540px, 100%); aspect-ratio: 1.586; border-radius: 24px; padding: var(--pc, clamp(18px, 2vw, 28px) clamp(20px, 2.2vw, 30px)); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; container-type: inline-size; color: #f5f3ef; background: linear-gradient(160deg, rgba(32, 29, 25, 0.8), rgba(16, 15, 14, 0.9) 70%); backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 rgba(244, 216, 134, 0.16), 0 0 44px -8px rgba(221, 176, 69, 0.38), 0 40px 80px -30px rgb(0 0 0 / 0.85); }
+  .carta::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: conic-gradient(from var(--ang, 0deg), #a8741a80 0deg, #a8741a80 40deg, #fbe9a6 80deg, #e9c15c 100deg, #a8741a80 150deg, #a8741a80 220deg, #f4d886 260deg, #a8741a80 310deg); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; z-index: 2; animation: carta-borda 9s linear infinite; }
+  .carta__g { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .carta__g path { fill: none; stroke: rgba(210, 173, 102, 0.12); stroke-width: 0.7; }
+  .carta > :not(svg) { position: relative; }
+  .carta__t { display: flex; justify-content: space-between; align-items: flex-start; }
+  .carta__t span { display: grid; font-size: clamp(13px, 3.1cqi, 17px); line-height: 1.35; }
+  .carta__t b { font-weight: 500; }
+  .carta__t small { font-size: 0.86em; color: #a3a09a; }
+  .carta__t img { width: 9.6cqi; height: auto; }
+  .carta__v { font-size: 11cqi; font-weight: 500; letter-spacing: -0.04em; line-height: 1.05; white-space: nowrap; }
+  .carta__b { font-size: clamp(12.5px, 2.9cqi, 16px); color: #c9c4ba; }
+  .carta.ganhou { color: #1a1204; background: linear-gradient(135deg, #fbe9a6 0%, #e9c15c 30%, #cf9d3a 62%, #b98326 80%, #e6c165 100%); box-shadow: inset 0 1px 0 #fff8dcb0, 0 0 70px -6px rgba(221, 176, 69, 0.6), 0 40px 80px -30px #000; }
+  .carta.ganhou .carta__g path { stroke: rgba(90, 58, 8, 0.2); }
+  .carta.ganhou :is(small, .carta__b) { color: #4b3508; }
+  .carta.ganhou img { filter: brightness(0) opacity(0.85); }
+</style>

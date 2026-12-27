@@ -217,15 +217,17 @@ Aprovado pelo Gabriel: logo A (Cinzel) e a home reorganizada. No ar em raul-plat
 
 **Depende do Gabriel/Raul:** acesso ao Supabase, confirmação das regras de 18/12, número do WhatsApp, fotos dos prêmios e as 11 fotos da LP.
 
-## Rodada 27/12 — LP em preto e dourado, 6 versões para escolher
+## Rodada 27/12 — LP em preto e dourado, 7 versões (a 10 é a que segue a calculadora)
 
 O Raul odeia fundo vermelho. A primeira leva (partículas, luz na foto e 3D) foi **recusada pelo Gabriel**: "culto alienígena", "textura credo", "cara de IA". Foi apagada (está no commit `1ce67b4`). Não voltar a efeito, 3D nem brilho.
 
-A segunda leva é foto real, cor chapada (preto, branco e `#edb83d`), Montserrat, texto curto e uma ferramenta útil já na primeira tela. No ar em https://raul-lp-versoes.vercel.app (`/lp/4/` até `/lp/9/`), projeto `raul-lp-versoes` no escopo `freela1`. A conta `gabrielbarbosa-8923`, dona do `raul-consorcio-modelos` e do `raul-consorcio-v3`, não está logada na CLI: para publicar na oficial, logar nela ou mudar o projeto de conta. **A LP oficial (`raul-consorcio-v3`) não mudou.**
+A segunda leva é foto real, cor chapada (preto, branco e `#edb83d`), Montserrat, texto curto e uma ferramenta útil já na primeira tela. No ar em https://raul-lp-versoes.vercel.app (`/lp/4/` até `/lp/10/`; a raiz abre a 10), projeto `raul-lp-versoes` no escopo `freela1`. A conta `gabrielbarbosa-8923`, dona do `raul-consorcio-modelos` e do `raul-consorcio-v3`, não está logada na CLI: para publicar na oficial, logar nela ou mudar o projeto de conta. **A LP oficial (`raul-consorcio-v3`) não mudou.**
 
 - **4, Quanto fica por mês:** simulador sobre a foto (casa, carro, máquina, reforma), total do consórcio contra o do banco, como funciona, Raul.
 - **5, Oi, eu sou o Raul:** a pessoa completa a frase ("Quero comprar uma casa de uns R$ 300 mil...") e recebe a resposta na hora. Depois "Às vezes eu digo não".
 - **6, Consórcio serve para você?:** três perguntas com cinco respostas possíveis, inclusive "não", e a tabela consórcio, banco e guardar sozinho.
+
+**Versão 10 (`/lp/10/`), a direção certa:** o Gabriel lembrou que a LP deve ter a cara da calculadora: escuro, dourado brilhante em degradê, fonte branca, foto da casa sumindo no preto, painel de vidro, e a **mesma ordem de seções da LP oficial** (abertura, Raul, como funciona, com o Raul, simulação, vídeos, dúvidas, final). A carta da calculadora virou `components/lp/Carta.astro` e atravessa as 5 etapas do "como funciona", ficando dourada na contemplação. A conta é a de `scripts/lp/conta.ts`.
 
 Terceira leva, pedida como "bem diferentes" da segunda (`/lp/7/`, `/lp/8/`, `/lp/9/`):
 
