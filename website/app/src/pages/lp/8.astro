@@ -1,0 +1,135 @@
+---
+import Lp from "../../layouts/Lp.astro";
+import Zap from "../../components/lp/Zap.astro";
+const cenas = [["casa", "Casa", "casa-noite"], ["carro", "Carro", "suv"], ["caminhao", "Caminhão", "caminhao"], ["terreno", "Terreno", "terreno"]];
+const temas: [string, string[]][] = [
+  ["Como funciona", ["Um grupo de pessoas paga uma parcela por mês. Todo mês, alguém do grupo recebe o valor inteiro e compra à vista. Todos recebem até o fim do plano.", "A sua vez chega por sorteio, ou por um lance, que é uma entrada que você oferece para receber antes."]],
+  ["Quanto custa", ["Não tem juros. Você paga a taxa de administração, o fundo de reserva e o seguro. A parcela é corrigida uma vez por ano, junto com o valor que você vai receber.", "Eu mostro cada número antes de você assinar qualquer coisa."]],
+  ["Tenho pressa", ["Então precisa de um bom lance, e mesmo assim não existe data garantida. Se você não pode esperar nem um pouco, o consórcio provavelmente não é o caminho, e eu te digo isso.", "No imóvel residencial, o FGTS pode ajudar no lance, dentro das regras da Caixa."]],
+  ["É seguro", ["O consórcio é regulado e fiscalizado pelo Banco Central. Trabalho só com administradoras autorizadas."]],
+];
+---
+<Lp title="Sua próxima conquista, sem juros | Raul Carvalho Consórcios">
+  <header slot="cab" class="barra">
+    <a href="#inicio" aria-label="Voltar ao início"><img src="/marca/horizontal-branco.svg" alt="Raul Carvalho Consórcios" width="168" height="40" /></a>
+    <a class="barra__z" href="#raul">Quem é o Raul</a>
+  </header>
+  <section class="palco" data-palco>
+    {cenas.map(([id, , f], i) => <picture data-cena={id} class:list={[{ on: i === 0 }]}><source media="(max-width: 700px)" srcset={`/img/lp/cena-${f}-m.webp`} /><img src={`/img/lp/cena-${f}.webp`} alt="" loading={i ? "lazy" : "eager"} fetchpriority={i ? "low" : "high"} /></picture>)}
+    <div class="pe">
+      <h1 data-h>Sua casa, sem pagar juros.</h1>
+      <div class="ficha" aria-live="polite">
+        <div><span>Valor</span><p class="passo"><button type="button" data-mais="-1" aria-label="Diminuir o valor"><i></i></button><b data-v>R$ 300 mil</b><button type="button" data-mais="1" aria-label="Aumentar o valor"><i></i><i></i></button></p></div>
+        <div><span>Por mês</span><p><b class="our" data-p>R$ 1.625</b></p></div>
+        <div class="ficha__t"><span>Tempo</span><p><b data-t>20 anos</b></p></div>
+        <Zap class="reto" texto="Quero esse" data-zap />
+      </div>
+      <nav class="troca" aria-label="O que você quer comprar">{cenas.map(([id, n], i) => <button type="button" data-ir={id} aria-pressed={String(i === 0)}>{n}</button>)}</nav>
+    </div>
+  </section>
+
+  <section class="temas" id="duvidas">
+    {temas.map(([t, ps]) => <details name="temas"><summary><h2>{t}</h2><i aria-hidden="true"></i></summary><div>{ps.map((p) => <p>{p}</p>)}</div></details>)}
+  </section>
+
+  <section class="quem" id="raul">
+    <img src="/img/lp/raul-noite.webp" alt="Raul Carvalho sorrindo durante uma conversa" width="900" height="1600" loading="lazy" />
+    <div><h2>Raul Carvalho cuida do seu plano, pessoalmente.</h2><p>Em Maringá ou por vídeo, para o Brasil todo.</p><Zap class="reto" texto="Falar com o Raul" /></div>
+  </section>
+  <p class="nota" data-nota></p>
+</Lp>
+
+<style>
+  .barra { position: absolute; z-index: 10; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 26px var(--l); --l: clamp(20px, 3.4vw, 56px); color: #fff; }
+  .barra img { height: 40px; width: auto; }
+  .barra__z { font-size: 16px; font-weight: 600; padding: 10px 0; }
+  .barra__z:hover { text-decoration: underline; text-underline-offset: 6px; }
+  .palco { --l: clamp(20px, 3.4vw, 56px); position: relative; height: 100svh; min-height: 640px; overflow: hidden; background: #000; }
+  .palco picture { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; }
+  .palco picture img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.07); transition: transform 2.4s cubic-bezier(0.16, 0.84, 0.3, 1); }
+  .palco .on { opacity: 1; }
+  .palco .on img { transform: none; }
+  [data-cena="casa"] img { object-position: 50% 42%; }
+  [data-cena="carro"] img { object-position: 50% 62%; }
+  [data-cena="caminhao"] img { object-position: 50% 66%; }
+  [data-cena="terreno"] img { object-position: 50% 60%; }
+  .palco::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, #000 0%, #000d 19%, #0006 40%, #0000 58%), linear-gradient(to bottom, #0009, #0000 20%); }
+  .pe { position: absolute; z-index: 2; inset: auto var(--l) 0; }
+  .pe h1 { font-size: clamp(40px, 6.1vw, 100px); font-weight: 650; letter-spacing: -0.055em; margin-bottom: clamp(24px, 3vw, 44px); }
+  .ficha { display: grid; grid-template-columns: auto auto auto 1fr; gap: 0 clamp(36px, 5vw, 88px); align-items: end; }
+  .ficha span:not(.bt span) { font-size: 16px; color: #c9c9c9; }
+  .ficha p { display: flex; align-items: center; gap: 14px; min-height: 48px; }
+  .ficha b { font-size: clamp(27px, 2.7vw, 42px); font-weight: 650; letter-spacing: -0.05em; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .our { color: var(--ouro); }
+  .passo b { min-width: 4.4em; text-align: center; }
+  .passo button { position: relative; width: 44px; height: 44px; border: 1.5px solid #fff9; flex: none; transition: background 0.15s, color 0.15s; }
+  .passo button:hover { background: #fff; color: #000; }
+  .passo button:disabled { opacity: 0.35; pointer-events: none; }
+  .passo i { position: absolute; inset: calc(50% - 1px) 13px auto; height: 2px; background: currentColor; }
+  .passo i + i { transform: rotate(90deg); }
+  .reto { border-radius: 0; min-height: 60px; }
+  .ficha .reto { justify-self: end; min-width: 220px; }
+  .troca { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: clamp(24px, 2.8vw, 40px); }
+  .troca button { padding: 20px 0 26px; text-align: left; font-size: 18px; font-weight: 600; color: #bbb; border-top: 2px solid #ffffff40; transition: color 0.2s, border-color 0.2s; }
+  .troca button:hover { color: #fff; }
+  .troca [aria-pressed="true"] { color: #fff; border-color: var(--ouro); }
+
+  .temas { padding: clamp(60px, 7vw, 110px) clamp(20px, 3.4vw, 56px); }
+  .temas details { border-bottom: 2px solid #ffffff2e; }
+  .temas summary { display: flex; justify-content: space-between; align-items: center; padding: clamp(16px, 1.7vw, 28px) 0; cursor: pointer; list-style: none; transition: color 0.2s; }
+  .temas summary::-webkit-details-marker { display: none; }
+  .temas summary:hover, .temas [open] summary { color: var(--ouro); }
+  .temas h2 { font-size: clamp(36px, 6.3vw, 100px); font-weight: 650; letter-spacing: -0.055em; }
+  .temas summary i { width: clamp(16px, 1.9vw, 28px); aspect-ratio: 1; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-20%, -20%); transition: transform 0.3s; flex: none; margin: 0 8px; }
+  .temas [open] summary i { transform: rotate(225deg) translate(-20%, -20%); }
+  .temas details div { display: grid; grid-template-columns: 1fr 1fr; gap: 20px clamp(32px, 5vw, 80px); padding: 6px 0 44px; max-width: 1080px; font-size: 20px; color: #dcdcdc; }
+
+  .quem { position: relative; min-height: min(880px, 58vw); display: grid; align-items: end; overflow: hidden; }
+  .quem img { position: absolute; inset: 0 0 0 auto; width: 64%; height: 100%; object-fit: cover; object-position: 50% 37%; mask-image: linear-gradient(to right, #0000 2%, #000 44%); }
+  .quem::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 22%; background: linear-gradient(#000, #0000); }
+  .quem div { position: relative; z-index: 2; padding: 0 clamp(20px, 3.4vw, 56px) clamp(40px, 5vw, 80px); width: min(820px, 62%); }
+  .quem p { margin: 20px 0 32px; font-size: 20px; }
+  .nota { padding: 40px clamp(20px, 3.4vw, 56px) 0; font-size: 14px; color: #a3a3a3; max-width: 100ch; }
+
+  @media (max-width: 900px) {
+    .ficha { grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+    .ficha > div:first-child { grid-column: 1 / -1; }
+    .passo { justify-content: space-between; }
+    .passo b { font-size: 32px; }
+    .ficha .reto { grid-column: 1 / -1; justify-self: stretch; }
+    .troca { grid-template-columns: 1fr 1fr 1.35fr 1fr; }
+    .troca button { font-size: 15px; padding: 14px 0 18px; }
+    .palco picture { inset: 0 0 34%; }
+    .palco::after { background: linear-gradient(to top, #000 34%, #000c 44%, #0000 66%), linear-gradient(to bottom, #000a, #0000 18%); }
+    .barra { padding-block: 16px; }
+    .barra img { height: 32px; }
+    .temas details div { grid-template-columns: 1fr; font-size: 17.5px; }
+    .quem { display: block; }
+    .quem img { position: static; width: 100%; height: 100vw; mask-image: linear-gradient(to top, #0000, #000 30%); }
+    .quem div { width: auto; margin-top: -40px; }
+  }
+</style>
+
+<script>
+  import { BENS, brl, conta, curto, nota, tempo, type Bem } from "../../scripts/lp/conta";
+  import { linkZap } from "../../scripts/lp/zap";
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const C: Record<string, { bem: Bem; h: string; um: string; v: number[]; i: number }> = {
+    casa: { bem: "casa", h: "Sua casa, sem pagar juros.", um: "uma casa", v: [150e3, 200e3, 250e3, 300e3, 400e3, 500e3, 650e3, 800e3, 1e6], i: 3 },
+    carro: { bem: "carro", h: "Seu carro, sem pagar juros.", um: "um carro", v: [40e3, 60e3, 80e3, 100e3, 130e3, 160e3, 200e3, 250e3, 300e3], i: 5 },
+    caminhao: { bem: "maquina", h: "Seu caminhão, sem pagar juros.", um: "um caminhão", v: [150e3, 250e3, 350e3, 450e3, 600e3, 800e3, 1e6], i: 3 },
+    terreno: { bem: "casa", h: "Seu terreno, sem pagar juros.", um: "um terreno", v: [80e3, 100e3, 150e3, 200e3, 300e3, 400e3, 600e3], i: 2 },
+  };
+  let cena = "casa";
+  function mostrar() {
+    const c = C[cena], v = c.v[c.i], r = conta(c.bem, v);
+    $("[data-h]").textContent = c.h; $("[data-v]").textContent = curto(v); $("[data-p]").textContent = brl(r.parcela); $("[data-t]").textContent = BENS[c.bem].prazo % 12 ? `${BENS[c.bem].prazo} meses` : tempo(BENS[c.bem].prazo); $("[data-nota]").textContent = nota(c.bem);
+    $<HTMLButtonElement>('[data-mais="-1"]').disabled = c.i === 0; $<HTMLButtonElement>('[data-mais="1"]').disabled = c.i === c.v.length - 1;
+    document.querySelectorAll<HTMLElement>("[data-cena]").forEach((p) => p.classList.toggle("on", p.dataset.cena === cena));
+    document.querySelectorAll<HTMLElement>("[data-ir]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ir === cena)));
+    $<HTMLAnchorElement>("[data-zap]").href = linkZap(`Oi Raul! Quero ${c.um} de ${curto(v)}, com parcela perto de ${brl(r.parcela)}. Pode me ajudar?`);
+  }
+  document.querySelectorAll<HTMLButtonElement>("[data-mais]").forEach((b) => b.addEventListener("click", () => { const c = C[cena]; c.i = Math.max(0, Math.min(c.v.length - 1, c.i + Number(b.dataset.mais))); mostrar(); }));
+  document.querySelectorAll<HTMLButtonElement>("[data-ir]").forEach((b) => b.addEventListener("click", () => { cena = b.dataset.ir!; mostrar(); }));
+  mostrar();
+</script>

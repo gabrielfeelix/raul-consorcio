@@ -1,0 +1,87 @@
+---
+import Lp from "../../layouts/Lp.astro";
+import Zap from "../../components/lp/Zap.astro";
+import Duvidas from "../../components/lp/Duvidas.astro";
+import { wa } from "../../data/site";
+import { conta, curto, nota } from "../../scripts/lp/conta";
+const c = conta("casa", 300e3);
+const MSG = "Oi Raul! Vim pelo site e queria conversar sobre consórcio.";
+---
+<Lp title="Sem juros | Raul Carvalho Consórcios" topo="ouro" menu={[["#conta", "A conta"], ["#como", "Como funciona"], ["#duvidas", "Dúvidas"]]}>
+  <section class="cartaz">
+    <h1>Sem juros.</h1>
+    <img src="/img/lp/raul-corte.webp" alt="Raul Carvalho sorrindo, de camisa branca" width="900" height="625" fetchpriority="high" />
+    <p class="cartaz__p">Casa, carro, caminhão ou reforma. No consórcio você paga por mês e compra à vista.</p>
+    <Zap class="bt--preto cartaz__z" texto="Falar com o Raul" />
+  </section>
+
+  <section class="num" id="conta">
+    <p class="num__a">Em <span class="tr" role="group" aria-label="Trocar o exemplo"><button type="button" data-ex="casa" aria-pressed="true">uma casa de R$ 300 mil</button><button type="button" data-ex="carro" aria-pressed="false">um carro de R$ 90 mil</button><button type="button" data-ex="maquina" aria-pressed="false">um trator de R$ 400 mil</button></span></p>
+    <p class="num__n" data-n aria-live="polite">{curto(c.diferenca)}</p>
+    <p class="num__b">é o que o banco cobra a mais que o consórcio.</p>
+    <p class="nota" data-nota>{nota("casa")}</p>
+  </section>
+
+  <section class="fala claro" id="como">
+    <p>Você entra num grupo <img src="/img/lp/familia-m.webp" alt="" width="900" height="600" loading="lazy" /> e paga uma parcela por mês. Todo mês, alguém recebe o valor inteiro, por sorteio ou por lance. Na sua vez, <img src="/img/lp/motorista-m.webp" alt="" width="900" height="600" loading="lazy" /> você compra à vista. E aí é só mudar. <img src="/img/lp/caixas-m.webp" alt="" width="900" height="600" loading="lazy" /></p>
+    <p class="fala__d">Lance é uma entrada que você oferece ao grupo para receber antes. Eu te ajudo a decidir a hora e o valor.</p>
+  </section>
+
+  <Duvidas titulo="Pode perguntar" />
+
+  <section class="tel">
+    <h2>Me chama. Quem responde sou eu.</h2>
+    <a href={wa(MSG)} data-msg={MSG} target="_blank" rel="noopener" aria-label="Chamar o Raul no WhatsApp, 44 99137-3569">44 99137-3569</a>
+    <p>WhatsApp do Raul, em Maringá e no Brasil todo</p>
+  </section>
+</Lp>
+
+<style>
+  .cartaz { position: relative; height: calc(100svh - 72px); min-height: 560px; max-height: 62vw; overflow: hidden; background: var(--ouro); color: #000; }
+  .cartaz h1 { position: absolute; inset: clamp(0px, 1vw, 20px) 0 auto; text-align: center; font-size: 19.9vw; font-weight: 800; letter-spacing: -0.075em; line-height: 0.98; white-space: nowrap; }
+  .cartaz img { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: min(69%, 43vw); width: auto; max-width: none; }
+  .cartaz__p { position: absolute; left: clamp(20px, 3.4vw, 56px); bottom: clamp(28px, 3.4vw, 52px); width: min(19vw, 300px); font-size: clamp(17px, 1.42vw, 22px); font-weight: 650; line-height: 1.35; letter-spacing: -0.025em; }
+  .cartaz__z { position: absolute; right: clamp(20px, 3.4vw, 56px); bottom: clamp(28px, 3.4vw, 52px); }
+
+  .num { padding: clamp(80px, 9vw, 150px) clamp(20px, 3.4vw, 56px); }
+  .num__a, .num__b { font-size: clamp(22px, 2.45vw, 42px); font-weight: 650; letter-spacing: -0.04em; line-height: 1.25; }
+  .tr { display: inline; }
+  .tr button { margin-right: 0.8em; font-weight: 650; color: #7d7d7d; transition: color 0.2s; }
+  .tr button:hover { color: #fff; }
+  .tr [aria-pressed="true"] { color: #fff; text-decoration: underline; text-decoration-color: var(--ouro); text-decoration-thickness: 0.09em; text-underline-offset: 0.2em; }
+  .num__n { font-size: 18.4vw; font-weight: 800; letter-spacing: -0.08em; line-height: 1.02; color: var(--ouro); white-space: nowrap; margin: 0.06em 0 0.1em -0.04em; font-variant-numeric: tabular-nums; }
+  .nota { margin-top: clamp(32px, 4vw, 60px); font-size: 14px; color: #a3a3a3; max-width: 92ch; }
+
+  .fala { padding: clamp(80px, 9vw, 150px) clamp(20px, 3.4vw, 56px); }
+  .fala p:first-child { font-size: clamp(35px, 6vw, 96px); font-weight: 700; letter-spacing: -0.055em; line-height: 1.13; text-wrap: wrap; }
+  .fala img { display: inline-block; vertical-align: -0.13em; height: 0.9em; width: 2em; object-fit: cover; border-radius: 0.2em; }
+  .fala__d { margin: clamp(32px, 4vw, 60px) 0 0 auto; max-width: 30em; font-size: 20px; }
+
+  .tel { background: var(--ouro); color: #000; padding: clamp(64px, 7vw, 120px) clamp(20px, 3.4vw, 56px); text-align: center; }
+  .tel h2 { font-size: clamp(24px, 3vw, 46px); }
+  .tel a { display: block; font-size: 12vw; font-weight: 800; letter-spacing: -0.055em; line-height: 1.2; white-space: nowrap; }
+  .tel a:hover { text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.12em; }
+  .tel p { font-size: 18px; font-weight: 600; }
+  .tel :focus-visible { outline-color: #000; }
+
+  @media (max-width: 760px) {
+    .cartaz { height: auto; max-height: none; min-height: 0; display: flex; flex-direction: column; padding: 0 20px 24px; }
+    .cartaz h1 { position: static; white-space: normal; width: min-content; margin: 0 auto; font-size: 35vw; line-height: 0.82; text-align: left; margin-left: -0.05em; padding-top: 6px; }
+    .cartaz img { position: relative; left: auto; transform: none; height: auto; width: calc(100% + 40px); margin: -12vw -20px 0; }
+    .cartaz__p { position: static; width: auto; order: 3; margin: 20px 0; font-size: 19px; }
+    .cartaz__z { position: static; order: 4; }
+    .tr { display: flex; flex-direction: column; align-items: flex-start; }
+    .fala p:first-child { line-height: 1.18; }
+    .fala__d { font-size: 18px; }
+  }
+</style>
+
+<script>
+  import { conta, curto, nota, type Bem } from "../../scripts/lp/conta";
+  const EX: Partial<Record<Bem, number>> = { casa: 300e3, carro: 90e3, maquina: 400e3 };
+  document.querySelectorAll<HTMLButtonElement>("[data-ex]").forEach((b) => b.addEventListener("click", () => {
+    const bem = b.dataset.ex as Bem;
+    document.querySelector("[data-n]")!.textContent = curto(conta(bem, EX[bem]!).diferenca); document.querySelector("[data-nota]")!.textContent = nota(bem);
+    document.querySelectorAll("[data-ex]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+  }));
+</script>

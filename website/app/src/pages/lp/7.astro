@@ -1,0 +1,177 @@
+---
+import Lp from "../../layouts/Lp.astro";
+import Zap from "../../components/lp/Zap.astro";
+import Duvidas from "../../components/lp/Duvidas.astro";
+import { brl, conta, curto, type Bem } from "../../scripts/lp/conta";
+type Item = { f: string; n: string; um: string; bem: Bem; tipo: string; v: number; a: string };
+const itens: (Item | "raul")[] = [
+  { f: "terrea", n: "Casa térrea", um: "uma casa térrea", bem: "casa", tipo: "imovel", v: 350e3, a: "4/5" },
+  { f: "polo", n: "Carro compacto", um: "um carro compacto", bem: "carro", tipo: "carro", v: 85e3, a: "4/3" },
+  { f: "sobrado", n: "Sobrado", um: "um sobrado", bem: "casa", tipo: "imovel", v: 650e3, a: "3/4" },
+  { f: "trator", n: "Trator", um: "um trator", bem: "maquina", tipo: "maquina", v: 300e3, a: "1/1" },
+  { f: "apto", n: "Apartamento de dois quartos", um: "um apartamento de dois quartos", bem: "casa", tipo: "imovel", v: 220e3, a: "1/1" },
+  { f: "terreno", n: "Terreno", um: "um terreno", bem: "casa", tipo: "imovel", v: 130e3, a: "4/5" },
+  "raul",
+  { f: "moto", n: "Moto", um: "uma moto", bem: "carro", tipo: "carro", v: 30e3, a: "3/2" },
+  { f: "suv", n: "SUV", um: "um SUV", bem: "carro", tipo: "carro", v: 160e3, a: "4/3" },
+  { f: "cozinha", n: "Reforma da cozinha", um: "uma reforma da cozinha", bem: "reforma", tipo: "reforma", v: 35e3, a: "4/3" },
+  { f: "caminhao", n: "Caminhão", um: "um caminhão", bem: "maquina", tipo: "maquina", v: 450e3, a: "3/2" },
+  { f: "predio", n: "Apartamento para alugar", um: "um apartamento para alugar", bem: "casa", tipo: "imovel", v: 180e3, a: "4/5" },
+  { f: "piscina", n: "Casa com piscina", um: "uma casa com piscina", bem: "casa", tipo: "imovel", v: 900e3, a: "3/2" },
+  { f: "sala", n: "Sala comercial", um: "uma sala comercial", bem: "casa", tipo: "imovel", v: 280e3, a: "3/2" },
+];
+const tipos = [["", "Tudo"], ["imovel", "Imóveis"], ["carro", "Carro e moto"], ["maquina", "Máquinas"], ["reforma", "Reforma"]];
+const faixas = [[1000, "Até R$ 1 mil"], [2000, "Até R$ 2 mil"], [4000, "Até R$ 4 mil"], [0, "Qualquer valor"]] as [number, string][];
+---
+<Lp title="Escolha o que você quer comprar | Raul Carvalho Consórcios" topo="branco" menu={[["#como", "Como funciona"], ["#duvidas", "Dúvidas"]]}>
+  <div class="claro">
+    <section class="ini">
+      <h1>O que cabe no seu mês?</h1>
+      <p>Escolha uma foto e veja quanto fica por mês, sem juros.</p>
+    </section>
+    <div class="filtro">
+      <div role="group" aria-label="Quanto você pode pagar por mês">{faixas.map(([v, t]) => <button type="button" data-ate={v} aria-pressed={String(v === 0)}>{t}</button>)}</div>
+      <label><span class="sr">O que você procura</span><select data-tipo>{tipos.map(([v, t]) => <option value={v}>{t}</option>)}</select></label>
+      <p aria-live="polite" data-qtd></p>
+    </div>
+    <div class="vit" data-vit>
+      {itens.map((i, k) => i === "raul"
+        ? <div class="it it--raul" style="view-transition-name:it-raul"><img src="/img/lp/raul-cafe.webp" alt="Raul Carvalho em uma cafeteria" width="1086" height="1448" loading="lazy" /><div><p>Quer outra coisa? Me fala que eu faço a conta.</p><Zap texto="Falar com o Raul" msg="Oi Raul! Vi a vitrine do site e quero comprar outra coisa. Pode fazer a conta para mim?" /></div></div>
+        : <button type="button" class="it" data-item={JSON.stringify(i)} data-p={conta(i.bem, i.v).parcela} data-t={i.tipo} style={`view-transition-name:it-${i.f}`}><img src={`/img/lp/v-${i.f}.webp`} alt="" style={`aspect-ratio:${i.a}`} width="900" height="700" loading={k > 5 ? "lazy" : "eager"} /><span class="it__n">{i.n}</span><span class="it__p"><b>{brl(conta(i.bem, i.v).parcela)}</b> por mês</span></button>)}
+      <p class="vazio" data-vazio hidden>Nada nesse valor aqui, mas dá para achar. Aumente um pouco a parcela ou me chama no WhatsApp.</p>
+    </div>
+  </div>
+
+  <section class="exp" id="como">
+    <h2>A foto é só um exemplo. Quem escolhe é você.</h2>
+    <div>
+      <p>Você entra num grupo e paga uma parcela por mês. Quando chega a sua vez, recebe o valor inteiro e compra à vista, de quem quiser e onde quiser.</p>
+      <p>A sua vez chega pelo sorteio, que acontece todo mês, ou por um lance, que é uma entrada que você oferece para receber antes. Eu te digo quando vale a pena.</p>
+    </div>
+  </section>
+  <div class="claro"><Duvidas titulo="Perguntas comuns" /></div>
+
+  <dialog class="det" data-det aria-labelledby="det-n">
+    <button type="button" class="det__x" data-fecha aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" /></svg></button>
+    <img data-d="f" alt="" />
+    <div class="det__t">
+      <h2 id="det-n" data-d="n"></h2>
+      <p class="det__v">Crédito de <span data-d="v"></span></p>
+      <p class="det__p"><b data-d="p"></b> por mês, em até <span data-d="m"></span></p>
+      <dl><div><dt>Total no consórcio</dt><dd data-d="c"></dd></div><div><dt>Total no banco</dt><dd data-d="b"></dd></div><div class="det__e"><dt>Fica com você</dt><dd data-d="e"></dd></div></dl>
+      <Zap texto="Quero esse plano" data-zap />
+      <p class="det__nota" data-d="nota"></p>
+    </div>
+  </dialog>
+</Lp>
+
+<style>
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ini { padding: clamp(34px, 5vw, 76px) var(--lado) clamp(24px, 2.6vw, 38px); }
+  .ini h1 { font-size: clamp(42px, 6.6vw, 104px); letter-spacing: -0.055em; }
+  .ini p { margin-top: 16px; font-size: clamp(18px, 1.5vw, 22px); color: #555; }
+  .filtro { position: sticky; top: 72px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 14px var(--lado); background: #fff; }
+  .filtro div { display: flex; gap: 8px; }
+  .filtro button, .filtro select { min-height: 48px; padding: 0 20px; border-radius: 10px; background: #f0f0f0; font-size: 16px; font-weight: 650; white-space: nowrap; }
+  .filtro button:hover { background: #e2e2e2; }
+  .filtro [aria-pressed="true"], .filtro [aria-pressed="true"]:hover { background: var(--ouro); }
+  .filtro select { appearance: none; border: 0; padding-right: 44px; background: #000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 18px center / 12px no-repeat; color: #fff; cursor: pointer; }
+  .filtro p { margin-left: auto; font-size: 15px; font-weight: 600; color: #555; }
+
+  .vit { columns: 4; column-gap: 20px; padding: 14px var(--lado) var(--vao); }
+  .it { display: block; width: 100%; break-inside: avoid; margin-bottom: 34px; text-align: left; }
+  .it[hidden] { display: none; }
+  .it > img { width: 100%; object-fit: cover; border-radius: 10px; height: auto; transition: filter 0.25s; }
+  button.it:hover > img { filter: brightness(0.86); }
+  .it__n { display: block; margin-top: 12px; font-size: 16px; font-weight: 500; color: #555; line-height: 1.3; }
+  .it__p { display: block; font-size: 17px; }
+  .it__p b { font-size: 23px; font-weight: 700; letter-spacing: -0.045em; }
+  .it--raul { position: relative; }
+  .it--raul > img { aspect-ratio: 3/4.6; object-position: 50% 60%; }
+  .it--raul::after { content: ""; position: absolute; inset: 0; border-radius: 10px; background: linear-gradient(to top, #000 8%, #000b 32%, #0000 58%); }
+  .it--raul div { position: absolute; z-index: 1; inset: auto 18px 18px; color: #fff; }
+  .it--raul p { font-size: 21px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.2; margin-bottom: 16px; }
+  .it--raul .bt { width: 100%; padding: 0 12px; border-radius: 10px; }
+  .vazio { font-size: 20px; font-weight: 600; max-width: 24em; }
+
+  .exp { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px clamp(36px, 7vw, 120px); padding: var(--vao) var(--lado); }
+  .exp p { font-size: 20px; }
+  .exp p + p { margin-top: 20px; }
+
+  .det { width: min(1080px, calc(100vw - 32px)); max-height: calc(100svh - 32px); padding: 0; border: 0; border-radius: 16px; overflow: auto; background: #fff; color: #000; }
+  .det::backdrop { background: #000c; }
+  .det[open] { display: grid; grid-template-columns: 1.1fr 1fr; animation: abre 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes abre { from { opacity: 0; transform: translateY(18px); } }
+  .det > img { width: 100%; height: 100%; min-height: 560px; object-fit: cover; }
+  .det__x { position: absolute; right: 14px; top: 14px; z-index: 2; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #f0f0f0; color: #000; }
+  .det__x svg { width: 20px; }
+  .det__t { padding: clamp(26px, 3.4vw, 46px); align-self: center; }
+  .det h2 { font-size: clamp(28px, 2.9vw, 42px); padding-right: 46px; }
+  .det__v { margin-top: 8px; color: #555; font-size: 18px; }
+  .det__p { margin: 26px 0 22px; font-size: 17px; font-weight: 600; }
+  .det__p b { display: block; font-size: clamp(50px, 5vw, 68px); font-weight: 700; letter-spacing: -0.06em; line-height: 1.05; }
+  .det dl { margin-bottom: 26px; font-size: 17px; }
+  .det dl div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1.5px solid #e4e4e4; }
+  .det dd { font-weight: 700; }
+  .det dl .det__e { background: var(--ouro); border: 0; margin: 0 -14px; padding: 13px 14px; border-radius: 8px; font-weight: 700; }
+  .det .bt { width: 100%; border-radius: 10px; background: #000; color: #fff; }
+  .det .bt:hover { background: #2b2b2b; }
+  .det__nota { margin-top: 18px; font-size: 13px; line-height: 1.45; color: #666; }
+
+  @media (max-width: 380px) { .it--raul :global(.bt svg) { display: none; } }
+  @media (max-width: 1180px) { .vit { columns: 3; } }
+  @media (max-width: 760px) {
+    .filtro { top: 62px; padding: 10px 0 10px; gap: 10px; }
+    .filtro div { overflow-x: auto; scrollbar-width: none; padding: 0 var(--lado); width: 100%; }
+    .filtro label { margin-left: var(--lado); }
+    .filtro p { margin: 0 var(--lado) 0 auto; }
+    .filtro button, .filtro select { min-height: 44px; font-size: 15px; padding-left: 16px; }
+    .filtro button { padding-right: 16px; }
+    .vit { columns: 2; column-gap: 12px; }
+    .it { margin-bottom: 26px; }
+    .it__n { font-size: 15px; }
+    .it__p { font-size: 14px; }
+    .it__p b { font-size: 20px; }
+    .it--raul > img { aspect-ratio: 1/2.1; object-position: 50% 0; }
+    .it--raul p { font-size: 17px; }
+    .it--raul div { inset: auto 10px 10px; }
+    .it--raul .bt { font-size: 14px; min-height: 48px; gap: 7px; }
+    .it--raul .bt { line-height: 1.1; }
+    .exp { grid-template-columns: 1fr; }
+    .exp p { font-size: 18px; }
+    .det { width: 100vw; max-width: none; margin: auto 0 0; max-height: 94svh; border-radius: 20px 20px 0 0; }
+    .det[open] { display: block; }
+    .det > img { height: 27svh; min-height: 0; }
+    .det__p { margin: 16px 0 14px; }
+    .det dl { margin-bottom: 18px; }
+  }
+</style>
+
+<script>
+  import { BENS, brl, conta, curto, nota, tempo } from "../../scripts/lp/conta";
+  import { linkZap } from "../../scripts/lp/zap";
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const tiles = [...document.querySelectorAll<HTMLElement>("[data-item]")], tipo = $<HTMLSelectElement>("[data-tipo]"), det = $<HTMLDialogElement>("[data-det]");
+  let ate = 0;
+  function filtrar(animar = true) {
+    const faz = () => {
+      let n = 0;
+      tiles.forEach((t) => { t.hidden = (ate > 0 && Number(t.dataset.p) > ate) || (tipo.value !== "" && t.dataset.t !== tipo.value); if (!t.hidden) n++; });
+      $("[data-qtd]").textContent = n === 1 ? "1 opção" : `${n} opções`; $("[data-vazio]").hidden = n > 0;
+    };
+    const d = document as Document & { startViewTransition?: (f: () => void) => unknown };
+    if (animar && d.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) d.startViewTransition(faz); else faz();
+  }
+  document.querySelectorAll<HTMLButtonElement>("[data-ate]").forEach((b) => b.addEventListener("click", () => { ate = Number(b.dataset.ate); document.querySelectorAll("[data-ate]").forEach((o) => o.setAttribute("aria-pressed", String(o === b))); filtrar(); }));
+  tipo.addEventListener("change", () => filtrar());
+  tiles.forEach((t) => t.addEventListener("click", () => {
+    const i = JSON.parse(t.dataset.item!), c = conta(i.bem, i.v), põe = (k: string, v: string) => ($(`[data-d="${k}"]`).textContent = v);
+    $<HTMLImageElement>('[data-d="f"]').src = `/img/lp/v-${i.f}.webp`;
+    põe("n", i.n); põe("v", curto(i.v)); põe("p", brl(c.parcela)); põe("m", tempo(BENS[i.bem as keyof typeof BENS].prazo)); põe("c", curto(c.total)); põe("b", curto(c.banco)); põe("e", curto(c.diferenca)); põe("nota", nota(i.bem));
+    $<HTMLAnchorElement>("[data-zap]").href = linkZap(`Oi Raul! Vi no site ${i.um} de ${curto(i.v)}, com parcela perto de ${brl(c.parcela)}. Quero saber como fazer.`);
+    det.showModal(); det.scrollTop = 0;
+  }));
+  $("[data-fecha]").addEventListener("click", () => det.close());
+  det.addEventListener("click", (e) => { if (e.target === det) det.close(); });
+  filtrar(false);
+</script>

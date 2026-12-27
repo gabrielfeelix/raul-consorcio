@@ -12,17 +12,19 @@ const ano = new Date().getFullYear();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content="Compre casa, carro ou máquina sem juros, com o Raul Carvalho do seu lado. Presencial em Maringá e online em todo o Brasil." />
-    <meta name="theme-color" content={topo === "ouro" ? "#edb83d" : "#000000"} />
+    <meta name="theme-color" content={{ ouro: "#edb83d", branco: "#ffffff" }[topo as string] ?? "#000000"} />
     <meta name="robots" content="noindex" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
-    <header class:list={["cab", `cab--${topo}`]}>
-      <a class="cab__logo" href="#inicio" aria-label="Voltar ao início"><img src={topo === "ouro" ? "/marca/horizontal-preto.svg" : "/marca/horizontal-dourado-negativo.svg"} alt="Raul Carvalho Consórcios" width="168" height="40" /></a>
-      <nav aria-label="Página">{menu.map(([h, t]) => <a href={h}>{t}</a>)}</nav>
-      <Zap class="bt--p" texto="WhatsApp" />
-    </header>
+    <slot name="cab">
+      <header class:list={["cab", `cab--${topo}`]}>
+        <a class="cab__logo" href="#inicio" aria-label="Voltar ao início"><img src={`/marca/horizontal-${{ ouro: "preto", branco: "positivo" }[topo as string] ?? "dourado-negativo"}.svg`} alt="Raul Carvalho Consórcios" width="168" height="40" /></a>
+        <nav aria-label="Página">{menu.map(([h, t]) => <a href={h}>{t}</a>)}</nav>
+        <Zap class="bt--p" texto="WhatsApp" />
+      </header>
+    </slot>
     <main id="inicio"><slot /></main>
     <footer class="rod">
       <img src="/marca/horizontal-dourado-negativo.svg" alt="" width="168" height="40" loading="lazy" />

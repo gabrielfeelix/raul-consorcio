@@ -217,15 +217,22 @@ Aprovado pelo Gabriel: logo A (Cinzel) e a home reorganizada. No ar em raul-plat
 
 **Depende do Gabriel/Raul:** acesso ao Supabase, confirmação das regras de 18/12, número do WhatsApp, fotos dos prêmios e as 11 fotos da LP.
 
-## Rodada 27/12 — LP em preto e dourado, 3 versões para escolher
+## Rodada 27/12 — LP em preto e dourado, 6 versões para escolher
 
 O Raul odeia fundo vermelho. A primeira leva (partículas, luz na foto e 3D) foi **recusada pelo Gabriel**: "culto alienígena", "textura credo", "cara de IA". Foi apagada (está no commit `1ce67b4`). Não voltar a efeito, 3D nem brilho.
 
-A segunda leva é foto real, cor chapada (preto, branco e `#edb83d`), Montserrat, texto curto e uma ferramenta útil já na primeira tela. No ar em https://raul-lp-versoes.vercel.app (`/lp/4/`, `/lp/5/`, `/lp/6/`), projeto `raul-lp-versoes` no escopo `freela1`. A conta `gabrielbarbosa-8923`, dona do `raul-consorcio-modelos` e do `raul-consorcio-v3`, não está logada na CLI: para publicar na oficial, logar nela ou mudar o projeto de conta. **A LP oficial (`raul-consorcio-v3`) não mudou.**
+A segunda leva é foto real, cor chapada (preto, branco e `#edb83d`), Montserrat, texto curto e uma ferramenta útil já na primeira tela. No ar em https://raul-lp-versoes.vercel.app (`/lp/4/` até `/lp/9/`), projeto `raul-lp-versoes` no escopo `freela1`. A conta `gabrielbarbosa-8923`, dona do `raul-consorcio-modelos` e do `raul-consorcio-v3`, não está logada na CLI: para publicar na oficial, logar nela ou mudar o projeto de conta. **A LP oficial (`raul-consorcio-v3`) não mudou.**
 
 - **4, Quanto fica por mês:** simulador sobre a foto (casa, carro, máquina, reforma), total do consórcio contra o do banco, como funciona, Raul.
 - **5, Oi, eu sou o Raul:** a pessoa completa a frase ("Quero comprar uma casa de uns R$ 300 mil...") e recebe a resposta na hora. Depois "Às vezes eu digo não".
 - **6, Consórcio serve para você?:** três perguntas com cinco respostas possíveis, inclusive "não", e a tabela consórcio, banco e guardar sozinho.
+
+Terceira leva, pedida como "bem diferentes" da segunda (`/lp/7/`, `/lp/8/`, `/lp/9/`):
+
+- **7, O que cabe no seu mês?:** vitrine branca com 13 fotos e o preço por mês, filtro por parcela e por tipo, detalhe com a comparação com o banco. Os itens e valores são exemplos, ficam no topo de `7.astro`.
+- **8, Cinema:** uma tela só, foto inteira, cantos retos, com valor, parcela e tempo embaixo (casa, carro, caminhão, terreno). Abaixo, quatro temas em letra grande e o Raul.
+- **9, Sem juros.:** cartaz dourado com letra gigante e o Raul recortado (`raul-corte.webp`), número enorme da diferença para o banco, frase com fotos no meio e o telefone gigante.
+
 - Base comum: `src/layouts/Lp.astro`, `src/styles/lp.css`, `src/components/lp/`, `src/scripts/lp/conta.ts` (a conta) e `zap.ts` (já leva o `?ref=` da indicação para o WhatsApp).
 - Fotos em `public/img/lp/`: `raul-*` são as duas que o Raul mandou em 26/12. As outras são do Pexels e do Unsplash, de uso livre.
 
