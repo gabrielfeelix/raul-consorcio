@@ -1,0 +1,21 @@
+/* LPs 11 e 12: preto, ouro em degradê (o mesmo da calculadora) e fonte branca. */
+:root { --hi: #f4d886; --tinta: #1a1204; --metal: linear-gradient(135deg, #fbe9a6 0%, #e9c15c 28%, #c8922b 58%, #a8741a 78%, #e6c165 100%); --suave: linear-gradient(135deg, #f8e3a0 0%, #e7c063 45%, #cf9d3a 100%); --letra: linear-gradient(100deg, #f8e29a 0%, #e4b851 40%, #cf9a35 75%, #e9c86e 100%); --cinza: #c6c1b7; --linha: rgba(255, 255, 255, 0.13); --lado: clamp(18px, 4.4vw, 72px); --vao: clamp(76px, 8.4vw, 128px); }
+body { background: #0a0908; color: #f7f5f1; }
+.dentro { max-width: 1280px; margin-inline: auto; }
+.ouro { background: var(--letra); background-clip: text; -webkit-background-clip: text; color: transparent; }
+.bt { border-radius: var(--rb, 8px); background: var(--metal); background-size: 170% 170%; color: var(--tinta); font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.65), 0 14px 34px -14px rgba(221, 176, 69, 0.65); transition: background-position 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.bt:hover { background: var(--metal); background-size: 170% 170%; background-position: 100% 100%; }
+.bt--v, .bt--v:hover { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); padding: 0 26px; }
+.bt--v:hover { box-shadow: inset 0 0 0 1.5px var(--hi); color: var(--hi); }
+.cab { background: rgba(10, 9, 8, 0.94); border-bottom: 1px solid var(--linha); }
+.rod { background: #000; padding-bottom: 104px; }
+.rod p { color: #a8a398; }
+.duv h2 { text-align: center; }
+.duv summary { font-size: clamp(18px, 1.5vw, 21px); font-weight: 600; letter-spacing: -0.015em; }
+.duv summary:hover, .duv [open] summary { color: var(--hi); }
+.duv summary i { color: #e4b851; }
+.duv details p { font-size: 17px; opacity: 1; color: var(--cinza); }
+.flut { position: fixed; z-index: 40; right: 22px; bottom: 22px; width: 62px; height: 62px; min-height: 0; padding: 0; border-radius: 50%; opacity: 0; transform: scale(0.8); transition: opacity 0.25s, transform 0.25s; }
+.flut.on { opacity: 1; transform: none; }
+.flut span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.flut svg { width: 32px; height: 32px; }

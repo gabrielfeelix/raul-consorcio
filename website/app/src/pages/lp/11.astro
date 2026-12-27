@@ -1,0 +1,188 @@
+---
+import Lp from "../../layouts/Lp.astro";
+import "../../styles/premium.css";
+import Zap from "../../components/lp/Zap.astro";
+import Duvidas from "../../components/lp/Duvidas.astro";
+import { BENS, brl, conta, curto, nota, tempo } from "../../scripts/lp/conta";
+const v = 300e3, c = conta("casa", v);
+const linhas = [
+  ["Entrada", "Não precisa", curto(c.entrada)],
+  ["Juros", "Não tem, só a taxa do consórcio", "12% ao ano"],
+  ["Parcela", `${brl(c.parcela)} por mês`, `${brl(c.parcelaBanco)} por mês`],
+  ["Tempo", tempo(BENS.casa.prazo), tempo(BENS.casa.mesesBanco)],
+  ["Total que você paga", curto(c.total), curto(c.banco)],
+  ["Quando recebe", "Por sorteio ou por lance", "Logo após a aprovação"],
+];
+const cartoes = [["casa", "Imóvel", "v-sobrado", 200e3, "Casa, apartamento, terreno ou construção."], ["carro", "Carro", "v-suv", 80e3, "Novo ou seminovo, para usar no dia a dia."], ["maquina", "Caminhão e máquina", "cena-caminhao-m", 300e3, "Para trabalhar e produzir mais."], ["reforma", "Reforma", "reforma-m", 30e3, "Material, mão de obra e projeto."]] as const;
+const trato = [["Eu começo ouvindo", "O que você quer comprar, para quando e quanto cabe no seu mês, sem apertar o resto."], ["Comparo as administradoras", "São as empresas que cuidam do grupo. Eu mostro a que serve para o seu caso."], ["Explico cada taxa", "Com os seus números na mesa. Você só assina quando entendeu tudo."], ["Fico até a compra", "Acompanho os sorteios e te ajudo a escolher a hora de dar um lance."]];
+const passos = [["/img/lp/caixas-m.webp", "Família sentada no chão da sala, entre caixas de mudança", "Você entra em um grupo", "São pessoas que também querem comprar. Todo mundo paga uma parcela por mês."], ["/img/raul-quadro.webp", "Raul explicando ao lado de um quadro", "Todo mês alguém recebe", "Sai por sorteio ou por lance, que é uma entrada que você oferece para receber antes."], ["/img/lp/familia-m.webp", "Família reunida no sofá de casa", "Na sua vez, você compra à vista", "O valor inteiro fica liberado e você negocia como quem paga à vista."]];
+---
+<Lp title="Raul Carvalho Consórcios | Compre sem pagar juros" menu={[["#comprar", "O que comprar"], ["#comparar", "Consórcio ou financiamento"], ["#raul", "O Raul"], ["#como", "Como funciona"], ["#duvidas", "Dúvidas"]]}>
+  <section class="ab">
+    <img class="ab__f" src="/img/raul-proposta.webp" alt="Raul Carvalho no escritório, apresentando uma proposta" width="1913" height="822" fetchpriority="high" />
+    <div class="ab__t">
+      <h1>Compre sua casa, seu carro ou sua máquina <span class="ouro">sem pagar juros de banco.</span></h1>
+      <p>O Raul Carvalho monta o seu consórcio, explica tudo antes de você assinar e acompanha até a compra.</p>
+    </div>
+    <form class="busca" id="simular" onsubmit="return false">
+      <label><span>Quero comprar</span><select data-bem><option value="casa">Imóvel</option><option value="carro">Carro</option><option value="maquina">Caminhão ou máquina</option><option value="reforma">Reforma</option></select></label>
+      <label><span>No valor de</span><select data-valor></select></label>
+      <p aria-live="polite"><span>Parcela perto de</span><b><i data-parcela>{brl(c.parcela)}</i> por mês</b></p>
+      <Zap texto="Quero essa simulação" data-zap />
+    </form>
+  </section>
+
+  <section class="nums" aria-label="Raul em números"><dl class="dentro"><div><dt>de experiência comercial</dt><dd>8 anos</dd></div><div><dt>atendidos com consórcio</dt><dd>+100 clientes</dd></div><div><dt>presencial em Maringá e online</dt><dd>Brasil todo</dd></div><div><dt>quem regula e fiscaliza o consórcio</dt><dd>Banco Central</dd></div></dl></section>
+
+  <section class="sec dentro" id="comprar">
+    <div class="cabeca"><h2>O que você quer conquistar?</h2><p>Escolha e veja quanto fica por mês.</p></div>
+    <div class="cards">{cartoes.map(([b, t, f, val, d]) => <a href="#simular" data-ir={b} data-v={val}><img src={`/img/lp/${f}.webp`} alt="" loading="lazy" width="900" height="1100" /><div><h3>{t}</h3><p>{d}</p><small>{curto(val)}</small><strong><span class="ouro">{brl(conta(b, val).parcela)}</span> por mês</strong></div></a>)}</div>
+  </section>
+
+  <section class="faixa" id="comparar">
+    <div class="dentro">
+      <div class="cabeca"><h2>A mesma casa de R$&nbsp;300&nbsp;mil, nos dois caminhos</h2></div>
+      <table><thead><tr><td></td><th scope="col">Consórcio com o Raul</th><th scope="col">Financiamento no banco</th></tr></thead><tbody>{linhas.map(([t, a, b]) => <tr><th scope="row">{t}</th><td>{a}</td><td>{b}</td></tr>)}</tbody></table>
+      <p class="dif">No consórcio, <b class="ouro">{curto(c.diferenca)}</b> ficam no seu bolso.</p>
+      <p class="mini">{nota("casa")}</p>
+    </div>
+  </section>
+
+  <section class="sec dentro raul" id="raul">
+    <figure><img src="/img/raul-trabalho.webp" alt="Raul Carvalho assinando um documento no escritório" loading="lazy" width="920" height="822" /></figure>
+    <div>
+      <h2>Com o Raul, você não assina nada sem entender</h2>
+      <blockquote>“Se o consórcio não for o melhor caminho para você, eu falo.”</blockquote>
+      <Zap texto="Conversar com o Raul" />
+    </div>
+    <dl>{trato.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+  </section>
+
+  <section class="sec dentro como" id="como">
+    <div class="cabeca"><h2>Como funciona o consórcio</h2></div>
+    <ol>{passos.map(([f, alt, t, d]) => <li><img src={f} alt={alt} loading="lazy" width="900" height="600" /><h3>{t}</h3><p>{d}</p></li>)}</ol>
+  </section>
+
+  <Duvidas />
+
+  <section class="fim"><img src="/img/lp/cena-casa-noite.webp" alt="" loading="lazy" width="2200" height="1467" /><div><h2>Sua próxima conquista começa com uma conversa</h2><p>Conte o que você quer comprar. O Raul responde com os números do seu caso.</p><Zap texto="Chamar o Raul no WhatsApp" /></div></section>
+  <Zap class="flut" texto="Falar no WhatsApp" />
+</Lp>
+
+<style is:global>
+  h1, h2 { letter-spacing: -0.035em; line-height: 1.1; }
+  h2 { font-size: clamp(31px, 3.5vw, 50px); }
+  .cab nav { gap: 26px; }
+  .cab .bt { border-radius: 6px; }
+  .sec { padding: var(--vao) var(--lado); scroll-margin-top: -30px; }
+  .dentro.sec { max-width: calc(1280px + 2 * var(--lado)); }
+  .cabeca { text-align: center; max-width: 880px; margin: 0 auto clamp(30px, 3.6vw, 52px); }
+  .cabeca p { margin-top: 14px; font-size: 19px; color: var(--cinza); }
+
+  .ab { position: relative; overflow: hidden; isolation: isolate; padding: clamp(60px, 7.4vw, 116px) var(--lado) clamp(28px, 3vw, 44px); min-height: min(calc(100svh - 72px), 860px); display: flex; flex-direction: column; justify-content: space-between; gap: 48px; }
+  .ab__f { position: absolute; z-index: -2; top: 0; left: 71%; transform: translateX(-37%); height: 100%; width: auto; max-width: none; object-fit: cover; }
+  .ab::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0a0908 34%, rgba(10, 9, 8, 0.8) 45%, rgba(10, 9, 8, 0.12) 62%, rgba(10, 9, 8, 0.3)), linear-gradient(transparent 45%, rgba(10, 9, 8, 0.92)); }
+  .ab__t { width: min(760px, 56%); position: relative; }
+  .ab h1 { font-size: clamp(36px, 4.35vw, 66px); font-weight: 700; }
+  .ab h1 .ouro { display: block; padding-bottom: 0.08em; }
+  .ab__t p { margin-top: 24px; font-size: clamp(18px, 1.4vw, 21px); color: #e2ddd3; max-width: 44ch; }
+  .busca { display: grid; grid-template-columns: 1.15fr 1fr 1.15fr auto; align-items: center; background: #14120f; border-radius: 10px; box-shadow: 0 0 0 1.5px #c8922b, 0 30px 70px -20px #000; padding: 14px 14px 14px 8px; scroll-margin-top: 50vh; }
+  .busca > :not(.bt) { padding: 6px 22px; border-right: 1px solid var(--linha); min-width: 0; }
+  .busca > p { border: 0 !important; }
+  .busca span { display: block; font-size: 14.5px; color: var(--cinza); }
+  .busca .bt span { color: inherit; font-size: 17px; }
+  .busca select { appearance: none; width: 100%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23e4b851' stroke-width='2.4'%3E%3Cpath d='m1 1 6 6 6-6'/%3E%3C/svg%3E") no-repeat right center; border: 0; padding: 4px 24px 4px 0; font-size: 20px; font-weight: 600; color: #fff; cursor: pointer; text-overflow: ellipsis; }
+  .busca option { background: #14120f; }
+  .busca b { font-size: 17px; font-weight: 600; white-space: nowrap; }
+  .busca i { font-style: normal; font-size: 27px; font-weight: 700; letter-spacing: -0.03em; color: var(--hi); }
+
+  .nums { background: var(--suave); color: var(--tinta); padding: 30px var(--lado); }
+  .nums dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .nums div { display: flex; flex-direction: column-reverse; justify-content: flex-end; text-align: center; }
+  .nums dd { font-size: clamp(23px, 2.3vw, 33px); font-weight: 700; letter-spacing: -0.035em; }
+  .nums dt { font-size: 15px; font-weight: 600; }
+
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .cards a { position: relative; overflow: hidden; border-radius: 8px; aspect-ratio: 3/4.5; display: flex; align-items: flex-end; isolation: isolate; box-shadow: inset 0 0 0 1px var(--linha); }
+  .cards img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  .cards a:nth-child(2) img { object-position: 74% 50%; } .cards a:nth-child(3) img { object-position: 47% 50%; } .cards a:nth-child(4) img { object-position: 72% 50%; }
+  .cards a::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 25%, rgba(8, 7, 6, 0.93) 68%); }
+  .cards a:hover img { transform: scale(1.05); }
+  .cards a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px #e4b851; opacity: 0; transition: opacity 0.2s; }
+  .cards a:hover::after { opacity: 1; }
+  .cards div { padding: 22px; }
+  .cards h3 { font-size: clamp(22px, 1.85vw, 27px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+  .cards p { margin: 7px 0 14px; font-size: 16px; line-height: 1.45; color: #ddd8ce; }
+  .cards small { display: block; font-size: 16px; font-weight: 600; } .cards strong { display: block; line-height: 1.25; font-size: 16.5px; font-weight: 600; } .cards .ouro { font-size: 27px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+
+  .faixa { background: #14120f; padding: var(--vao) var(--lado); scroll-margin-top: -30px; }
+  .faixa table { width: 100%; max-width: 1080px; margin: 0 auto; border-collapse: separate; border-spacing: 0; font-size: clamp(16px, 1.35vw, 19px); }
+  .faixa :is(td, th) { padding: 19px 26px; text-align: left; border-bottom: 1px solid var(--linha); }
+  .faixa tbody th { font-weight: 500; color: var(--cinza); padding-left: 0; }
+  .faixa thead th { font-size: clamp(17px, 1.5vw, 21px); font-weight: 700; }
+  .faixa :is(td, th):nth-child(2) { background: #211b10; border-inline: 1.5px solid #c8922b; font-weight: 700; }
+  .faixa thead th:nth-child(2) { background: var(--suave); color: var(--tinta); border-radius: 8px 8px 0 0; border-bottom: 0; }
+  .faixa tbody tr:last-child td:nth-child(2) { border-radius: 0 0 8px 8px; border-bottom: 1.5px solid #c8922b; }
+  .faixa tbody tr:nth-child(5) td { font-size: 1.3em; font-weight: 700; letter-spacing: -0.03em; } .faixa tbody tr:nth-child(5) td:nth-child(2) { color: var(--hi); }
+  .dif { margin-top: 38px; text-align: center; font-size: clamp(21px, 2.1vw, 30px); font-weight: 600; letter-spacing: -0.025em; }
+  .mini { margin: 18px auto 0; max-width: 92ch; text-align: center; font-size: 13.5px; color: #a8a398; }
+
+  .raul { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(32px, 5vw, 76px); align-items: center; }
+  .raul figure { position: relative; margin: 0 18px 18px 0; }
+  .raul figure::before { content: ""; position: absolute; inset: 18px -18px -18px 18px; border: 2px solid #c8922b; border-radius: 8px; }
+  .raul img { position: relative; width: 100%; height: auto; border-radius: 8px; }
+  .raul blockquote { margin: 22px 0 32px; font-size: clamp(20px, 1.7vw, 24px); line-height: 1.45; color: #e2ddd3; }
+  .raul dl { grid-column: 1/-1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px clamp(20px, 3vw, 44px); margin-top: 14px; }
+  .raul dt, .como h3 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 8px; }
+  .raul dt { color: var(--hi); }
+  .raul dd, .como p { font-size: 16.5px; color: var(--cinza); }
+  .como { padding-top: 0; }
+  .como ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(18px, 2.4vw, 34px); }
+  .como img { width: 100%; height: auto; aspect-ratio: 3/2; object-fit: cover; object-position: 30% 50%; border-radius: 8px; margin-bottom: 20px; filter: brightness(0.88); }
+  .como li:nth-child(2) img { object-position: 50% 9%; }
+  .duv { padding-top: 0; }
+
+  .fim { position: relative; isolation: isolate; overflow: hidden; text-align: center; padding: clamp(96px, 11vw, 170px) var(--lado); border-top: 2px solid #c8922b; }
+  .fim > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.32); }
+  .fim h2 { font-size: clamp(34px, 4.6vw, 66px); max-width: 15em; margin: 0 auto; }
+  .fim p { margin: 20px auto 34px; font-size: 20px; color: #e2ddd3; max-width: 42ch; }
+
+  @media (max-width: 1100px) { .ab__f { left: 78%; } .cab nav { display: none; } .cards { grid-template-columns: 1fr 1fr; } .cards a { aspect-ratio: 1/1.05; } .busca { grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; } .busca > :nth-child(2) { border: 0; } .raul dl { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 760px) {
+    .ab { padding-top: 0; gap: 26px; min-height: 0; }
+    .ab__f { position: static; transform: none; width: calc(100% + 2 * var(--lado)); margin: 0 calc(-1 * var(--lado)) -84px; height: 78vw; object-position: 30% 0; }
+    .ab::before { background: linear-gradient(transparent 28vw, #0a0908 77vw); }
+    .ab__f { z-index: -2; } .ab__t { width: auto; }
+    .ab h1 { font-size: clamp(31px, 8.7vw, 40px); }
+    .ab__t p { margin-top: 16px; }
+    .busca { grid-template-columns: 1fr; gap: 0; }
+    .busca > :not(.bt) { padding: 12px 6px; border: 0; border-bottom: 1px solid var(--linha); }
+    .busca .bt { margin-top: 12px; }
+    .nums dl { grid-template-columns: 1fr 1fr; gap: 24px 12px; }
+    .nums dt { font-size: 14px; line-height: 1.35; }
+    .cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--lado)); padding: 0 var(--lado) 12px; scroll-padding: var(--lado); }
+    .cards a { flex: 0 0 76vw; aspect-ratio: 3/3.9; scroll-snap-align: start; }
+    .faixa table, .faixa tbody { display: block; } .faixa thead { display: none; }
+    .faixa tr { display: grid; grid-template-columns: 1fr 1fr; padding: 16px 0; border-bottom: 1px solid var(--linha); gap: 6px 12px; }
+    .faixa tbody th { grid-column: 1/-1; padding: 0; border: 0; font-size: 15px; }
+    .faixa tbody td, .faixa tbody tr:last-child td:nth-child(2) { padding: 12px; border: 0; border-radius: 8px; background: #1e1b17; line-height: 1.35; font-size: 16px; }
+    .faixa tbody td:nth-child(2) { background: #2b220f; box-shadow: inset 0 0 0 1.5px #c8922b; }
+    .faixa tbody td::before { display: block; font-size: 13.5px; font-weight: 500; letter-spacing: 0; color: var(--cinza); content: "Banco"; } .faixa tbody td:nth-child(2)::before { content: "Consórcio"; }
+    .raul { grid-template-columns: 1fr; } .raul dl { grid-template-columns: 1fr; gap: 22px; }
+    .como ol { grid-template-columns: 1fr; gap: 38px; }
+    .fim .bt { width: 100%; padding: 0 12px; }
+  }
+</style>
+<script>
+  import { BENS, brl, conta, type Bem } from "../../scripts/lp/conta";
+  import { linkZap } from "../../scripts/lp/zap";
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const VAL: Record<Bem, number[]> = { casa: [100e3, 150e3, 200e3, 300e3, 400e3, 500e3, 700e3, 1e6], carro: [40e3, 60e3, 80e3, 100e3, 150e3, 200e3, 300e3], maquina: [100e3, 200e3, 300e3, 400e3, 500e3, 700e3, 1e6], reforma: [10e3, 20e3, 30e3, 50e3, 80e3, 100e3, 150e3] };
+  const sb = $<HTMLSelectElement>("[data-bem]"), sv = $<HTMLSelectElement>("[data-valor]"), z = $<HTMLAnchorElement>("[data-zap]");
+  const ver = () => { const b = sb.value as Bem, v = +sv.value, p = brl(conta(b, v).parcela); $("[data-parcela]").textContent = p; z.href = linkZap(`Oi Raul! Quero comprar ${BENS[b].um} de ${brl(v)}. No site a parcela ficou perto de ${p} por mês. Pode montar a minha simulação?`); };
+  const encher = (v?: number) => { const l = VAL[sb.value as Bem]; sv.replaceChildren(...l.map((x) => new Option(brl(x), String(x)))); sv.value = String(v ?? (l.includes(300e3) ? 300e3 : l[2])); if (sb.value === "carro" && !v) sv.value = "80000"; ver(); };
+  sb.addEventListener("change", () => encher()); sv.addEventListener("change", ver);
+  document.querySelectorAll<HTMLAnchorElement>("[data-ir]").forEach((a) => a.addEventListener("click", () => { sb.value = a.dataset.ir!; encher(+a.dataset.v!); }));
+  encher();
+  const fl = $(".flut"); new IntersectionObserver(([e]) => { fl.classList.toggle("on", !e.isIntersecting); fl.inert = e.isIntersecting; }).observe($(".ab"));
+</script>

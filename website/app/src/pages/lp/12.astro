@@ -1,0 +1,189 @@
+---
+import Lp from "../../layouts/Lp.astro";
+import "../../styles/premium.css";
+import Zap from "../../components/lp/Zap.astro";
+import Carta from "../../components/lp/Carta.astro";
+import Duvidas from "../../components/lp/Duvidas.astro";
+import { INSTAGRAM } from "../../data/site";
+import { BENS, brl, conta } from "../../scripts/lp/conta";
+const itens = [["Primeiro apartamento", "casa", 200e3, "v-apto"], ["Casa com piscina", "casa", 800e3, "v-piscina"], ["Terreno para construir", "casa", 150e3, "v-terreno"], ["SUV da família", "carro", 150e3, "v-suv"], ["Moto", "carro", 40e3, "v-moto"], ["Caminhão", "maquina", 500e3, "cena-caminhao-m"], ["Trator", "maquina", 350e3, "v-trator"], ["Cozinha nova", "reforma", 40e3, "v-cozinha"]] as const;
+const passos = [["Escolha a carta", "Você define o valor e o Raul acha o grupo certo entre várias administradoras."], ["Pague a parcela do mês", "Sem juros e sem entrada. A parcela é corrigida uma vez por ano."], ["Receba e compre à vista", "Por sorteio ou por lance, o valor inteiro sai para você comprar."]];
+---
+<Lp title="Raul Carvalho Consórcios | Escolha a sua carta de crédito">
+  <Fragment slot="cab">
+    <p class="aviso">Atendimento em Maringá e online para todo o Brasil</p>
+    <header class="loja"><nav aria-label="Página"><a href="#cartas">Cartas</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a></nav><a class="loja__l" href="#inicio" aria-label="Voltar ao início"><img src="/marca/horizontal-dourado-negativo.svg" alt="Raul Carvalho Consórcios" width="190" height="45" /></a><div><a class="loja__i" href={INSTAGRAM} target="_blank" rel="noopener">Instagram</a><Zap texto="WhatsApp" /></div></header>
+  </Fragment>
+
+  <section class="prod" id="carta">
+    <div class="gal">
+      <div class="gal__g"><img data-foto src="/img/lp/cena-casa-noite.webp" alt="" width="2200" height="1467" fetchpriority="high" /><Carta data-carta /></div>
+      <div class="gal__m" data-minis></div>
+    </div>
+    <div class="info">
+      <h1>Carta de crédito para <span data-nome>comprar seu imóvel</span></h1>
+      <div class="preco" aria-live="polite"><p data-valor>R$ 300.000</p><p class="preco__g"><span><i data-vezes>240x</i> de</span> <b class="ouro" data-parcela>R$ 1.625</b></p><p class="preco__s">sem juros e sem entrada</p></div>
+      <fieldset><legend>Para comprar</legend><div class="op">{[["casa", "Imóvel"], ["carro", "Carro ou moto"], ["maquina", "Máquina"], ["reforma", "Reforma"]].map(([b, t], i) => <label><input type="radio" name="bem" value={b} checked={i === 0} /><span>{t}</span></label>)}</div></fieldset>
+      <fieldset><legend>Valor da carta</legend><div class="op op--v" data-valores></div></fieldset>
+      <Zap class="info__z" texto="Quero essa carta" data-zap />
+      <p class="info__a">Você recebe o valor quando for sorteado ou der um lance. O Raul explica tudo antes de você assinar.</p>
+      <div class="mais">
+        <details name="p"><summary>O que está incluído na parcela<i></i></summary><p>O valor da carta, a taxa de administração e o fundo de reserva, que protege o grupo. <span data-taxa></span> O seguro entra à parte.</p></details>
+        <details name="p"><summary>Quando eu recebo o valor<i></i></summary><p>Todo mês o grupo sorteia quem recebe. Você também pode dar um lance, que é uma entrada que você oferece para receber antes. Não existe data garantida.</p></details>
+        <details name="p"><summary>Onde posso usar<i></i></summary><p data-uso></p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="cx" id="cartas">
+    <h2>Escolha pelo que você quer comprar</h2>
+    <div class="grade">{itens.map(([n, b, v, f]) => <a href="#carta" data-item={b} data-v={v} data-f={`/img/lp/${f}.webp`}><img src={`/img/lp/${f}.webp`} alt="" loading="lazy" width="900" height="720" /><h3>{n}</h3><p>{brl(v)}</p><strong>{BENS[b].prazo}x de {brl(conta(b, v).parcela)}</strong><small>sem juros</small></a>)}</div>
+  </section>
+
+  <section class="pessoa"><img src="/img/hero.webp" alt="Raul Carvalho conversando em sua mesa, com um notebook" loading="lazy" width="1914" height="822" /><div><h2>Quem cuida da sua carta é o Raul</h2><p>São 8 anos de experiência comercial e mais de 100 clientes atendidos com consórcio. Ele compara as administradoras, explica cada taxa e acompanha você até a compra.</p><Zap texto="Falar com o Raul" /></div></section>
+
+  <section class="cx" id="resumo">
+    <h2>Veja a conta lado a lado</h2>
+    <div class="contas">
+      <article class="nota nota--o"><h3>Com o Raul</h3><dl><div><dt data-bem-n>Imóvel</dt><dd data-r="v"></dd></div><div><dt>Juros</dt><dd>R$ 0</dd></div><div><dt>Taxas do consórcio</dt><dd data-r="t"></dd></div><div class="tot"><dt>Total</dt><dd data-r="tc"></dd></div></dl><p>Não precisa de entrada.</p></article>
+      <article class="nota"><h3>Financiado no banco</h3><dl><div><dt data-bem-n>Imóvel</dt><dd data-r="v"></dd></div><div><dt>Juros</dt><dd data-r="j"></dd></div><div class="tot"><dt>Total</dt><dd data-r="tb"></dd></div></dl><p data-ent></p></article>
+    </div>
+    <p class="eco">Você economiza <b class="ouro" data-r="d"></b></p>
+    <p class="mini" data-nota></p>
+  </section>
+
+  <section class="cx passos" id="como"><img src="/img/lp/familia.webp" alt="Família reunida no sofá de casa" loading="lazy" width="1800" height="1200" /><h2>Comprar assim é simples</h2><ol>{passos.map(([t, d]) => <li><h3>{t}</h3><p>{d}</p></li>)}</ol></section>
+
+  <Duvidas />
+  <section class="chama"><h2>Não sabe qual carta escolher? O Raul te ajuda.</h2><Zap texto="Chamar no WhatsApp" /></section>
+  <div class="fixa" data-fixa inert><p><span data-f1></span><b data-f2></b></p><Zap texto="Quero essa carta" data-zap /></div>
+</Lp>
+
+<style is:global>
+  :root { --rb: 99px; --lado: clamp(16px, 3.4vw, 56px); }
+  h1, h2 { letter-spacing: -0.035em; line-height: 1.1; font-weight: 600; }
+  h2 { font-size: clamp(29px, 3.1vw, 45px); }
+  .aviso { background: var(--suave); color: var(--tinta); text-align: center; font-size: 14.5px; font-weight: 600; padding: 9px 12px; }
+  .loja { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 82px; padding: 0 var(--lado); background: rgba(10, 9, 8, 0.95); border-bottom: 1px solid var(--linha); }
+  .loja nav, .loja div { display: flex; gap: 28px; align-items: center; font-weight: 600; font-size: 15.5px; }
+  .loja div { justify-content: flex-end; }
+  .loja a:not(.bt):hover { color: var(--hi); }
+  .loja__l img { height: 44px; width: auto; }
+  .loja .bt { min-height: 44px; padding: 0 20px 0 15px; font-size: 15px; gap: 8px; } .loja .bt svg { width: 19px; }
+  #inicio { max-width: 1500px; margin: 0 auto; }
+
+  .prod { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: clamp(28px, 3.6vw, 60px); padding: clamp(18px, 2.2vw, 34px) var(--lado) var(--vao); align-items: start; scroll-margin-top: 82px; }
+  .gal { position: sticky; top: 100px; display: grid; gap: 12px; }
+  .gal__g { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 1.24; max-height: calc(100svh - 270px); min-height: 380px; width: 100%; background: #14120f; }
+  .gal__g > img { width: 100%; height: 100%; object-fit: cover; }
+  .gal__g::after { content: ""; position: absolute; inset: 0; background: linear-gradient(200deg, transparent 45%, rgba(8, 7, 6, 0.72)); pointer-events: none; }
+  .gal__g .carta { position: absolute; z-index: 1; left: clamp(14px, 2vw, 30px); bottom: clamp(14px, 2vw, 30px); width: clamp(200px, 47%, 380px); border-radius: 18px; --pc: 4.4% 4.8%; }
+  .gal__m { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .gal__m button { border-radius: 12px; overflow: hidden; aspect-ratio: 1.6; box-shadow: 0 0 0 1px var(--linha); }
+  .gal__m img { width: 100%; height: 100%; object-fit: cover; opacity: 0.62; transition: opacity 0.2s; }
+  .gal__m :is(button:hover, [aria-pressed="true"]) img { opacity: 1; }
+  .gal__m [aria-pressed="true"] { box-shadow: 0 0 0 2.5px #e4b851; }
+  .info h1 { font-size: clamp(27px, 2.5vw, 37px); }
+  .preco { margin: 20px 0 26px; padding-bottom: 24px; border-bottom: 1px solid var(--linha); }
+  .preco > p:first-child { font-size: 20px; color: var(--cinza); }
+  .preco__g { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; line-height: 1.12; }
+  .preco__g span { font-size: clamp(22px, 2vw, 29px); font-weight: 600; } .preco__g i { font-style: normal; }
+  .preco__g b { font-size: clamp(50px, 5vw, 74px); font-weight: 700; letter-spacing: -0.055em; padding-right: 0.06em; white-space: nowrap; }
+  .preco__s { font-size: 19px; font-weight: 600; margin-top: 4px; }
+  .info legend { font-weight: 600; margin-bottom: 11px; }
+  .info fieldset + fieldset { margin-top: 24px; }
+  .op { display: flex; flex-wrap: wrap; gap: 9px; }
+  .op label { position: relative; cursor: pointer; }
+  .op input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+  .op span { display: grid; place-items: center; min-height: 50px; padding: 0 19px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.26); font-size: 16px; font-weight: 600; }
+  .op label:hover span { box-shadow: inset 0 0 0 1.5px var(--hi); }
+  .op input:checked + span { background: var(--suave); color: var(--tinta); box-shadow: none; }
+  .op input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
+  .info__z { width: 100%; min-height: 64px; margin-top: 30px; font-size: 19px; }
+  .info__a { margin: 14px 0 24px; font-size: 15.5px; color: var(--cinza); text-align: center; }
+  .mais details { border-top: 1px solid var(--linha); } .mais details:last-child { border-bottom: 1px solid var(--linha); }
+  .mais summary { display: flex; justify-content: space-between; align-items: center; padding: 17px 0; font-weight: 600; cursor: pointer; list-style: none; } .mais summary::-webkit-details-marker { display: none; }
+  .mais summary i { width: 10px; height: 10px; border: solid #e4b851; border-width: 0 2.5px 2.5px 0; transform: translateY(-3px) rotate(45deg); margin-right: 4px; } .mais [open] summary i { transform: translateY(2px) rotate(225deg); }
+  .mais p { padding-bottom: 18px; font-size: 16px; color: var(--cinza); }
+
+  .cx { padding: 0 var(--lado) var(--vao); scroll-margin-top: 110px; }
+  .cx > h2 { text-align: center; margin-bottom: clamp(26px, 3vw, 44px); }
+  .grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px 18px; }
+  .grade img { width: 100%; height: auto; aspect-ratio: 1.18; object-fit: cover; border-radius: 16px; margin-bottom: 15px; transition: box-shadow 0.2s, filter 0.2s; filter: brightness(0.9); }
+  .grade a:hover img { box-shadow: 0 0 0 2.5px #e4b851; filter: none; }
+  .grade h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+  .grade p { color: var(--cinza); font-size: 16px; } .grade strong { display: block; font-size: 20px; font-weight: 700; letter-spacing: -0.03em; color: var(--hi); } .grade small { font-size: 15px; color: var(--cinza); }
+
+  .pessoa { position: relative; margin: 0 var(--lado) var(--vao); border-radius: 24px; overflow: hidden; isolation: isolate; min-height: clamp(440px, 41vw, 620px); display: grid; align-items: center; box-shadow: 0 0 0 1px #c8922b80; }
+  .pessoa > img { position: absolute; z-index: -1; inset: 0 0 0 auto; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: translateX(19%); mask-image: linear-gradient(90deg, #0000 12%, #000 38%); }
+  .pessoa { background: #15161a; }
+  .pessoa div { width: min(520px, 46%); margin-left: clamp(24px, 4.6vw, 76px); }
+  .pessoa p { margin: 18px 0 30px; font-size: 18px; color: #e2ddd3; }
+
+  .contas { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 1060px; margin: 0 auto; align-items: center; }
+  .nota { background: #171512; border-radius: 20px; padding: clamp(22px, 2.6vw, 38px); }
+  .nota--o { background: var(--suave); color: var(--tinta); padding-block: clamp(30px, 3.6vw, 54px); box-shadow: 0 0 70px -14px rgba(221, 176, 69, 0.5); }
+  .nota h3 { font-size: 23px; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 14px; }
+  .nota dl div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px dashed color-mix(in srgb, currentColor 32%, transparent); font-size: 17px; }
+  .nota dd { font-weight: 600; white-space: nowrap; } .nota .tot { border: 0; align-items: baseline; padding-top: 18px; font-weight: 700; } .nota .tot dd { font-size: clamp(27px, 3vw, 42px); font-weight: 700; letter-spacing: -0.045em; }
+  .nota p { margin-top: 6px; font-size: 15.5px; opacity: 0.85; }
+  .eco { text-align: center; margin-top: 34px; font-size: clamp(21px, 2vw, 28px); font-weight: 600; letter-spacing: -0.02em; } .eco b { font-size: 1.35em; white-space: nowrap; }
+  .mini { margin: 14px auto 0; max-width: 92ch; text-align: center; font-size: 13.5px; color: #a8a398; }
+
+  .passos > img { width: 100%; height: clamp(260px, 36vw, 540px); object-fit: cover; object-position: 50% 32%; border-radius: 24px; margin-bottom: clamp(34px, 4vw, 58px); filter: brightness(0.86); }
+  .passos ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px clamp(20px, 4vw, 64px); text-align: center; }
+  .passos li h3 { font-size: 22px; font-weight: 600; letter-spacing: -0.025em; margin-bottom: 8px; } .passos li p { color: var(--cinza); max-width: 34ch; margin: 0 auto; }
+  .duv { padding-top: 0; }
+  .chama { text-align: center; padding: 0 var(--lado) var(--vao); } .chama h2 { max-width: 17em; margin: 0 auto 30px; }
+
+  .fixa { position: fixed; z-index: 30; inset: auto 0 0; display: flex; justify-content: center; align-items: center; gap: 30px; padding: 11px var(--lado); background: rgba(16, 14, 11, 0.97); border-top: 1px solid #c8922b; transform: translateY(105%); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+  .fixa.on { transform: none; }
+  .fixa p { line-height: 1.25; } .fixa span { font-size: 14.5px; color: var(--cinza); display: block; } .fixa b { font-size: 19px; color: var(--hi); letter-spacing: -0.02em; white-space: nowrap; } .fixa .bt { min-height: 50px; } .fixa .bt span { color: inherit; font-size: 16px; }
+
+  @media (max-width: 1000px) { .prod { grid-template-columns: minmax(0, 1fr); } .gal { position: static; } .gal__g { aspect-ratio: 1.5; max-height: none; min-height: 0; } .grade { grid-template-columns: 1fr 1fr; } .loja nav { display: none; } .loja { grid-template-columns: auto 1fr; height: 66px; } .loja__l { order: -1; } .loja__l img { height: 36px; } .loja__i { display: none; } }
+  @media (max-width: 700px) {
+    .aviso { font-size: 13px; }
+    .gal__g { aspect-ratio: 1.22; } .gal__m { gap: 8px; } .gal__g .carta { width: 62%; border-radius: 14px; }
+    .op { display: grid; grid-template-columns: 1fr 1fr; } .op span { padding: 0 8px; }
+    .grade { gap: 26px 12px; } .grade h3 { font-size: 16px; line-height: 1.25; } .grade strong { font-size: 16.5px; } .grade img { border-radius: 12px; }
+    .pessoa { display: block; } .pessoa > img { position: static; height: 64vw; transform: none; object-position: 56% 0; mask-image: linear-gradient(#000 60%, #0000); } .pessoa div { width: auto; margin: 0; padding: 8px 22px 28px; } .pessoa .bt { width: 100%; }
+    .contas { grid-template-columns: 1fr; } .passos ol { grid-template-columns: 1fr; }
+    .chama .bt { width: 100%; }
+    .aviso { letter-spacing: -0.02em; } .nota dl div { font-size: 16px; gap: 10px; }
+    .fixa { justify-content: space-between; gap: 10px; } .fixa .bt { padding: 0 16px 0 13px; } .fixa .bt span { font-size: 14.5px; } .fixa b { font-size: 16px; } .fixa span { font-size: 13px; }
+  }
+  @media (max-width: 370px) { .nota { padding-inline: 16px; } .nota dl div { font-size: 15px; letter-spacing: -0.02em; } .aviso { font-size: 12px; } }
+</style>
+<script>
+  import { BENS, brl, conta, curto, nota, type Bem } from "../../scripts/lp/conta";
+  import { linkZap } from "../../scripts/lp/zap";
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!, $$ = <T extends HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
+  const P = (n: string) => `/img/lp/${n}.webp`;
+  const T: Record<Bem, { n: string; s: string; f: string[]; v: number[]; uso: string }> = {
+    casa: { n: "comprar seu imóvel", s: "Imóvel", f: ["cena-casa-noite", "v-apto", "v-piscina", "v-terreno"].map(P), v: [150e3, 200e3, 300e3, 500e3, 800e3, 1e6], uso: "Casa, apartamento, terreno, construção ou reforma, novo ou usado, em qualquer cidade do Brasil." },
+    carro: { n: "comprar seu carro ou moto", s: "Carro ou moto", f: ["cena-suv", "v-polo", "v-moto", "motorista"].map(P), v: [40e3, 60e3, 90e3, 120e3, 150e3, 250e3], uso: "Carro ou moto, novo ou seminovo, na loja ou com o vendedor que você escolher, dentro das regras do grupo." },
+    maquina: { n: "comprar sua máquina", s: "Máquina", f: ["cena-caminhao", "v-trator", "v-caminhao", "cena-terreno"].map(P), v: [150e3, 250e3, 350e3, 500e3, 800e3, 1e6], uso: "Caminhão, trator, implemento ou máquina para o seu trabalho, dentro das regras do grupo." },
+    reforma: { n: "fazer sua reforma", s: "Reforma", f: ["reforma", "v-cozinha", "v-sala", "caixas"].map(P), v: [20e3, 40e3, 60e3, 80e3, 100e3, 150e3], uso: "Material, mão de obra e projeto da sua reforma, dentro das regras do grupo." },
+  };
+  let bem: Bem = "casa", valor = 300e3; const foto = $<HTMLImageElement>("[data-foto]"), minis = $("[data-minis]"), carta = $("[data-carta]");
+  const abre = (f: string) => { foto.src = f; [...minis.children].forEach((b) => b.setAttribute("aria-pressed", String((b as HTMLElement).dataset.f === f))); };
+  function conjunto(b: Bem, v = T[b].v[2], f = T[b].f[0]) {
+    bem = b; valor = v; const fs = T[b].f.includes(f) ? T[b].f : [f, ...T[b].f.slice(0, 3)];
+    minis.replaceChildren(...fs.map((s, i) => { const x = document.createElement("button"); x.type = "button"; x.dataset.f = s; x.setAttribute("aria-label", `Ver foto ${i + 1}`); x.innerHTML = `<img src="${s.replace("cena-casa-noite", "cena-casa-noite-m").replace("cena-suv.", "cena-suv-m.").replace("cena-caminhao.", "cena-caminhao-m.")}" alt="">`; x.addEventListener("click", () => abre(s)); return x; })); abre(f);
+    $("[data-valores]").replaceChildren(...[...new Set([...T[b].v, v])].sort((x, y) => x - y).map((n) => { const l = document.createElement("label"); l.innerHTML = `<input type="radio" name="valor" value="${n}"${n === v ? " checked" : ""}><span>${n >= 1e6 ? "R$ 1 milhão" : `R$ ${n / 1e3} mil`}</span>`; l.firstElementChild!.addEventListener("change", () => { valor = n; ver(); }); return l; }));
+    $<HTMLInputElement>(`[name=bem][value=${b}]`).checked = true; $("[data-nome]").textContent = T[b].n; $("[data-uso]").textContent = T[b].uso; ver();
+  }
+  function ver() {
+    const c = conta(bem, valor), b = BENS[bem], p = brl(c.parcela), x = `${b.prazo}x`;
+    $("[data-valor]").textContent = brl(valor); $("[data-vezes]").textContent = x; $("[data-parcela]").textContent = p;
+    ([["sub", T[bem].s], ["valor", brl(valor)], ["base", `${b.prazo} meses`]] as const).forEach(([k, t]) => (carta.querySelector(`[data-c=${k}]`)!.textContent = t));
+    $("[data-taxa]").textContent = `Nesta estimativa, as taxas somam ${Math.round(b.taxa * 100)}% em ${b.prazo} meses.`;
+    const r: Record<string, number> = { v: valor, t: c.total - valor, tc: c.total, j: c.banco - valor, e: c.entrada, tb: c.banco, d: c.diferenca }; $$("[data-r]").forEach((e) => (e.textContent = curto(r[e.dataset.r!]))); $("[data-ent]").textContent = c.entrada ? `Desse total, ${curto(c.entrada)} são de entrada.` : "Sem entrada, com juros mais altos."; $$("[data-bem-n]").forEach((e) => (e.textContent = T[bem].s)); $("[data-nota]").textContent = nota(bem);
+    $("[data-f1]").textContent = `Carta de ${brl(valor)}`; $("[data-f2]").textContent = `${x} de ${p}`;
+    const h = linkZap(`Oi Raul! Quero uma carta de ${brl(valor)} para ${T[bem].n}. No site ficou ${x} de ${p}. Pode me explicar?`); $$<HTMLAnchorElement>("[data-zap]").forEach((a) => (a.href = h));
+  }
+  $$<HTMLInputElement>("[name=bem]").forEach((i) => i.addEventListener("change", () => conjunto(i.value as Bem)));
+  $$("[data-item]").forEach((a) => a.addEventListener("click", () => conjunto(a.dataset.item as Bem, +a.dataset.v!, a.dataset.f)));
+  const fx = $("[data-fixa]"); new IntersectionObserver(([e]) => { const on = !e.isIntersecting && e.boundingClientRect.top < 0; fx.classList.toggle("on", on); fx.inert = !on; }).observe($(".info__z"));
+  conjunto("casa");
+</script>
