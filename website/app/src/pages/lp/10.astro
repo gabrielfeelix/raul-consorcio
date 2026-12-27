@@ -37,7 +37,7 @@ const perguntas = [
   </header>
 
   <section class="hero palco">
-    <img class="hero__f" src="/img/lp/raul-noite.webp" alt="Raul Carvalho sorrindo durante uma conversa" width="900" height="1600" fetchpriority="high" />
+    <img class="hero__f" src="/img/hero.webp" alt="Raul Carvalho explicando um plano no escritório" width="1914" height="822" fetchpriority="high" />
     <div class="hero__t">
       <h1>Seu próximo grande passo começa com um plano.</h1>
       <p>Casa, carro ou máquina, sem pagar juros de banco. Eu monto o plano com você e acompanho até a compra.</p>
@@ -149,7 +149,7 @@ const perguntas = [
   .barra__z { justify-self: end; min-height: 46px; padding: 0 20px 0 15px; font-size: 15px; border-radius: 99px; gap: 8px; }
 
   .hero { margin: 0 clamp(12px, 1.2vw, 18px); height: calc(100svh - 98px); min-height: 600px; max-height: 960px; display: grid; align-items: center; }
-  .hero__f { position: absolute; z-index: -1; right: 0; top: 0; width: 56%; height: 100%; object-fit: cover; object-position: 50% 33%; mask-image: linear-gradient(to right, #0000 2%, #000 48%); }
+  .hero__f { position: absolute; z-index: -1; left: 69%; top: 0; transform: translateX(-52%); width: auto; max-width: none; height: 100%; mask-image: linear-gradient(to right, #0000 14%, #000 40%); }
   .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(50% 70% at 0% 100%, rgba(221, 176, 69, 0.13), transparent 70%); }
   .hero__t { width: min(720px, 53%); margin-left: clamp(24px, 4.6vw, 76px); position: relative; z-index: 1; }
   .hero h1 { font-size: clamp(40px, 5.1vw, 80px); letter-spacing: -0.045em; }
@@ -248,12 +248,13 @@ const perguntas = [
   .fim h2 { font-size: clamp(38px, 5.4vw, 82px); max-width: 13em; margin-bottom: 38px; }
   .fim .hero__b { justify-content: center; }
 
-  @media (max-width: 1120px) { .barra { grid-template-columns: 1fr auto; } .barra nav { display: none; } }
+  @media (max-width: 1120px) { .barra { grid-template-columns: 1fr auto; } .barra nav { display: none; } .hero__f { left: 77%; } .hero__t { width: 47%; } .hero h1 { font-size: clamp(36px, 4.7vw, 52px); } }
+  @media (max-width: 1000px) { .hero__c { display: none; } }
   @media (max-width: 860px) {
     .barra { height: 66px; }
     .barra__l img { height: 35px; }
     .hero { height: auto; max-height: none; min-height: 0; display: block; padding-bottom: 24px; }
-    .hero__f { position: static; width: 100%; height: 82vw; max-height: 480px; object-position: 50% 36%; mask-image: linear-gradient(to top, #0000 6%, #000 44%); }
+    .hero__f { position: static; transform: scale(1.4); transform-origin: 52% 0; width: 100%; height: 82vw; max-height: 480px; object-fit: cover; object-position: 53% 0; mask-image: linear-gradient(to top, #0000 31%, #000 56%); }
     .hero__t { width: auto; margin: -34px 20px 0; }
     .hero__t > p { margin: 16px 0 24px; }
     .hero__b .bt { width: 100%; }
