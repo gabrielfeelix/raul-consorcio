@@ -2,15 +2,16 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { AlertTriangle, ArrowRight, CircleHelp, Gift, Lightbulb, Lock, Plus, Sparkles } from 'lucide-react'
+import { ArrowRight, CircleHelp, Gift, Lightbulb, Lock, Plus, Sparkles } from 'lucide-react'
 import { CartaoCampanha, ModalSugestao } from '@/components/campanhas/Campanhas'
 import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
 import { InsigniaNivel } from '@/components/niveis/Insignia'
 import { ComoFunciona } from '@/components/niveis/ComoFunciona'
+import { AvisoAtraso } from './AvisoAtraso'
 import { NovoNivel } from './NovoNivel'
+import { VireCliente } from './VireCliente'
 import { BarraProgresso, Botao, Card, cx, Estatistica, ItemLista, Lista, Modal, Numero, Recebimento } from '@/components/ds'
 import { useLoja, useParceiroAtual } from '@/lib/loja'
-import { situacaoPagamento } from '@/lib/regrasPrograma'
 import { baseComissao, campanhasVisiveis, comissao, ehParceiroCliente, dataCurta, diasAte, fechouContrato, nivelDoParceiro, ordenarParaDestaque, pagamentos, primeiroNome, reais, statusCampanha } from '@/lib/regras'
 import type { Nivel } from '@/lib/tipos'
 
@@ -44,7 +45,6 @@ export function InicioParceiro() {
 
   // parceiro indicador (ainda não é cliente) não participa de campanhas nem dos prêmios do nível
   const cliente = ehParceiroCliente(parceiro)
-  const atraso = situacaoPagamento(dados, parceiro)
   const campanhas = cliente ? ordenarParaDestaque(campanhasVisiveis(dados, parceiro).filter((c) => statusCampanha(c) !== 'encerrada')) : []
   const [destaque, ...outras] = campanhas
 
@@ -67,19 +67,7 @@ export function InicioParceiro() {
         </Botao>
       </header>
 
-      {atraso.situacao !== 'adimplente' && (
-        <div className={`mb-5 flex flex-col items-center gap-1 rounded-[18px] px-5 py-4 text-center ring-1 ring-inset ${atraso.situacao === 'inadimplente' ? 'bg-warn-weak ring-warn/30' : 'bg-sunken ring-line'}`}>
-          <p className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-            <AlertTriangle className="h-4 w-4 text-warn" />
-            Parcela do seu consórcio em atraso há {atraso.dias} {atraso.dias === 1 ? 'dia' : 'dias'}
-          </p>
-          <p className="max-w-[70ch] text-[13px] text-soft">
-            {atraso.situacao === 'tolerancia'
-              ? `Até o ${atraso.tolerancia}º dia nada muda. A partir do ${atraso.tolerancia + 1}º, as indicações deixam de contar nas campanhas e você não conquista premiações (a bonificação continua).`
-              : `Passou dos ${atraso.tolerancia} dias: ${atraso.suspensos.map((d) => d.rotulo.toLowerCase()).join(' e ')} ${atraso.suspensos.length === 1 ? 'está suspenso' : 'estão suspensos'} até regularizar. A bonificação e o seu nível continuam.`}
-          </p>
-        </div>
-      )}
+      <AvisoAtraso parceiro={parceiro} />
 
       {/* 1. Dinheiro: o próximo pagamento é a carta com fio dourado, no meio; a receber e já recebido ao lado */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -107,6 +95,8 @@ export function InicioParceiro() {
           <Estatistica alinhar="centro" rotulo="Já recebido" valor={<Numero valor={recebido} formato={reais} />} tom="ok" detalhe={`em ${meusPags.filter((p) => p.pago).length} ${meusPags.filter((p) => p.pago).length === 1 ? 'contrato' : 'contratos'}`} />
         </Card>
       </div>
+
+      {!cliente && <VireCliente parceiro={parceiro} />}
 
       {/* 2. Campanha do mês (quadrado com foto) + nível */}
       <div className={cx('mt-4 grid gap-4', cliente && 'lg:grid-cols-2')}>

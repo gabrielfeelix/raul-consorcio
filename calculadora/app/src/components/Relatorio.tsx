@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { cenarios, type ComparacaoFinanciamento, type Parametros, type Simulacao } from '../lib/consorcio';
 import { CONTATO } from '../lib/contato';
-import { porcento, reais, reaisCentavos } from '../lib/format';
+import { duracao, porcento, reais, reaisCentavos } from '../lib/format';
 import { mesesCenario, parcelaReferencia, type Comparar, type Perfil } from '../steps/Steps';
 import { AVISO } from './Aviso';
 
@@ -127,7 +127,7 @@ export const Relatorio = forwardRef<HTMLDivElement, Props>(function Relatorio({ 
   );
   const destaquesFin = destaques([
     { k: 'Juros do financiamento', v: reais(fx.totalJuros), cls: 'rel-red', nota: `em ${prazoFin} meses` },
-    { k: 'Diferença de prazo', v: `${Math.abs(difPrazo)} meses`, cls: difPrazo > 0 ? 'rel-green' : '', nota: difPrazo > 0 ? `${Math.round(difPrazo / 12)} anos a menos no consórcio` : difPrazo < 0 ? 'a mais no consórcio' : 'mesmo prazo' },
+    { k: 'Diferença de prazo', v: difPrazo === 0 ? 'Mesmo prazo' : duracao(Math.abs(difPrazo)), cls: difPrazo > 0 ? 'rel-green' : '', nota: difPrazo > 0 ? 'a menos no consórcio' : difPrazo < 0 ? 'a mais no consórcio' : 'nos dois caminhos' },
     economia >= 0
       ? { k: 'Diferença no custo contratado', v: reais(economia), cls: 'rel-green', nota: 'a favor do consórcio, entrada incluída; estimativa' }
       : { k: 'Diferença no custo contratado', v: reais(-economia), cls: '', nota: 'a favor do financiamento, entrada incluída; estimativa' },

@@ -278,6 +278,12 @@
   box-shadow: var(--vidro-borda), var(--vidro-sombra);
 }
 
+/* Aviso de parcela em atraso (exemplo do Raul, 15/12/2026): vinho escuro, borda e título vermelhos. */
+.aviso-atraso { background: #fdecec; box-shadow: inset 0 0 0 1px #d64545; }
+.aviso-atraso h2 { color: #b42323; }
+.dark .aviso-atraso { background: linear-gradient(180deg, #3a0f14, #2c0b10); box-shadow: inset 0 0 0 1px #b3363b; }
+.dark .aviso-atraso h2 { color: #ff5f5f; }
+
 /* Carta: o cartão de destaque, preto com fio dourado (como a carta da calculadora). */
 .carta {
   position: relative;

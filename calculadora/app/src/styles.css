@@ -2819,6 +2819,10 @@ img.folha__marca {
   font-weight: 600;
   letter-spacing: -0.03em;
 }
+.duelo__tempo {
+  display: block;
+  margin-top: 4px;
+}
 
 /* resumo: a folha cabe em telas baixas (notebook 1366×768 com barra do navegador ≈ 650 px) */
 .st--resumo {

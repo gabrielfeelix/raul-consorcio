@@ -467,6 +467,7 @@ export function CompareStage({ p, sim, fin, comparar }: StepProps) {
   // custo contratado dos dois lados (sem reajuste no consórcio, sem TR no financiamento): a comparação justa
   const totalF = fin.entrada + f.totalPago;
   const dif = totalF - sim.totalContratado;
+  const difPrazo = f.tabela.length - sim.prazo;
   const lados = [
     {
       k: 'c',
@@ -548,6 +549,12 @@ export function CompareStage({ p, sim, fin, comparar }: StepProps) {
           <>
             No custo contratado, o financiamento fica <Num value={-dif} format={reais} /> abaixo
           </>
+        )}
+        {/* pedido do Raul (21/12/2026): a diferença de tempo escrita, em anos e meses, logo abaixo da economia */}
+        {difPrazo !== 0 && (
+          <span className="duelo__tempo">
+            Diferença de <strong className={difPrazo > 0 ? 'is-green' : undefined}>{duracao(Math.abs(difPrazo))}</strong>: o {difPrazo > 0 ? 'consórcio' : 'financiamento'} termina antes
+          </span>
         )}
       </p>
     </div>

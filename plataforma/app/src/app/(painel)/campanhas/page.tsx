@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { Lightbulb, Settings2 } from 'lucide-react'
 import { Avatar, Botao, BotaoLink, Card, Lista, ItemLista, PageHeader, Secao } from '@/components/ds'
 import { CartaoCampanha, ModalSugestao } from '@/components/campanhas/Campanhas'
+import { AvisoAtraso } from '@/components/inicio/AvisoAtraso'
 import { useLoja, useAcesso, useParceiroAtual } from '@/lib/loja'
 import { campanhasVisiveis, ehParceiroCliente, haQuanto, nivelDoParceiro, ordenarParaDestaque, statusCampanha } from '@/lib/regras'
 
@@ -40,6 +41,7 @@ export default function Campanhas() {
 
   return (
     <>
+      {parceiro && <AvisoAtraso parceiro={parceiro} />}
       <PageHeader
         title="Campanhas"
         subtitle={parceiro ? 'Prêmios por tempo limitado. Valem os contratos fechados dentro do período.' : 'Prêmios por tempo limitado, separados dos níveis. Cada parceiro vê as do nível dele.'}

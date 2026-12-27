@@ -352,8 +352,8 @@ export function comissaoNosProximos(dados: Dados, i: Indicacao) {
     .map((n) => ({ nivel: n, valor: base ? comissao(n, base) : n.valorFixo }))
 }
 
-/** WhatsApp do Raul para os parceiros falarem com ele. PROVISÓRIO: trocar pelo número real. */
-export const WHATS_RAUL = '44999990000'
+/** WhatsApp do Raul para os parceiros falarem com ele. O mesmo número do site. */
+export const WHATS_RAUL = '44991373569'
 
 /** Publicada nos últimos 7 dias. */
 export function campanhaNova(c: Campanha, agora = new Date()) {

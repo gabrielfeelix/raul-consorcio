@@ -7,7 +7,7 @@ import { AlertTriangle, ArrowUpRight, Banknote, CheckCircle2, ChevronRight, Cloc
 import { abrirNovaIndicacao, abrirNovoParceiro } from '@/components/acoes/Acoes'
 import { estaParada } from '@/components/indicacoes/Quadro'
 import { Avatar, Botao, BotaoLink, Card, CardHeader, cx, Dica, DicaGrafico, Marcador, Medalha, Metrica, Modal, Numero, PageHeader, Pilula, Progresso, Segmentado } from '@/components/ds'
-import { useLoja } from '@/lib/loja'
+import { useLoja, useUsuarioAtual } from '@/lib/loja'
 import {
   dataCurta,
   dentro,
@@ -20,6 +20,7 @@ import {
   pagamentos,
   PERIODOS,
   periodoAnterior,
+  primeiroNome,
   reais,
   reaisCurto,
   type Periodo,
@@ -79,6 +80,7 @@ function saudacao() {
 
 export function InicioRaul() {
   const { dados } = useLoja()
+  const usuario = useUsuarioAtual()
   const [periodo, setPeriodo] = useState<Periodo>('30d')
   const [blocos, setBlocos] = useBlocos()
   const [personalizando, setPersonalizando] = useState(false)
@@ -182,7 +184,7 @@ export function InicioRaul() {
   return (
     <>
       <PageHeader
-        title={`${saudacao()}, Raul`}
+        title={`${saudacao()}, ${primeiroNome(usuario.nome)}`}
         subtitle={new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
         actions={
           <>
