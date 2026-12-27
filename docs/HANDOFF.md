@@ -219,7 +219,7 @@ Aprovado pelo Gabriel: logo A (Cinzel) e a home reorganizada. No ar em raul-plat
 
 ## Rodada 27/12 — LP em preto e dourado, 3 versões para escolher
 
-O Raul odeia fundo vermelho. As três seguem a calculadora e a plataforma: preto, dourado e Montserrat. No ar em https://raul-consorcio-modelos.vercel.app (`/ouro/1/`, `/ouro/2/`, `/ouro/3/`). **A LP oficial (`raul-consorcio-v3`) não mudou.**
+O Raul odeia fundo vermelho. As três seguem a calculadora e a plataforma: preto, dourado e Montserrat. No ar em https://raul-lp-versoes.vercel.app (`/ouro/1/`, `/ouro/2/`, `/ouro/3/`), projeto `raul-lp-versoes` no escopo `freela1` (a conta `gabrielbarbosa-8923`, dona do `raul-consorcio-modelos` e do `raul-consorcio-v3`, não está logada na CLI: para publicar na oficial, logar nela ou mudar o projeto de conta). **A LP oficial (`raul-consorcio-v3`) não mudou.**
 
 - **1, O grupo** (`src/scripts/ouro/graos.ts`, WebGL2): cada grão de ouro é uma pessoa do consórcio. Eles formam a casa, o carro, a assembleia, o sorteio e o RC.
 - **2, Acenda** (`luz.ts`, shader sobre foto): a parcela na régua acende a casa. Depois vêm consórcio × financiamento e a fachada em que cada janela é uma pessoa do grupo.
