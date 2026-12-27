@@ -1,0 +1,174 @@
+---
+import Lp from "../../layouts/Lp.astro";
+import Zap from "../../components/lp/Zap.astro";
+import Duvidas from "../../components/lp/Duvidas.astro";
+const bens = [["casa", "Casa", "casa"], ["carro", "Carro", "motorista"], ["maquina", "Máquina", "maquina"], ["reforma", "Reforma", "reforma"]];
+---
+<Lp title="Quanto fica por mês, sem juros | Raul Carvalho Consórcios">
+  <section class="abre">
+    <div class="quadro">
+      <div class="fotos" aria-hidden="true">{bens.map(([id, , f], i) => <picture data-foto={id} class:list={[{ on: i === 0 }]}><source media="(max-width: 900px)" srcset={`/img/lp/${f}-m.webp`} /><img src={`/img/lp/${f}.webp`} alt="" loading={i ? "lazy" : "eager"} fetchpriority={i ? "low" : "high"} /></picture>)}</div>
+      <div class="frase">
+        <h1>Quanto fica por mês <span data-oque>a casa que você quer?</span></h1>
+        <p>No consórcio você compra sem pagar juros. Escolha o valor e veja a parcela na hora.</p>
+      </div>
+    </div>
+    <form class="sim" onsubmit="return false">
+      <fieldset class="abas"><legend class="sr">O que você quer comprar?</legend>{bens.map(([id, n], i) => <label><input type="radio" name="bem" value={id} checked={i === 0} /><span>{n}</span></label>)}</fieldset>
+      <div class="valor">
+        <label for="v" data-rotulo>Valor da casa</label>
+        <output for="v" data-valor>R$ 300.000</output>
+        <input id="v" type="range" />
+        <p class="pontas"><span data-min></span><span data-max></span></p>
+      </div>
+      <div class="res" aria-live="polite">
+        <p>Sua parcela fica perto de</p>
+        <p class="res__n"><strong data-parcela>R$ 1.625</strong></p>
+        <p>por mês, em até <span data-tempo>20 anos</span>, sem juros e sem entrada.</p>
+      </div>
+      <Zap texto="Mandar para o Raul" data-zap />
+    </form>
+  </section>
+
+  <section class="banco">
+    <h2>O banco cobra juros.<br />O consórcio, não.</h2>
+    <p class="sob">Este é o total que sai do seu bolso <span data-para>por uma casa de R$ 300 mil</span>.</p>
+    <div class="barras">
+      <div class="barra barra--c"><span>Consórcio</span><b data-total-c>R$ 390 mil</b></div>
+      <div class="barra barra--b"><span>Financiamento</span><b data-total-b>R$ 624 mil</b></div>
+    </div>
+    <p class="dif">São <b data-dif>R$ 234 mil</b> que ficam com você.</p>
+    <p class="nota" data-nota></p>
+  </section>
+
+  <section class="como claro" id="como">
+    <figure><img src="/img/lp/familia.webp" alt="Família junta no sofá da casa nova" width="1800" height="1200" loading="lazy" /></figure>
+    <div class="como__t">
+      <h2>É um grupo de pessoas que compra junto.</h2>
+      <div>
+        <p>Cada um paga a sua parcela e, todo mês, alguém do grupo recebe o valor inteiro para comprar à vista. Todos recebem até o fim do plano.</p>
+        <p>Você pode ser sorteado, ou pode dar um lance: uma entrada que você oferece para receber antes. Eu te ajudo a escolher a hora e o valor.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="raul">
+    <img src="/img/lp/raul-noite.webp" alt="Raul Carvalho sorrindo durante uma conversa" width="900" height="1600" loading="lazy" />
+    <div>
+      <h2>Quem te atende sou eu, do começo ao fim.</h2>
+      <p>Sou o Raul. Olho o seu orçamento, monto o plano com você e acompanho cada sorteio até você comprar. Atendo em Maringá e por vídeo no Brasil todo.</p>
+      <Zap texto="Conversar com o Raul" />
+    </div>
+  </section>
+
+  <div class="claro"><Duvidas titulo="Ficou com dúvida?" /></div>
+
+  <section class="ult">
+    <h2>Vamos fazer a sua conta?</h2>
+    <Zap class="bt--preto" texto="Chamar no WhatsApp" data-zap2 />
+  </section>
+</Lp>
+
+<style>
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .abre { position: relative; padding: 0 16px 16px; }
+  .quadro { position: relative; height: calc(100svh - 88px); min-height: 640px; max-height: 980px; border-radius: var(--raio); overflow: hidden; background: #222; }
+  .fotos picture { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; }
+  .fotos .on { opacity: 1; }
+  .fotos img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+  @media (min-width: 901px) { .fotos [data-foto="reforma"] img { transform: scaleX(-1); } } /* tira o pedreiro de trás do simulador */
+  .fotos::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, #000d 0%, #0009 34%, #0000 68%); }
+  .frase { position: absolute; left: clamp(24px, 3.4vw, 56px); bottom: clamp(28px, 3.6vw, 56px); width: min(860px, calc(100% - 540px)); }
+  .frase h1 { font-size: clamp(42px, 4.9vw, 78px); }
+  .frase h1 span { display: block; }
+  .frase p { margin-top: 20px; font-size: 19px; max-width: 40ch; }
+
+  .sim { position: absolute; right: 40px; top: 50%; transform: translateY(calc(-50% - 8px)); width: 432px; padding: 26px; border-radius: 24px; background: #000; display: grid; gap: 26px; }
+  .abas { display: grid; grid-template-columns: repeat(4, auto); background: #232323; border-radius: 99px; padding: 5px; }
+  .abas label { position: relative; cursor: pointer; }
+  .abas input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; width: 100%; height: 100%; }
+  .abas span { display: grid; place-items: center; min-height: 42px; border-radius: 99px; font-size: 15px; font-weight: 650; transition: background 0.2s, color 0.2s; }
+  .abas input:checked + span { background: #fff; color: #000; }
+  .abas input:focus-visible + span { outline: 3px solid var(--ouro); outline-offset: 2px; }
+  .valor { display: grid; }
+  .valor label { color: #bdbdbd; font-size: 16px; }
+  .valor output { font-size: 34px; font-weight: 700; letter-spacing: -0.045em; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .valor input { --p: 30%; appearance: none; width: 100%; height: 36px; margin: 6px 0 0; background: linear-gradient(to right, var(--ouro) var(--p), #3a3a3a var(--p)) center / 100% 6px no-repeat; cursor: grab; border-radius: 6px; }
+  .valor input::-webkit-slider-thumb { appearance: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 8px solid var(--ouro); }
+  .valor input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 8px solid var(--ouro); }
+  .pontas { display: flex; justify-content: space-between; font-size: 13px; color: #a3a3a3; }
+  .res { color: #d6d6d6; font-size: 16px; }
+  .res__n { color: var(--ouro); font-size: 66px; font-weight: 700; letter-spacing: -0.06em; line-height: 1.12; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sim .bt { width: 100%; }
+
+  .banco { padding: var(--vao) var(--lado); max-width: 1360px; margin: 0 auto; }
+  .sob { margin: 22px 0 clamp(34px, 4vw, 56px); font-size: 20px; color: #cfcfcf; }
+  .barras { display: grid; gap: 10px; }
+  .barra { display: flex; justify-content: space-between; align-items: center; gap: 20px; width: var(--w, 100%); height: clamp(92px, 9.5vw, 138px); padding: 0 clamp(20px, 2.6vw, 38px); border-radius: 20px; font-size: clamp(17px, 1.6vw, 22px); font-weight: 650; transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .barra b { font-weight: 700; font-size: clamp(26px, 3.9vw, 56px); letter-spacing: -0.05em; white-space: nowrap; }
+  .barra--c { background: var(--ouro); color: #000; width: var(--w, 62%); }
+  .barra--b { background: #2b2b2b; }
+  .dif b { font-weight: 700; color: var(--ouro); }
+  .dif { margin-top: 34px; font-size: clamp(24px, 2.5vw, 36px); font-weight: 600; letter-spacing: -0.035em; }
+  .nota { margin-top: 20px; max-width: 86ch; font-size: 14px; color: #a3a3a3; }
+
+  .como { padding: 16px 16px var(--vao); }
+  .como figure img { width: 100%; height: clamp(300px, 46vw, 680px); object-fit: cover; object-position: 50% 35%; border-radius: var(--raio); }
+  .como__t { display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px clamp(32px, 6vw, 110px); padding: clamp(40px, 5vw, 76px) calc(var(--lado) - 16px) 0; max-width: 1392px; margin: 0 auto; }
+  .como__t p { font-size: 20px; line-height: 1.5; }
+  .como__t p + p { margin-top: 20px; }
+
+  .raul { position: relative; overflow: hidden; display: grid; align-items: center; min-height: min(900px, 62vw); }
+  .raul img { position: absolute; right: 0; bottom: 0; top: 0; width: 58%; height: 100%; object-fit: cover; object-position: 50% 44%; mask-image: linear-gradient(to right, #0000 2%, #000 48%); }
+  .raul div { position: relative; padding: var(--vao) 0 var(--vao) max(var(--lado), calc(50vw - 600px)); width: 58%; }
+  .raul p { margin: 26px 0 36px; font-size: 20px; max-width: 40ch; }
+
+  @media (max-width: 1100px) and (min-width: 901px) { .sim { right: 32px; width: 390px; } .frase { width: calc(100% - 470px); } .res__n { font-size: 56px; } }
+  @media (max-width: 900px) {
+    .abre { padding: 0 12px; }
+    .quadro { height: 43svh; min-height: 320px; }
+    .frase { left: 20px; right: 20px; bottom: 22px; width: auto; }
+    .frase h1 { font-size: clamp(33px, 9.4vw, 52px); }
+    .frase p { display: none; }
+    .sim { position: static; transform: none; width: auto; padding: 18px 8px 0; gap: 18px; border-radius: 0; }
+    .res__n { font-size: clamp(52px, 16vw, 76px); }
+    .como { padding-inline: 12px; }
+    .como__t { grid-template-columns: 1fr; padding-inline: 8px; }
+    .como__t p, .raul p, .sob { font-size: 18px; }
+    .banco h2 { font-size: 34px; }
+    .barra { height: 104px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+    .barra b { font-size: 34px; line-height: 1.15; }
+    .raul { display: block; }
+    .raul img { position: static; width: 100%; height: 108vw; max-height: 640px; object-position: 50% 38%; mask-image: linear-gradient(to top, #0000, #000 26%); }
+    .raul div { width: auto; padding: 0 var(--lado) var(--vao); margin-top: -34px; }
+  }
+</style>
+
+<script>
+  import { BENS, brl, conta, curto, nota, tempo, type Bem } from "../../scripts/lp/conta";
+  import { linkZap } from "../../scripts/lp/zap";
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const v = $<HTMLInputElement>("#v"), T: Record<Bem, [string, string]> = { casa: ["a casa que você quer?", "Valor da casa"], carro: ["o carro que você quer?", "Valor do carro"], maquina: ["a máquina que você precisa?", "Valor da máquina"], reforma: ["a reforma que você quer?", "Valor da reforma"] };
+  let bem: Bem = "casa";
+  function trocar(b: Bem) {
+    bem = b; const r = BENS[b];
+    v.min = String(r.min); v.max = String(r.max); v.step = String(r.passo); v.value = String(r.inicio);
+    $("[data-min]").textContent = curto(r.min); $("[data-max]").textContent = curto(r.max);
+    $("[data-oque]").textContent = T[b][0]; $("[data-rotulo]").textContent = T[b][1]; $("[data-nota]").textContent = nota(b);
+    document.querySelectorAll<HTMLElement>("[data-foto]").forEach((f) => f.classList.toggle("on", f.dataset.foto === b));
+    calcular();
+  }
+  function calcular() {
+    const r = BENS[bem], valor = Number(v.value), c = conta(bem, valor);
+    v.style.setProperty("--p", `${((valor - r.min) / (r.max - r.min)) * 100}%`); v.setAttribute("aria-valuetext", brl(valor));
+    $("[data-valor]").textContent = brl(valor); $("[data-parcela]").textContent = brl(c.parcela); $("[data-tempo]").textContent = tempo(r.prazo);
+    $("[data-para]").textContent = `por ${r.um} de ${curto(valor)}`;
+    $("[data-total-c]").textContent = curto(c.total); $("[data-total-b]").textContent = curto(c.banco); $("[data-dif]").textContent = curto(c.diferenca);
+    $(".barra--c").style.setProperty("--w", `${(c.total / c.banco) * 100}%`);
+    const href = linkZap(`Oi Raul! Simulei no site ${r.um} de ${curto(valor)}, com parcela perto de ${brl(c.parcela)}. Pode me ajudar?`);
+    document.querySelectorAll<HTMLAnchorElement>("[data-zap], [data-zap2]").forEach((a) => (a.href = href));
+  }
+  v.addEventListener("input", calcular);
+  document.querySelectorAll<HTMLInputElement>("[name=bem]").forEach((i) => i.addEventListener("change", () => trocar(i.value as Bem)));
+  trocar((document.querySelector<HTMLInputElement>("[name=bem]:checked")?.value as Bem) ?? "casa");
+</script>

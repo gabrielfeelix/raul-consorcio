@@ -219,11 +219,14 @@ Aprovado pelo Gabriel: logo A (Cinzel) e a home reorganizada. No ar em raul-plat
 
 ## Rodada 27/12 — LP em preto e dourado, 3 versões para escolher
 
-O Raul odeia fundo vermelho. As três seguem a calculadora e a plataforma: preto, dourado e Montserrat. No ar em https://raul-lp-versoes.vercel.app (`/ouro/1/`, `/ouro/2/`, `/ouro/3/`), projeto `raul-lp-versoes` no escopo `freela1` (a conta `gabrielbarbosa-8923`, dona do `raul-consorcio-modelos` e do `raul-consorcio-v3`, não está logada na CLI: para publicar na oficial, logar nela ou mudar o projeto de conta). **A LP oficial (`raul-consorcio-v3`) não mudou.**
+O Raul odeia fundo vermelho. A primeira leva (partículas, luz na foto e 3D) foi **recusada pelo Gabriel**: "culto alienígena", "textura credo", "cara de IA". Foi apagada (está no commit `1ce67b4`). Não voltar a efeito, 3D nem brilho.
 
-- **1, O grupo** (`src/scripts/ouro/graos.ts`, WebGL2): cada grão de ouro é uma pessoa do consórcio. Eles formam a casa, o carro, a assembleia, o sorteio e o RC.
-- **2, Acenda** (`luz.ts`, shader sobre foto): a parcela na régua acende a casa. Depois vêm consórcio × financiamento e a fachada em que cada janela é uma pessoa do grupo.
-- **3, Ouro maciço** (`metal.ts`, three.js): RC em 3D, a câmera atravessa o C até o Raul, e um fio de ouro desce até virar chave.
-- Base comum: `src/layouts/Ouro.astro`, `src/styles/ouro.css`, `src/data/duvidas.ts`, `src/components/ouro/Zap.astro`. Sem WebGL aparece a foto.
+A segunda leva é foto real, cor chapada (preto, branco e `#edb83d`), Montserrat, texto curto e uma ferramenta útil já na primeira tela. No ar em https://raul-lp-versoes.vercel.app (`/lp/4/`, `/lp/5/`, `/lp/6/`), projeto `raul-lp-versoes` no escopo `freela1`. A conta `gabrielbarbosa-8923`, dona do `raul-consorcio-modelos` e do `raul-consorcio-v3`, não está logada na CLI: para publicar na oficial, logar nela ou mudar o projeto de conta. **A LP oficial (`raul-consorcio-v3`) não mudou.**
 
-**Falta ao escolher:** taxas e juros da versão 2 são hipótese (iguais às da `Simulacao.astro`), confirmar com o Raul; levar o `?ref=` da indicação para o link do WhatsApp; confirmar o número; entrar com as 11 fotos; tirar o `noindex`; publicar na oficial.
+- **4, Quanto fica por mês:** simulador sobre a foto (casa, carro, máquina, reforma), total do consórcio contra o do banco, como funciona, Raul.
+- **5, Oi, eu sou o Raul:** a pessoa completa a frase ("Quero comprar uma casa de uns R$ 300 mil...") e recebe a resposta na hora. Depois "Às vezes eu digo não".
+- **6, Consórcio serve para você?:** três perguntas com cinco respostas possíveis, inclusive "não", e a tabela consórcio, banco e guardar sozinho.
+- Base comum: `src/layouts/Lp.astro`, `src/styles/lp.css`, `src/components/lp/`, `src/scripts/lp/conta.ts` (a conta) e `zap.ts` (já leva o `?ref=` da indicação para o WhatsApp).
+- Fotos em `public/img/lp/`: `raul-*` são as duas que o Raul mandou em 26/12. As outras são do Pexels e do Unsplash, de uso livre.
+
+**Falta ao escolher:** casa usa os padrões da calculadora (28% + 2%, 240 meses, 12% a.a. e 30% de entrada no banco); **carro, máquina e reforma são hipótese**, confirmar com o Raul. Confirmar o WhatsApp, tirar o `noindex` e publicar na oficial.

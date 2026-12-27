@@ -1,0 +1,66 @@
+/* LPs 4, 5 e 6: preto, dourado chapado e branco. Montserrat, sem efeito. */
+@import "@fontsource-variable/montserrat";
+:root { --preto: #000; --carvao: #171717; --ouro: #edb83d; --branco: #fff; --lado: clamp(20px, 5vw, 80px); --vao: clamp(84px, 10.5vw, 160px); --raio: 28px; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 84px; }
+body { margin: 0; background: var(--preto); color: var(--branco); font: 500 17px/1.55 "Montserrat Variable", system-ui, sans-serif; letter-spacing: -0.011em; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, figure, fieldset, legend, dl, dd { margin: 0; padding: 0; border: 0; min-width: 0; }
+h1, h2 { font-weight: 700; letter-spacing: -0.045em; line-height: 1.02; text-wrap: balance; }
+h2 { font-size: clamp(36px, 4.7vw, 68px); }
+p { text-wrap: pretty; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button, select, input { font: inherit; letter-spacing: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ouro); outline-offset: 3px; }
+.claro { background: #fff; color: #000; }
+.claro :focus-visible { outline-color: #000; }
+
+.bt { display: inline-flex; align-items: center; justify-content: center; gap: 11px; min-height: 58px; padding: 0 28px 0 22px; border-radius: 99px; background: var(--ouro); color: #000; font-weight: 700; line-height: 1.15; transition: background 0.2s; }
+.bt:hover { background: #ffd366; }
+.bt svg { width: 23px; height: 23px; flex: none; }
+.bt--preto { background: #000; color: #fff; }
+.bt--preto:hover { background: #2b2b2b; }
+.bt--p { min-height: 44px; padding: 0 20px 0 15px; font-size: 15px; gap: 8px; }
+.bt--p svg { width: 19px; height: 19px; }
+
+.cab { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 34px; height: 72px; padding: 0 clamp(16px, 2.4vw, 36px); background: #000; }
+.cab__logo { margin-right: auto; }
+.cab__logo img { height: 36px; width: auto; }
+.cab nav { display: flex; gap: 30px; font-size: 15px; font-weight: 600; }
+.cab nav a:hover, .rod a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.cab--ouro { background: var(--ouro); color: #000; }
+.cab--ouro .bt { background: #000; color: #fff; }
+.cab--ouro .bt:hover { background: #2b2b2b; }
+
+.duv { max-width: 940px; margin: 0 auto; padding: var(--vao) var(--lado); }
+.duv h2 { margin-bottom: clamp(30px, 4vw, 56px); }
+.duv details { border-top: 1.5px solid color-mix(in srgb, currentColor 18%, transparent); }
+.duv details:last-child { border-bottom: 1.5px solid color-mix(in srgb, currentColor 18%, transparent); }
+.duv summary { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 25px 0; font-size: clamp(20px, 1.9vw, 26px); font-weight: 650; letter-spacing: -0.03em; line-height: 1.2; cursor: pointer; list-style: none; }
+.duv summary::-webkit-details-marker { display: none; }
+.duv summary i { position: relative; width: 18px; height: 18px; flex: none; }
+.duv summary i::before, .duv summary i::after { content: ""; position: absolute; inset: 7.75px 0; background: currentColor; border-radius: 2px; transition: transform 0.25s; }
+.duv summary i::after { transform: rotate(90deg); }
+.duv details[open] summary i::after { transform: rotate(0); }
+.duv details p { max-width: 64ch; padding: 0 44px 30px 0; font-size: 18px; opacity: 0.78; }
+
+.ult { background: var(--ouro); color: #000; padding: clamp(72px, 8vw, 120px) var(--lado); text-align: center; }
+.ult h2 { margin-bottom: 34px; font-size: clamp(38px, 5.4vw, 80px); }
+.ult :focus-visible { outline-color: #000; }
+
+.rod { display: grid; grid-template-columns: 1fr auto; gap: 26px 40px; align-items: center; padding: 48px var(--lado) 44px; background: #000; color: #fff; font-size: 14px; }
+.rod img { height: 36px; width: auto; }
+.rod nav { display: flex; gap: 26px; font-weight: 600; }
+.rod p { grid-column: 1 / -1; color: #a3a3a3; max-width: 78ch; }
+
+@media (max-width: 760px) {
+  :root { --raio: 22px; }
+  body { font-size: 16px; }
+  .cab { height: 62px; }
+  .cab nav { display: none; }
+  .cab__logo img { height: 31px; }
+  .duv details p { font-size: 16px; padding-right: 20px; }
+  .rod { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -1,0 +1,123 @@
+---
+import Lp from "../../layouts/Lp.astro";
+import Zap from "../../components/lp/Zap.astro";
+import Duvidas from "../../components/lp/Duvidas.astro";
+---
+<Lp title="Oi, eu sou o Raul | Raul Carvalho Consórcios" menu={[["#como", "Como eu trabalho"], ["#duvidas", "Dúvidas"]]}>
+  <section class="oi">
+    <img class="oi__f" src="/img/lp/raul-noite.webp" alt="Raul Carvalho sorrindo, sentado à mesa" width="900" height="1600" fetchpriority="high" />
+    <div class="oi__t">
+      <h1>Oi, eu sou o Raul.</h1>
+      <p class="oi__s">Ajudo você a comprar sem pagar juros. Complete a frase e eu já te respondo:</p>
+      <form class="pedido" onsubmit="return false">
+        <p>Quero comprar{" "}<label><span class="sr">O que você quer comprar</span><select data-bem><option value="casa">uma casa</option><option value="carro">um carro</option><option value="maquina">uma máquina</option><option value="reforma">uma reforma</option></select></label>{" "}de uns{" "}<label><span class="sr">Valor</span><select data-valor></select></label>{" "}e posso pagar até{" "}<label><span class="sr">Quanto cabe por mês</span><select data-mes></select></label>{" "}por mês.
+        </p>
+        <div class="resp" aria-live="polite">
+          <img src="/img/lp/raul-rosto.webp" alt="" width="52" height="52" />
+          <p><b data-r1></b> <span data-r2></span></p>
+        </div>
+        <Zap texto="Mandar isso para o Raul" data-zap />
+      </form>
+    </div>
+  </section>
+
+  <section class="vida claro">
+    <h2>O que você compra comigo</h2>
+    <div class="vida__f">
+      <figure><img src="/img/lp/caixas.webp" alt="Família abrindo caixas na casa nova" width="1800" height="1200" loading="lazy" /><figcaption>Casa para morar, construir ou alugar</figcaption></figure>
+      <figure><img src="/img/lp/motorista.webp" alt="Mulher com a chave do carro novo na mão" width="1800" height="1200" loading="lazy" /><figcaption>Carro e moto</figcaption></figure>
+      <figure><img src="/img/lp/maquina.webp" alt="Produtor rural dirigindo um trator" width="1800" height="1014" loading="lazy" /><figcaption>Trator, caminhão e máquina</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="nao claro" id="como">
+    <img src="/img/lp/raul-cafe.webp" alt="Raul Carvalho em uma cafeteria, com uma xícara de café" width="1086" height="1448" loading="lazy" />
+    <div>
+      <h2>Às vezes eu digo não.</h2>
+      <p>Se você precisa do bem amanhã, ou se a parcela vai apertar, consórcio não é o caminho. Eu te falo isso na primeira conversa.</p>
+      <p>Quando faz sentido, a gente senta, presencial em Maringá ou por vídeo, e monta o plano junto: o valor, a parcela e a melhor hora de dar um lance, que é a entrada para receber antes.</p>
+      <p>Depois eu continuo aqui. Acompanho os sorteios todo mês e te aviso o que fazer, até você comprar.</p>
+      <Zap class="bt--preto" texto="Marcar uma conversa" msg="Oi Raul! Vim pelo site e queria marcar uma conversa sobre consórcio." />
+    </div>
+  </section>
+
+  <Duvidas titulo="O que todo mundo me pergunta" />
+  <section class="ult"><h2>Ficou outra dúvida? Me chama.</h2><Zap class="bt--preto" texto="Falar comigo no WhatsApp" /></section>
+</Lp>
+
+<style>
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .oi { position: relative; min-height: calc(100svh - 72px); display: grid; align-items: center; overflow: hidden; }
+  .oi__f { position: absolute; right: 0; top: 0; width: 52%; height: 100%; object-fit: cover; object-position: 50% 35%; mask-image: linear-gradient(to right, #0000 2%, #000 46%); }
+  .oi__t { position: relative; width: 60%; padding: 32px 0 40px; margin-left: clamp(20px, 5vw, 96px); }
+  .oi h1 { font-size: clamp(46px, min(6.3vw, 11.5svh), 104px); }
+  .oi__s { margin-top: 18px; font-size: 20px; color: #d6d6d6; max-width: 44ch; }
+  .pedido { margin-top: 38px; }
+  .pedido > p { font-size: clamp(25px, 2.55vw, 38px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.62; max-width: 19.5em; }
+  .pedido label { display: inline-block; }
+  select { appearance: none; field-sizing: content; max-width: 100%; border: 0; border-radius: 12px; background: var(--ouro) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 0.5em center / 0.42em no-repeat; color: #000; font-weight: 700; line-height: 1.2; padding: 0.1em 1.2em 0.14em 0.42em; cursor: pointer; }
+  select:hover { background-color: #ffd366; }
+  select:focus-visible { outline-color: #fff; }
+  option { background: #fff; color: #000; font-size: 17px; font-weight: 500; }
+  .resp { display: flex; gap: 16px; align-items: flex-start; margin: 32px 0 30px; max-width: 600px; min-height: 84px; }
+  .resp img { border-radius: 50%; flex: none; }
+  .resp p { font-size: 19px; line-height: 1.48; }
+
+  .vida { padding: var(--vao) var(--lado) 0; }
+  .vida h2 { margin-bottom: clamp(32px, 4vw, 56px); }
+  .vida__f { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 14px; }
+  .vida img { width: 100%; height: clamp(320px, 37vw, 560px); object-fit: cover; border-radius: var(--raio); }
+  .vida figure:nth-child(1) img { object-position: 60% 50%; }
+  .vida figure:nth-child(2) img { object-position: 48% 50%; }
+  .vida figure:nth-child(3) img { object-position: 45% 50%; }
+  .vida figcaption { padding: 16px 0 0; font-size: 18px; font-weight: 650; }
+
+  .nao { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr); gap: clamp(36px, 7vw, 120px); align-items: center; padding: var(--vao) var(--lado); }
+  .nao img { width: 100%; height: auto; max-height: 820px; object-fit: cover; object-position: 50% 62%; border-radius: var(--raio); }
+  .nao h2 { margin-bottom: 30px; }
+  .nao p { font-size: 19px; max-width: 46ch; }
+  .nao p + p { margin-top: 18px; }
+  .nao .bt { margin-top: 36px; }
+
+  @media (max-width: 900px) {
+    .oi { display: block; }
+    .oi__f { position: static; width: 100%; height: 74vw; max-height: 420px; object-position: 50% 35%; mask-image: linear-gradient(to top, #0000, #000 34%); }
+    .oi__t { width: auto; margin: -46px 20px 0; padding: 0 0 56px; }
+    .oi__s { font-size: 17px; margin-top: 12px; }
+    .pedido { margin-top: 22px; }
+    .resp { margin: 22px 0 22px; min-height: 104px; }
+    .resp p { font-size: 17px; }
+    .pedido .bt { width: 100%; }
+    .vida__f { grid-template-columns: 1fr 1fr; gap: 10px; row-gap: 22px; }
+    .vida figure:nth-child(1) { grid-column: 1 / -1; }
+    .vida img { height: 56vw; }
+    .vida figcaption { font-size: 16px; padding-top: 10px; line-height: 1.3; }
+    .nao { grid-template-columns: 1fr; }
+    .nao p { font-size: 17.5px; }
+  }
+</style>
+
+<script>
+  import { BENS, brl, cabe, conta, curto, tempo, type Bem } from "../../scripts/lp/conta";
+  import { linkZap } from "../../scripts/lp/zap";
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const sb = $<HTMLSelectElement>("[data-bem]"), sv = $<HTMLSelectElement>("[data-valor]"), sm = $<HTMLSelectElement>("[data-mes]");
+  const OPS: Record<Bem, { v: number[]; m: number[]; i: [number, number] }> = {
+    casa: { v: [150e3, 200e3, 300e3, 400e3, 500e3, 700e3, 1e6], m: [800, 1200, 2000, 3000, 4000, 6000], i: [2, 2] },
+    carro: { v: [40e3, 60e3, 90e3, 120e3, 180e3, 250e3], m: [600, 900, 1500, 2000, 3000, 4000], i: [2, 2] },
+    maquina: { v: [150e3, 250e3, 400e3, 600e3, 900e3, 1.5e6], m: [2000, 3500, 5000, 8000, 12000, 18000], i: [2, 2] },
+    reforma: { v: [15e3, 25e3, 40e3, 60e3, 100e3, 150e3], m: [500, 800, 1500, 2000, 3000, 5000], i: [2, 2] },
+  };
+  const encher = (s: HTMLSelectElement, l: number[], i: number, f: (v: number) => string) => { s.replaceChildren(...l.map((v, k) => new Option(f(v), String(v), k === i, k === i))); };
+  function trocar() { const o = OPS[sb.value as Bem]; encher(sv, o.v, o.i[0], curto); encher(sm, o.m, o.i[1], brl); responder(); }
+  function responder() {
+    const bem = sb.value as Bem, b = BENS[bem], valor = Number(sv.value), mes = Number(sm.value), { parcela } = conta(bem, valor), max = cabe(bem, mes);
+    let a: string, r: string;
+    if (parcela <= mes) { a = "Cabe, sim."; r = `A parcela fica perto de ${brl(parcela)}, em até ${tempo(b.prazo)}, sem juros e sem entrada. ${parcela < mes * 0.7 ? "E o que sobra por mês pode virar um lance, para você receber antes." : "Me chama que eu confiro com você."}`; }
+    else { a = "Nesse valor, aperta."; r = `A parcela ficaria perto de ${brl(parcela)}.${max >= b.min ? ` Com ${brl(mes)} por mês dá para ${b.um} de até ${curto(max)}.` : ""} Me chama que a gente procura um jeito.`; }
+    $("[data-r1]").textContent = a; $("[data-r2]").textContent = r;
+    $<HTMLAnchorElement>("[data-zap]").href = linkZap(`Oi Raul! Quero comprar ${b.um} de uns ${curto(valor)} e posso pagar até ${brl(mes)} por mês. Pode me ajudar?`);
+  }
+  sb.addEventListener("change", trocar); sv.addEventListener("change", responder); sm.addEventListener("change", responder);
+  trocar();
+</script>

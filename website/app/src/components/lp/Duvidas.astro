@@ -1,0 +1,8 @@
+---
+import { duvidas } from "../../data/duvidas";
+const { titulo = "O que todo mundo pergunta" } = Astro.props;
+---
+<section class="duv" id="duvidas">
+  <h2>{titulo}</h2>
+  <div>{duvidas.map(([q, r], i) => <details name="duvidas" open={i === 0}><summary>{q}<i aria-hidden="true"></i></summary><p>{r}</p></details>)}</div>
+</section>

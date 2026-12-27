@@ -1,0 +1,155 @@
+---
+import Lp from "../../layouts/Lp.astro";
+import Zap from "../../components/lp/Zap.astro";
+import Duvidas from "../../components/lp/Duvidas.astro";
+import { brl, conta, curto, nota } from "../../scripts/lp/conta";
+const V = 300e3, c = conta("casa", V);
+const guardar = Math.round(V / c.parcela / 12);
+const perguntas = [
+  ["Para quando você precisa?", [["Para agora", 0], ["Daqui a um ou dois anos", 2], ["Não tenho pressa", 3]]],
+  ["Uma parcela todo mês cabe com folga?", [["Cabe tranquilo", 3], ["Cabe, mas apertado", 1], ["Hoje não cabe", -9]]],
+  ["Você tem algum dinheiro guardado?", [["Tenho uma boa reserva", 3], ["Tenho um pouco", 2], ["Ainda não", 1]]],
+] as [string, [string, number][]][];
+const linhas = [
+  ["Entrada", "Não precisa", `${curto(c.entrada)}`, "Não tem"],
+  ["Por mês", brl(c.parcela), brl(c.parcelaBanco), brl(c.parcela)],
+  ["Total que você paga", curto(c.total), curto(c.banco), curto(V)],
+  ["Quando compra", "No sorteio ou com um lance", "Na hora", `Em uns ${guardar} anos`],
+  ["Bom para quem", "Pode planejar e quer fugir dos juros", "Precisa agora e aceita pagar mais", "Tem muita disciplina e tempo"],
+];
+const passos = [
+  ["caixas", "Você escolhe o valor e entra num grupo.", "Família abrindo caixas na casa nova"],
+  ["raul", "Eu acompanho os sorteios e digo a hora do lance.", "Raul Carvalho sorrindo durante uma conversa"],
+  ["motorista", "Chegou a sua vez: você compra à vista e negocia o preço.", "Mulher mostrando a chave do carro novo"],
+  ["familia", "É seu. Você só termina de pagar as parcelas.", "Família junta no sofá de casa"],
+];
+---
+<Lp title="Consórcio serve para você? | Raul Carvalho Consórcios" topo="ouro" menu={[["#comparar", "Comparar"], ["#como", "Como funciona"], ["#duvidas", "Dúvidas"]]}>
+  <section class="abre">
+    <h1>Consórcio serve para você?</h1>
+    <p class="abre__p">Responda três perguntas. Se não servir, eu falo.</p>
+    <div class="quiz">
+      <img src="/img/lp/raul-noite.webp" alt="Raul Carvalho sorrindo, sentado à mesa" width="900" height="1600" fetchpriority="high" />
+      <form data-quiz onsubmit="return false">
+        {perguntas.map(([q, ops], i) => <fieldset data-p={i} hidden={i > 0}><legend tabindex="-1">{q}</legend>{ops.map(([t, n]) => <button type="button" data-n={n} data-t={t}>{t}</button>)}</fieldset>)}
+        <div class="fim" data-fim hidden><h2 tabindex="-1" data-ft></h2><p data-fp></p><Zap texto="Falar com o Raul" data-zap /></div>
+        <p class="quiz__pe"><span data-conta>Pergunta 1 de 3</span><button type="button" data-volta hidden>Voltar</button></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="tab claro" id="comparar">
+    <h2>A mesma casa de {curto(V)}, de três jeitos</h2>
+    <div class="escolha" role="group" aria-label="Comparar o consórcio com"><button type="button" aria-pressed="true" data-ver="b">Com o banco</button><button type="button" aria-pressed="false" data-ver="g">Com guardar sozinho</button></div>
+    <table data-tab="b">
+      <thead><tr><td></td><th scope="col" class="c">Consórcio</th><th scope="col" class="b">Financiar no banco</th><th scope="col" class="g">Guardar sozinho</th></tr></thead>
+      <tbody>{linhas.map(([t, a, b, g]) => <tr><th scope="row">{t}</th><td class="c">{a}</td><td class="b">{b}</td><td class="g">{g}</td></tr>)}</tbody>
+    </table>
+    <p class="nota">{nota("casa")} Guardar sozinho está sem rendimento e sem a alta do preço da casa.</p>
+  </section>
+
+  <section class="hist claro" id="como">
+    <h2>Do primeiro mês até a chave na mão</h2>
+    <div class="fita" tabindex="0" role="group" aria-label="Como funciona, em quatro fotos">{passos.map(([f, t, alt]) => <figure class={`f-${f}`}><img src={f === "raul" ? "/img/lp/raul-cafe.webp" : `/img/lp/${f}.webp`} alt={f === "raul" ? "Raul Carvalho em uma cafeteria" : alt} width="1200" height="800" loading="lazy" /><figcaption>{t}</figcaption></figure>)}</div>
+  </section>
+
+  <Duvidas titulo="Antes de você perguntar" />
+
+  <section class="ult"><h2>Me conta o que você quer comprar.</h2><Zap class="bt--preto" texto="Chamar no WhatsApp" /></section>
+</Lp>
+
+<style>
+  .abre { background: var(--ouro); color: #000; padding: clamp(18px, 2.4vw, 36px) 16px 16px; text-align: center; }
+  .abre h1 { font-size: clamp(42px, 6.6vw, 104px); letter-spacing: -0.055em; }
+  .abre__p { margin: 14px 0 clamp(24px, 2.6vw, 38px); font-size: clamp(18px, 1.5vw, 22px); font-weight: 600; }
+  .quiz { position: relative; display: grid; align-items: center; min-height: max(500px, calc(100svh - 72px - 11.4vw - 122px)); border-radius: var(--raio); overflow: hidden; background: #000; color: #fff; text-align: left; }
+  .quiz img { position: absolute; right: 0; top: 0; width: 50%; height: 100%; object-fit: cover; object-position: 50% 42%; mask-image: linear-gradient(to right, #0000 2%, #000 46%); }
+  .quiz form { position: relative; width: min(600px, 50%); margin-left: clamp(24px, 6vw, 104px); padding: 44px 0 36px; }
+  .quiz fieldset:not([hidden]) { display: grid; gap: 10px; }
+  .quiz legend, .fim h2 { font-size: clamp(27px, 2.9vw, 44px); font-weight: 700; letter-spacing: -0.045em; line-height: 1.08; margin-bottom: 26px; outline: none; text-wrap: balance; }
+  .quiz fieldset button { min-height: 64px; padding: 0 24px; border-radius: 16px; background: #262626; font-size: 18px; font-weight: 650; text-align: left; transition: background 0.15s, color 0.15s; }
+  .quiz fieldset button:hover { background: var(--ouro); color: #000; }
+  .fim h2 { margin-bottom: 18px; }
+  .fim p { font-size: 19px; max-width: 42ch; margin-bottom: 30px; }
+  .quiz__pe { display: flex; gap: 22px; margin-top: 24px; font-size: 15px; color: #b5b5b5; }
+  .quiz__pe button { color: #fff; font-weight: 650; text-decoration: underline; text-underline-offset: 5px; }
+
+  .tab { padding: var(--vao) var(--lado) 0; }
+  .tab h2, .tab table, .nota, .escolha { max-width: 1280px; margin-inline: auto; }
+  .tab h2 { margin-bottom: clamp(34px, 4vw, 60px); }
+  .escolha { display: none; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  thead th { padding: 26px 26px 18px; font-size: 21px; font-weight: 700; letter-spacing: -0.03em; text-align: left; }
+  tbody th { width: 19%; text-align: left; font-weight: 600; padding: 24px 16px 24px 0; color: #595959; font-size: 17px; }
+  thead td { width: 19%; }
+  tbody td { padding: 24px 26px; font-size: 19px; font-weight: 600; line-height: 1.3; vertical-align: middle; }
+  tbody tr:nth-child(-n + 3) td { font-size: clamp(20px, 1.9vw, 27px); font-weight: 700; letter-spacing: -0.035em; }
+  tbody th, tbody td.b, tbody td.g { border-top: 1.5px solid #e2e2e2; }
+  .c { background: #000; color: #fff; }
+  thead .c { border-radius: 24px 24px 0 0; color: var(--ouro); }
+  tbody .c { border-top: 1.5px solid #2e2e2e; }
+  tbody tr:last-child .c { border-radius: 0 0 24px 24px; padding-bottom: 32px; }
+  tbody tr:nth-child(3) .c { color: var(--ouro); }
+  .nota { margin-top: 26px; font-size: 14px; color: #666; }
+
+  .hist { padding: var(--vao) 0; }
+  .hist h2 { padding: 0 var(--lado); margin-bottom: clamp(32px, 4vw, 56px); }
+  .fita { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: var(--lado); padding: 0 var(--lado) 14px; scrollbar-width: thin; scrollbar-color: #000 #e6e6e6; }
+  .fita figure { flex: none; scroll-snap-align: start; width: min(76vw, 620px); }
+  .fita .f-raul { width: min(62vw, 360px); }
+  .fita .f-motorista { width: min(76vw, 520px); }
+  .fita img { width: 100%; height: clamp(330px, 33vw, 470px); object-fit: cover; border-radius: var(--raio); }
+  .fita .f-raul img { object-position: 50% 40%; }
+  .fita figcaption { padding: 18px 0 0; font-size: clamp(18px, 1.6vw, 22px); font-weight: 650; letter-spacing: -0.03em; line-height: 1.28; max-width: 23em; }
+
+  @media (max-width: 900px) {
+    .abre { padding: 14px 12px 12px; }
+    .quiz { display: block; min-height: 0; }
+    .quiz img { position: static; width: 100%; height: 50vw; object-position: 50% 33%; mask-image: linear-gradient(to top, #0000, #000 40%); }
+    .quiz form { width: auto; margin: 0; padding: 6px 20px 24px; }
+    .quiz legend { margin-bottom: 18px; }
+    .quiz fieldset button { min-height: 58px; font-size: 17px; }
+    .fim p { font-size: 17px; }
+    .fim .bt { width: 100%; }
+    .escolha { display: grid; grid-template-columns: 1fr 1.35fr; background: #ececec; border-radius: 99px; padding: 5px; margin-bottom: 20px; }
+    .escolha button { min-height: 44px; border-radius: 99px; font-size: 15px; font-weight: 650; }
+    .escolha [aria-pressed="true"] { background: #000; color: #fff; }
+    [data-tab="b"] .g, [data-tab="g"] .b, thead td { display: none; }
+    table, tbody { display: block; }
+    thead { display: block; }
+    thead tr, tbody tr { display: grid; grid-template-columns: 1fr 1fr; }
+    tbody th { grid-column: 1 / -1; width: auto; border: 0; padding: 18px 0 8px; font-size: 15px; }
+    thead th { padding: 10px 16px 0 18px; font-size: 18px; }
+    thead .c { background: none; color: #000; border-radius: 0; }
+    tbody td { font-size: 17px; padding: 15px 16px; border: 0 !important; }
+    tbody td.c, tbody tr:last-child .c { border-radius: 14px; padding-bottom: 15px; }
+    tbody td.b, tbody td.g { padding-left: 18px; }
+    tbody tr:nth-child(-n + 3) td { font-size: 22px; }
+  }
+</style>
+
+<script>
+  import { linkZap } from "../../scripts/lp/zap";
+  const q = document.querySelector<HTMLElement>("[data-quiz]")!, $ = <T extends HTMLElement>(s: string) => q.querySelector<T>(s)!;
+  const ps = [...q.querySelectorAll<HTMLElement>("[data-p]")], fim = $("[data-fim]"), volta = $("[data-volta]"), pe = $("[data-conta]");
+  const resp: { n: number; t: string }[] = [];
+  function mostrar(foco = true) {
+    const i = resp.length, acabou = i === ps.length;
+    ps.forEach((p, k) => (p.hidden = k !== i)); fim.hidden = !acabou; volta.hidden = i === 0; volta.textContent = acabou ? "Refazer" : "Voltar"; pe.textContent = acabou ? "" : `Pergunta ${i + 1} de ${ps.length}`;
+    if (acabou) veredito();
+    if (foco) (acabou ? $("[data-ft]") : ps[i].querySelector<HTMLElement>("legend")!).focus({ preventScroll: true });
+  }
+  function veredito() {
+    const [quando, folga, reserva] = resp.map((r) => r.n); let t: string, p: string;
+    if (folga < 0) { t = "Por enquanto, não."; p = "Se a parcela não cabe hoje, consórcio vira aperto. Organize o mês primeiro. Se quiser, eu te ajudo a achar um valor que caiba."; }
+    else if (quando === 0 && reserva < 3) { t = "Provavelmente não."; p = "Consórcio não tem data garantida. Para receber rápido é preciso um lance forte, que é uma entrada alta. Vale conversar antes de decidir."; }
+    else if (quando === 0) { t = "Pode servir, com um lance."; p = "Você tem reserva para oferecer uma entrada e tentar receber logo. Não é garantido, então eu te mostro as chances antes de você assinar."; }
+    else if (folga === 1) { t = "Serve, com uma parcela menor."; p = "Você tem tempo, e isso ajuda muito. Só vale escolher um valor que caiba sem apertar. Eu faço essa conta com você."; }
+    else { t = "Sim, combina com você."; p = reserva >= 2 ? "Você tem tempo, folga no mês e uma reserva que pode virar lance para receber antes. É o melhor cenário para fugir dos juros." : "Você tem tempo e folga no mês. Dá para concorrer nos sorteios e ir juntando para um lance, que é a entrada para receber antes."; }
+    $("[data-ft]").textContent = t; $("[data-fp]").textContent = p;
+    $<HTMLAnchorElement>("[data-zap]").href = linkZap(`Oi Raul! Respondi as perguntas no site.\n\nPara quando: ${resp[0].t}\nParcela: ${resp[1].t}\nReserva: ${resp[2].t}\n\nO site respondeu: "${t}" Pode me ajudar?`);
+  }
+  ps.forEach((p) => p.querySelectorAll<HTMLButtonElement>("button").forEach((b) => b.addEventListener("click", () => { resp.push({ n: Number(b.dataset.n), t: b.dataset.t! }); mostrar(); })));
+  volta.addEventListener("click", () => { if (resp.length === ps.length) resp.length = 0; else resp.pop(); mostrar(); });
+  document.querySelectorAll<HTMLButtonElement>("[data-ver]").forEach((b) => b.addEventListener("click", () => { document.querySelector<HTMLElement>("[data-tab]")!.dataset.tab = b.dataset.ver!; document.querySelectorAll("[data-ver]").forEach((o) => o.setAttribute("aria-pressed", String(o === b))); }));
+</script>
