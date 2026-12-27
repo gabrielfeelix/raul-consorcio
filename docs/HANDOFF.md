@@ -216,3 +216,14 @@ Aprovado pelo Gabriel: logo A (Cinzel) e a home reorganizada. No ar em raul-plat
 6. Servidor que envia a fila de `emails`.
 
 **Depende do Gabriel/Raul:** acesso ao Supabase, confirmação das regras de 18/12, número do WhatsApp, fotos dos prêmios e as 11 fotos da LP.
+
+## Rodada 27/12 — LP em preto e dourado, 3 versões para escolher
+
+O Raul odeia fundo vermelho. As três seguem a calculadora e a plataforma: preto, dourado e Montserrat. No ar em https://raul-consorcio-modelos.vercel.app (`/ouro/1/`, `/ouro/2/`, `/ouro/3/`). **A LP oficial (`raul-consorcio-v3`) não mudou.**
+
+- **1, O grupo** (`src/scripts/ouro/graos.ts`, WebGL2): cada grão de ouro é uma pessoa do consórcio. Eles formam a casa, o carro, a assembleia, o sorteio e o RC.
+- **2, Acenda** (`luz.ts`, shader sobre foto): a parcela na régua acende a casa. Depois vêm consórcio × financiamento e a fachada em que cada janela é uma pessoa do grupo.
+- **3, Ouro maciço** (`metal.ts`, three.js): RC em 3D, a câmera atravessa o C até o Raul, e um fio de ouro desce até virar chave.
+- Base comum: `src/layouts/Ouro.astro`, `src/styles/ouro.css`, `src/data/duvidas.ts`, `src/components/ouro/Zap.astro`. Sem WebGL aparece a foto.
+
+**Falta ao escolher:** taxas e juros da versão 2 são hipótese (iguais às da `Simulacao.astro`), confirmar com o Raul; levar o `?ref=` da indicação para o link do WhatsApp; confirmar o número; entrar com as 11 fotos; tirar o `noindex`; publicar na oficial.
