@@ -34,7 +34,13 @@ As regras são a proposta dele de 18/12/2026. Valores e prazos se editam no app;
 
 ## Para ligar no Supabase
 
-**Feito em 28/12/2026:** projeto "RC Connect" (São Paulo, plano grátis) na conta do Raul, com as 5 migrations aplicadas e a leitura diária funcionando no projeto atual da Vercel (`freela1/raul-plataforma`). Chaves no `.env.raul` da raiz, fora do Git. **Falta:** passo 2 (login do Raul), trocar o localStorage do app pelo banco, envio de e-mails e mudar para a Vercel do Raul (repetir lá o passo 4).
+**Feito em 28/12/2026:** projeto "RC Connect" (São Paulo, plano grátis) na conta do Raul, com as 5 migrations aplicadas e a leitura diária funcionando no projeto atual da Vercel (`freela1/raul-plataforma`). Chaves no `.env.raul` da raiz, fora do Git. **Falta:** passo 2 (login do Raul), trocar o localStorage do app pelo banco e envio de e-mails (precisa da senha da caixa `contato@`, `SMTP_PASSWORD`).
+
+**Vercel do Raul (28/12/2026):** projeto `rc-connect`, plano Hobby, servidor em São Paulo (`gru1`), endereço `app.raulconsorcio.com.br` (CNAME `app` na Hostinger; e-mail, raiz e `www` não foram alterados). O antigo `raul-plataforma.vercel.app` continua no ar até a troca. Publicar a partir de uma cópia sem `.git`, porque o Hobby pode recusar commit de autor fora do time:
+
+```bash
+set -a && . ./.env.raul && set +a && D=$(mktemp -d) && git archive HEAD:plataforma/app | tar x -C $D && cd $D && vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+```
 
 1. Criar o projeto (região São Paulo) e aplicar as migrations na ordem.
 2. Criar o login do Raul no Auth e a linha dele em `equipe` com função `admin`.
