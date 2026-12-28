@@ -137,8 +137,9 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
   .passos span { display: flex; gap: 7px; }
   .passos i { width: 30px; height: 4px; border-radius: 9px; background: rgba(255, 255, 255, 0.2); transition: background 0.3s; }
   [data-fase="0"] .passos i:nth-child(-n + 1), [data-fase="1"] .passos i:nth-child(-n + 2), [data-fase="2"] .passos i:nth-child(-n + 3), [data-fase="3"] .passos i { background: var(--ouro-1); }
-  .f { grid-area: 2 / 1; min-width: 0; display: grid; justify-items: center; opacity: 0; visibility: hidden; }
-  .f.is-on { opacity: 1; visibility: visible; animation: passa 0.5s var(--ease); }
+  .f { grid-area: 2 / 1; min-width: 0; display: none; justify-items: center; }
+  /* etapa escondida não pode ocupar altura: ela esticava a caixa inteira */
+  .f.is-on { display: grid; animation: passa 0.5s var(--ease); }
   @keyframes passa { from { opacity: 0; transform: translateX(22px); } }
   h3 { font-size: clamp(25px, 2.4vw, 36px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.12; text-wrap: balance; outline: none; }
   /* cinco cartões iguais, três em cima e dois embaixo, com o rádio dentro da foto */
@@ -199,7 +200,6 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
     figcaption span { display: none; }
     figcaption b { font-size: 26px; }
     .f { padding-top: 14px; }
-    .f:not(.is-on) { display: none; }
     .opcoes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 20px; }
     .opcao { grid-column: span 2; width: auto; height: 132px; border-radius: 17px; }
     .opcao:last-child { grid-column: 2 / span 2; }
