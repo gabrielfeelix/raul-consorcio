@@ -30,24 +30,14 @@ const falas = [
     </div>
     <div class="placa vidro vidro--escuro">
       <div class="falas">{falas.map(([t, d], i) => <div class:list={["fala", i === 0 && "is-on"]} data-fala><h3>{t}</h3><p>{d}</p></div>)}</div>
-      <dl aria-hidden="true">
-        <div><dt>Mês</dt><dd data-mes>1 de 80</dd></div>
-        <div><dt>Você já pagou</dt><dd data-pago>R$ 0</dd></div>
-        <div><dt>Sua carta de R$ 90 mil</dt><dd data-carta>Esperando</dd></div>
-      </dl>
       <div class="linha" aria-hidden="true"><i data-linha></i></div>
     </div>
   </div>
-  <p class="so-leitor">Exemplo: carta de R$ 90 mil em 80 meses, sem contar a correção anual.</p>
 </section>
 <script>
-  import { conta, brl } from "../../scripts/lp/conta";
   const sec = document.querySelector<HTMLElement>("[data-como]")!;
   const falas = [...sec.querySelectorAll<HTMLElement>("[data-fala]")], luzes = [...sec.querySelectorAll<HTMLElement>(".luz")];
   const linha = sec.querySelector<HTMLElement>("[data-linha]")!;
-  const [mes, pago, carta] = ["mes", "pago", "carta"].map((k) => sec.querySelector<HTMLElement>(`[data-${k}]`)!);
-  // exemplo da placa: a mesma conta da simulação de carro
-  const MESES = 80, PARCELA = conta("carro", 90000).parcela;
   const N = Number(sec.dataset.n), VEZ = Number(sec.dataset.vez);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     sec.classList.add("parado");
@@ -59,16 +49,12 @@ const falas = [
       pedido = 0;
       const r = sec.getBoundingClientRect(), p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
       const k = Math.max(1, pontos.findIndex(([x]) => x >= p)), [x0, m0] = pontos[k - 1], [x1, m1] = pontos[k];
-      const mf = m0 + ((m1 - m0) * (p - x0)) / (x1 - x0), m = Math.floor(mf + 0.001), M = Math.max(1, Math.round((mf / N) * MESES));
+      const m = Math.floor(m0 + ((m1 - m0) * (p - x0)) / (x1 - x0) + 0.001);
       const f = p < 0.14 ? 0 : p < 0.35 ? 1 : p < 0.6 ? 2 : p < 0.8 ? 3 : 4;
       falas.forEach((e, i) => e.classList.toggle("is-on", i === f));
       luzes.forEach((j) => j.classList.toggle("is-on", Number(j.dataset.m) <= m));
       sec.classList.toggle("sua-vez", f === 3);
       sec.classList.toggle("fim-luz", f === 4);
-      mes.textContent = `${M} de ${MESES}`;
-      pago.textContent = brl(M * PARCELA);
-      carta.textContent = m >= VEZ ? "Na sua mão" : "Esperando";
-      sec.classList.toggle("recebeu", m >= VEZ);
       linha.style.transform = `scaleX(${p})`;
     };
     const pedir = () => { pedido ||= requestAnimationFrame(pintar); };
@@ -89,18 +75,12 @@ const falas = [
   .voce { position: absolute; left: 67.65%; top: 27.6%; width: 5.4%; height: 11.8%; border: 2px solid var(--ouro-1); border-radius: 10px; transition: box-shadow 0.9s; }
   .voce span { position: absolute; left: 50%; bottom: calc(100% + 10px); translate: -50% 0; padding: 4px 16px; border-radius: 99px; background: var(--ouro); color: var(--tinta); font-size: 16px; font-weight: 700; }
   .sua-vez .voce { box-shadow: 0 0 0 6px rgba(244, 216, 134, 0.22), 0 0 110px 34px rgba(244, 190, 90, 0.6); }
-  .placa { z-index: 1; width: min(900px, 100%); border-radius: var(--r); padding: 26px clamp(18px, 4vw, 56px) 26px; overflow: hidden; }
+  .placa { z-index: 1; width: min(900px, 100%); border-radius: var(--r); padding: 30px clamp(18px, 4vw, 56px) 34px; overflow: hidden; }
   .falas { display: grid; align-items: center; }
   .fala { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s 0.3s; }
   .fala.is-on { opacity: 1; visibility: visible; transition: opacity 0.5s 0.2s; }
   h3 { font-size: clamp(26px, 2.9vw, 42px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; text-wrap: balance; }
   .fala p { margin-top: 12px; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.5; color: #e9e4dc; text-wrap: balance; }
-  dl { display: grid; grid-template-columns: 1fr 1.2fr 1.4fr; margin: 20px 0 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.16); }
-  dl div + div { border-left: 1px solid rgba(255, 255, 255, 0.16); }
-  dt { font-size: 15px; color: var(--texto-2); }
-  dd { margin: 2px 0 0; font-size: clamp(18px, 1.7vw, 25px); font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; transition: color 0.4s; }
-  .recebeu dl div:last-child dd { color: var(--ouro-1); }
-  .parado dl { display: none; }
   .linha { position: absolute; inset: auto 0 0; height: 4px; background: rgba(255, 255, 255, 0.12); }
   .linha i { display: block; height: 100%; background: var(--ouro); transform: scaleX(0); transform-origin: 0 50%; }
   .parado { height: auto; }
@@ -110,10 +90,6 @@ const falas = [
   .parado .linha { display: none; }
   @media (max-width: 760px) {
     .foto { width: 160svh; left: 50%; translate: calc(var(--vx) * -1) 0; }
-    .placa { padding: 22px 14px 22px; }
-    dl { margin-top: 16px; padding-top: 14px; }
-    dl div { padding: 0 4px; display: grid; align-content: space-between; }
-    dt { font-size: 13px; line-height: 1.3; }
-    dd { font-size: 17px; }
+    .placa { padding: 24px 18px 28px; }
   }
 </style>

@@ -1,0 +1,32 @@
+---
+// Forma B: sem foto. Os sonhos são uma lista de palavras grandes e a escolhida abre a explicação.
+import { sonhos } from "../../data/sonhos";
+---
+<section class="sonhos" id="sonhos">
+  <h2 class="t2">A estratégia muda com o seu sonho</h2>
+  <p class="lead">Toque no seu e veja o que muda.</p>
+  <div class="lista">
+    {sonhos.map((s, i) => (
+      <details name="sonho" open={i === 0}>
+        <summary>{s.nome}</summary>
+        <div class="texto"><h3>{s.frase}</h3><p>{s.dica}</p><a class="bt" href="#simular" data-sonho={s.id}>{s.botao}</a></div>
+      </details>
+    ))}
+  </div>
+</section>
+<style>
+  .sonhos { min-height: 100svh; padding: 108px var(--lado) 40px; display: grid; justify-items: center; align-content: center; }
+  .t2 { font-size: clamp(34px, 4.3vw, 68px); }
+  .lead { margin: 12px 0 20px; }
+  .lista { width: 100%; max-width: 900px; }
+  details { border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+  details:last-child { border: 0; }
+  summary { list-style: none; cursor: pointer; padding: 9px 0 11px; font-size: clamp(28px, 2.9vw, 42px); font-weight: 600; letter-spacing: -0.045em; line-height: 1.15; color: rgba(255, 255, 255, 0.58); transition: color 0.25s; }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { color: #fff; }
+  [open] summary { color: var(--ouro-1); }
+  .texto { display: grid; justify-items: center; padding: 2px 0 24px; animation: abre 0.45s var(--ease); }
+  @keyframes abre { from { opacity: 0; transform: translateY(-8px); } }
+  h3 { font-size: clamp(20px, 1.6vw, 24px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.25; text-wrap: balance; }
+  .texto p { margin: 8px 0 18px; max-width: 42em; color: var(--texto-2); text-wrap: balance; }
+</style>

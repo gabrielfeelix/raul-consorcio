@@ -1,20 +1,17 @@
 ---
 import { sonhos } from "../../data/sonhos";
 import Zap from "../lp/Zap.astro";
-const fases = ["Sonho", "Valor", "Tempo", "Seu plano"];
 const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"], ["anos", "Em alguns anos", "Quero me organizar para isso"], ["calma", "Sem pressa", "Prefiro a parcela tranquila"]];
 ---
 <section class="sim" id="simular">
   <h2 class="t2">Quanto custa o seu sonho por mês?</h2>
   <div class="caixa" data-sim data-fase="0">
-    <ol class="fases">
-      {fases.map((f, i) => <li><button type="button" data-ir={i} disabled={i > 0} aria-current={i === 0 ? "step" : undefined}><i></i><span>{f}<small data-eco={i}></small></span></button></li>)}
-    </ol>
     <figure class="vitrine" aria-hidden="true">
       {sonhos.map((s) => <img data-foto={s.id} src={s.foto} alt="" loading="lazy" style={`object-position:${s.pos}`} />)}
       <figcaption><span data-seu></span><b data-valor-foto></b></figcaption>
     </figure>
     <div class="painel">
+      <div class="passos"><button type="button" data-volta>Voltar</button><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
       <div class="f is-on" data-f>
         <h3 tabindex="-1">O que você quer conquistar?</h3>
         <div class="sonhos">{sonhos.map((s) => <button type="button" data-escolhe={s.id}><img src={s.mini} alt="" loading="lazy" style={`object-position:${s.pos}`} /><span>{s.nome}</span></button>)}</div>
@@ -31,24 +28,19 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
         <div class="quando">{quando.map(([id, t, d]) => <button type="button" data-quando={id}><b>{t}</b><span>{d}</span></button>)}</div>
       </div>
       <div class="f f--fim" data-f inert>
-        <h3 tabindex="-1">No consórcio, a parcela fica perto de</h3>
-        <p class="parcela" data-parcela></p>
-        <table>
-          <thead><tr><td></td><th scope="col">Consórcio</th><th scope="col">Financiamento</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Por mês</th><td data-c="parcela"></td><td data-b="parcela"></td></tr>
-            <tr><th scope="row">Entrada</th><td>Não precisa</td><td data-b="entrada"></td></tr>
-            <tr><th scope="row">Tempo pagando</th><td data-c="tempo"></td><td data-b="tempo"></td></tr>
-            <tr><th scope="row">Quando recebe</th><td>No sorteio ou no lance</td><td>Na hora, se aprovado</td></tr>
-            <tr class="extra"><th scope="row" data-extra></th><td data-c="extra"></td><td data-b="extra"></td></tr>
-          </tbody>
-        </table>
+        <h3 tabindex="-1">Sua parcela no consórcio</h3>
+        <p class="parcela"><b data-parcela></b> por mês</p>
         <p class="dica" data-dica></p>
+        <div class="versus">
+          <p class="frase">No financiamento, você pagaria <b data-diferenca></b> a mais.</p>
+          <div class="barra"><i data-barra-c></i><span>Consórcio</span><b data-total-c></b></div>
+          <div class="barra barra--banco"><i></i><span>Financiamento</span><b data-total-b></b></div>
+        </div>
         <div class="acoes"><Zap texto="Quero saber mais" data-final="" /><button type="button" class="bt bt--vidro" data-de-novo>Refazer</button></div>
+        <details class="conta"><summary>Estimativa sem seguro e correção anual. Ver a conta</summary><p data-nota></p></details>
       </div>
     </div>
   </div>
-  <p class="nota" data-nota></p>
 </section>
 <script>
   import { sonhos } from "../../data/sonhos";
@@ -58,20 +50,17 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
   const $ = <T extends HTMLElement>(s: string) => cx.querySelector<T>(s)!;
   const $$ = <T extends HTMLElement>(s: string) => [...cx.querySelectorAll<T>(s)];
   const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const regua = $<HTMLInputElement>("[data-regua]"), telas = $$("[data-f]"), passos = $$<HTMLButtonElement>("[data-ir]");
+  const regua = $<HTMLInputElement>("[data-regua]"), telas = $$("[data-f]");
   const dicas: Record<string, [string, string]> = {
-    logo: ["O quanto antes", "Para receber antes, o caminho é o lance. O Raul vê com você quanto oferecer, sem prometer data."],
-    anos: ["Em alguns anos", "Você entra agora, concorre todo mês e junta para dar um lance na hora certa."],
-    calma: ["Sem pressa", "Você concorre no sorteio todo mês, com a parcela no seu ritmo."],
+    logo: ["O quanto antes", "Sem entrada obrigatória. Para receber antes, o caminho é dar um lance."],
+    anos: ["Em alguns anos", "Sem entrada obrigatória. Você concorre todo mês e junta para um lance."],
+    calma: ["Sem pressa", "Sem entrada obrigatória. Você concorre no sorteio todo mês."],
   };
-  let sonho = sonhos[0], valor = BENS.casa.inicio, quando = "", fase = 0, maior = 0, quadro = 0;
+  let sonho = sonhos[0], valor = BENS.casa.inicio, quando = "", fase = 0, quadro = 0;
 
-  document.querySelector("[data-nota]")!.textContent = nota(sonho.bem);
-  const eco = (i: number, t: string) => ($(`[data-eco="${i}"]`).textContent = t);
   function ir(n: number, foco = true) {
-    fase = n; maior = Math.max(maior, n); cx.dataset.fase = String(n);
+    fase = n; cx.dataset.fase = String(n);
     telas.forEach((t, i) => { t.classList.toggle("is-on", i === n); t.inert = i !== n; });
-    passos.forEach((b, i) => { b.disabled = i > maior; b.classList.toggle("feito", i < n); i === n ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"); });
     if (n === 3) resultado();
     if (foco) telas[n].querySelector("h3")!.focus({ preventScroll: true });
   }
@@ -81,29 +70,25 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
     regua.setAttribute("aria-valuetext", brl(valor));
     $("[data-valor]").textContent = brl(valor);
     $("[data-valor-foto]").textContent = curto(valor);
-    if (maior > 0) eco(1, curto(valor));
   }
   function escolhe(id: string, foco = true) {
     const novo = sonhos.find((s) => s.id === id)!;
-    if (novo !== sonho || maior === 0) { sonho = novo; valor = BENS[sonho.bem].inicio; quando = ""; maior = 0; eco(2, ""); }
+    if (novo !== sonho) { sonho = novo; valor = BENS[sonho.bem].inicio; quando = ""; }
     const b = BENS[sonho.bem];
     Object.assign(regua, { min: String(b.min), max: String(b.max), step: String(b.passo) }); regua.value = String(valor);
     $("[data-min]").textContent = curto(b.min); $("[data-max]").textContent = curto(b.max);
     $$("[data-foto]").forEach((f) => f.classList.toggle("is-on", f.dataset.foto === id));
     $$("[data-escolhe]").forEach((e) => e.setAttribute("aria-pressed", String(e.dataset.escolhe === id)));
     $$("[data-quando]").forEach((e) => e.setAttribute("aria-pressed", String(e.dataset.quando === quando)));
-    $("[data-seu]").textContent = sonho.seu; eco(0, sonho.nome); ir(1, foco); pintaValor();
-    document.querySelector("[data-nota]")!.textContent = nota(sonho.bem);
+    $("[data-seu]").textContent = sonho.seu; ir(1, foco); pintaValor();
+    $("[data-nota]").textContent = nota(sonho.bem);
   }
   function resultado() {
-    const c = conta(sonho.bem, valor), b = BENS[sonho.bem];
-    const poe = (k: string, v: string) => ($(`[data-${k}]`).textContent = v);
-    poe('c="parcela"', brl(c.parcela)); poe('b="parcela"', brl(c.parcelaBanco));
-    poe('b="entrada"', c.entrada ? curto(c.entrada) : "Não precisa");
-    poe('c="tempo"', `até ${tempo(b.prazo)}`); poe('b="tempo"', tempo(b.mesesBanco));
-    poe("extra", `A mais que o valor ${sonho.doBem}`);
-    poe('c="extra"', curto(c.total - valor)); poe('b="extra"', curto(c.banco - valor));
+    const c = conta(sonho.bem, valor);
     $("[data-dica]").textContent = dicas[quando][1];
+    $("[data-diferenca]").textContent = curto((Math.round(c.banco / 1e3) - Math.round(c.total / 1e3)) * 1e3); // bate com os totais arredondados das barras
+    $("[data-total-c]").textContent = curto(c.total); $("[data-total-b]").textContent = curto(c.banco);
+    $("[data-barra-c]").style.width = `${(c.total / c.banco) * 100}%`;
     $<HTMLAnchorElement>("[data-final]").href = linkZap(`Oi Raul! Simulei no site ${sonho.um} de ${brl(valor)}. A parcela ficou perto de ${brl(c.parcela)}. Prazo que eu imagino: ${dicas[quando][0].toLowerCase()}. Queria saber mais.`);
     const el = $("[data-parcela]"), t0 = performance.now();
     cancelAnimationFrame(quadro);
@@ -114,26 +99,19 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
   regua.addEventListener("input", () => { valor = Number(regua.value); pintaValor(); });
   $("[data-segue]").addEventListener("click", () => ir(2));
   $$("[data-quando]").forEach((b) => b.addEventListener("click", () => {
-    quando = b.dataset.quando!; eco(2, dicas[quando][0]);
+    quando = b.dataset.quando!;
     $$("[data-quando]").forEach((e) => e.setAttribute("aria-pressed", String(e === b)));
     ir(3);
   }));
-  passos.forEach((b, i) => b.addEventListener("click", () => ir(i)));
-  $("[data-de-novo]").addEventListener("click", () => { maior = 0; [0, 1, 2].forEach((i) => eco(i, "")); ir(0); });
-  addEventListener("sonho", (e) => escolhe((e as CustomEvent<string>).detail, false));
+  $("[data-volta]").addEventListener("click", () => ir(fase - 1));
+  $("[data-de-novo]").addEventListener("click", () => ir(0));
+  // os botões da seção dos sonhos já chegam aqui com o sonho escolhido
+  document.querySelectorAll<HTMLElement>("[data-sonho]").forEach((a) => a.addEventListener("click", () => escolhe(a.dataset.sonho!, false)));
 </script>
 <style>
-  .sim { min-height: 100svh; padding: 104px var(--lado) 28px; background: linear-gradient(180deg, #1a1a1c, var(--noite) 24%); display: grid; align-content: center; }
+  .sim { min-height: 100svh; padding: 104px var(--lado) 28px; background: var(--noite); display: grid; align-content: center; }
   .t2 { font-size: clamp(34px, 4.3vw, 68px); }
-  .caixa { position: relative; width: 100%; max-width: 1340px; margin: 28px auto 0; min-height: clamp(540px, 100svh - 330px, 700px); border-radius: 36px; display: grid; grid-template-columns: 170px minmax(0, 4fr) minmax(0, 7fr); gap: 34px; align-items: stretch; padding: 22px 22px 22px 34px; background: #1c1b1a; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
-  .fases { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px; position: relative; align-self: center; }
-  .fases::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: 24px; width: 2px; background: rgba(255, 255, 255, 0.18); }
-  .fases button { display: grid; grid-template-columns: 24px 1fr; gap: 14px; align-items: center; background: none; border: 0; padding: 0; min-height: 48px; text-align: left; font-size: 18px; font-weight: 600; line-height: 1.25; }
-  .fases button:disabled { cursor: default; color: rgba(255, 255, 255, 0.6); }
-  .fases i { position: relative; width: 24px; height: 24px; border-radius: 50%; background: #2c2925; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.36); transition: background 0.3s, box-shadow 0.3s; }
-  .fases [aria-current] i { background: var(--ouro-1); box-shadow: 0 0 0 7px rgba(244, 216, 134, 0.2); }
-  .fases .feito i { background: var(--ouro-2); box-shadow: none; }
-  .fases small { display: block; font-size: 15px; font-weight: 500; color: var(--ouro-1); }
+  .caixa { position: relative; width: 100%; max-width: 1280px; margin: 28px auto 0; min-height: clamp(540px, 100svh - 270px, 700px); border-radius: 36px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; padding: 22px; background: #1c1b1a; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
   /* a foto do sonho acompanha a pessoa até o resultado */
   .vitrine { position: relative; border-radius: 24px; overflow: hidden; min-height: 100%; }
   .vitrine img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.7s; }
@@ -142,15 +120,24 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
   figcaption { position: absolute; z-index: 1; inset: auto 0 24px; display: grid; gap: 2px; font-size: 18px; padding: 0 16px; }
   figcaption b { font-size: 34px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; }
   [data-fase="0"] .vitrine { display: none; }
-  [data-fase="0"] .painel { grid-column: 2 / -1; }
-  .painel { display: grid; align-items: center; }
-  .f { grid-area: 1 / 1; min-width: 0; display: grid; justify-items: center; opacity: 0; visibility: hidden; }
+  [data-fase="0"] .painel { grid-column: 1 / -1; }
+  .painel { display: grid; grid-template-rows: auto 1fr; align-items: center; }
+  .passos { position: relative; display: grid; place-items: center; min-height: 44px; }
+  .passos button { position: absolute; left: 0; min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, 0.09); font-size: 16px; font-weight: 600; }
+  .passos button:hover { background: rgba(255, 255, 255, 0.18); }
+  [data-fase="0"] .passos button { visibility: hidden; }
+  .passos span { display: flex; gap: 7px; }
+  .passos i { width: 30px; height: 4px; border-radius: 9px; background: rgba(255, 255, 255, 0.2); transition: background 0.3s; }
+  [data-fase="0"] .passos i:nth-child(-n + 1), [data-fase="1"] .passos i:nth-child(-n + 2), [data-fase="2"] .passos i:nth-child(-n + 3), [data-fase="3"] .passos i { background: var(--ouro-1); }
+  .f { grid-area: 2 / 1; min-width: 0; display: grid; justify-items: center; opacity: 0; visibility: hidden; }
   .f.is-on { opacity: 1; visibility: visible; animation: passa 0.5s var(--ease); }
   @keyframes passa { from { opacity: 0; transform: translateX(22px); } }
   h3 { font-size: clamp(25px, 2.4vw, 36px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.12; text-wrap: balance; outline: none; }
-  .sonhos { width: 100%; margin-top: 30px; display: flex; gap: 12px; }
-  .sonhos button { flex: 1; min-width: 0; position: relative; height: clamp(280px, 100svh - 560px, 400px); border: 0; padding: 0; border-radius: 22px; overflow: hidden; background: #111; }
-  .sonhos img { width: 100%; height: 100%; object-fit: cover; transition: scale 0.7s var(--ease); }
+  /* uma foto maior e quatro menores, todas deitadas, para dar para ver o que é */
+  .sonhos { width: 100%; height: clamp(340px, 100svh - 440px, 520px); margin-top: 20px; display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; }
+  .sonhos button:first-child { grid-row: 1 / -1; }
+  .sonhos button { min-width: 0; min-height: 0; position: relative; border: 0; padding: 0; border-radius: 22px; overflow: hidden; background: #111; }
+  .sonhos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 0.7s var(--ease); }
   .sonhos button:hover img { scale: 1.05; }
   .sonhos button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, transparent 50%, rgba(11, 10, 9, 0.88)); }
   .sonhos button:hover::after, .sonhos button[aria-pressed="true"]::after { box-shadow: inset 0 0 0 3px var(--ouro-1); }
@@ -168,53 +155,43 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
   .quando b { display: block; font-size: 21px; font-weight: 600; letter-spacing: -0.025em; }
   .quando span { font-size: 16px; color: var(--texto-2); }
   .f--fim h3 { font-size: clamp(18px, 1.5vw, 22px); font-weight: 500; letter-spacing: -0.025em; }
-  .parcela { padding: 0 0.06em; font-size: clamp(56px, 5.8vw, 86px); font-weight: 700; letter-spacing: -0.06em; line-height: 1.12; font-variant-numeric: tabular-nums; background: linear-gradient(170deg, #fdf0be 10%, #ecc562 50%, #cf9a35 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  table { width: 100%; margin: 14px 0 16px; border-collapse: separate; border-spacing: 0; font-size: 17px; line-height: 1.3; table-layout: fixed; }
-  th, td { padding: 10px 8px; font-weight: 500; }
-  tbody th, tbody td { border-top: 1px solid rgba(255, 255, 255, 0.1); }
-  tbody th { color: var(--texto-2); }
-  thead th { font-size: 18px; font-weight: 600; }
-  tr > :nth-child(2) { background: rgba(244, 216, 134, 0.1); font-weight: 600; }
-  thead tr > :nth-child(2) { border-radius: 18px 18px 0 0; color: var(--ouro-1); }
-  tbody tr:last-child > :nth-child(2) { border-radius: 0 0 18px 18px; }
-  .extra td { font-size: 23px; font-weight: 700; letter-spacing: -0.035em; }
-  .extra td:nth-child(2) { color: var(--ouro-1); }
-  .extra td:last-child { color: var(--juros); }
-  .dica { max-width: 36em; font-size: 17px; line-height: 1.45; text-wrap: balance; }
-  .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
+  .parcela { font-size: 20px; font-weight: 500; }
+  .parcela b { display: block; padding: 0 0.06em; font-size: clamp(60px, 6.4vw, 98px); font-weight: 700; letter-spacing: -0.06em; line-height: 1.1; font-variant-numeric: tabular-nums; background: linear-gradient(170deg, #fdf0be 10%, #ecc562 50%, #cf9a35 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .dica { margin-top: 12px; font-size: 17px; line-height: 1.45; color: var(--texto-2); text-wrap: balance; }
+  .versus { width: min(520px, 100%); margin: 28px 0 24px; display: grid; gap: 10px; }
+  .frase { margin-bottom: 6px; font-size: 21px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.35; text-wrap: balance; }
+  .frase b { font-weight: 700; color: var(--juros); }
+  .barra { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 18px; border-radius: 16px; overflow: hidden; isolation: isolate; font-size: 17px; font-weight: 600; background: rgba(255, 255, 255, 0.05); }
+  .barra i { position: absolute; z-index: -1; inset: 0 auto 0 0; width: 100%; background: rgba(244, 216, 134, 0.3); transition: width 0.9s var(--ease); }
+  .barra--banco i { background: rgba(224, 114, 95, 0.34); }
+  .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
   .acoes > :global(*) { min-height: 52px; }
-  .nota { max-width: 900px; margin: 14px auto 0; font-size: 14px; line-height: 1.5; color: var(--texto-3); text-wrap: pretty; }
+  .conta { margin-top: 14px; font-size: 15px; line-height: 1.5; color: var(--texto-3); }
+  .conta summary { list-style: none; cursor: pointer; padding: 6px 0; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.3); text-underline-offset: 4px; }
+  .conta summary::-webkit-details-marker { display: none; }
+  .conta p { max-width: 34em; margin-top: 4px; text-wrap: pretty; }
   @media (min-width: 981px) and (max-height: 860px) {
-    .sim { padding-top: 90px; padding-bottom: 14px; }
-    .t2 { font-size: 40px; }
-    .caixa { margin-top: 14px; min-height: 0; padding-block: 16px; }
-    .parcela { font-size: 58px; line-height: 1.05; }
-    table { margin: 6px 0 8px; font-size: 16px; }
-    th, td { padding: 6px 8px; }
-    .extra td { font-size: 20px; }
-    .dica { font-size: 16px; }
-    .acoes { margin-top: 10px; }
-    .nota { margin-top: 8px; font-size: 13px; }
+    .sim { padding-top: 88px; padding-bottom: 18px; }
+    .t2 { font-size: 42px; }
+    .caixa { margin-top: 16px; min-height: 540px; padding: 18px; }
+    .parcela b { font-size: 66px; }
+    .versus { margin: 18px 0 16px; gap: 8px; }
+    .barra { min-height: 46px; }
+    .conta { margin-top: 8px; }
   }
   @media (max-width: 980px) {
     .sim { padding-top: 92px; }
     .caixa { grid-template-columns: minmax(0, 1fr); padding: 20px 14px 22px; border-radius: 28px; min-height: 0; gap: 20px; }
     [data-fase="0"] .painel { grid-column: auto; }
-    .fases { grid-template-columns: repeat(4, 1fr); gap: 0; align-self: start; }
-    .fases::before { left: 12.5%; right: 12.5%; top: 11px; bottom: auto; width: auto; height: 2px; }
-    .fases button { grid-template-columns: 1fr; justify-items: center; align-content: start; gap: 8px; width: 100%; text-align: center; font-size: 14px; min-height: 62px; }
-    .fases small { font-size: 13px; }
     .vitrine { height: 220px; min-height: 0; border-radius: 20px; }
-    figcaption { bottom: 16px; }
+    figcaption { bottom: 12px; }
+    figcaption span { display: none; }
+    figcaption b { font-size: 26px; }
+    .f { padding-top: 14px; }
     .f:not(.is-on) { display: none; }
-    .sonhos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 20px; }
-    .sonhos button { height: 136px; }
-    .sonhos button:last-child { grid-column: 1 / -1; }
+    .sonhos { height: auto; grid-template-columns: repeat(2, 1fr); grid-template-rows: none; grid-auto-rows: 128px; gap: 10px; }
+    .sonhos button:first-child { grid-area: span 1 / span 2; }
     .sonhos span { bottom: 14px; font-size: 18px; }
-    table { font-size: 15px; }
-    th, td { padding: 11px 5px; }
-    thead th { font-size: 14px; letter-spacing: -0.035em; padding-inline: 0; }
-    .extra td { font-size: 19px; }
     .acoes, .acoes > :global(*) { width: 100%; }
   }
 </style>

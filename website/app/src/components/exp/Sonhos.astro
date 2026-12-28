@@ -1,57 +1,59 @@
 ---
+// Forma A: uma foto só, que ocupa a seção inteira e troca conforme a escolha. Os botões são só texto.
 import { sonhos } from "../../data/sonhos";
 ---
 <section class="sonhos" id="sonhos">
-  <h2 class="t2">A estratégia muda com o seu sonho</h2>
-  <div class="abas vidro" role="tablist" aria-label="Escolha o seu sonho">
-    {sonhos.map((s, i) => <button type="button" role="tab" id={`aba-${s.id}`} aria-controls={`sonho-${s.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}><img src={s.mini} alt="" loading="lazy" style={`object-position:${s.pos}`} />{s.nome}</button>)}
+  <div class="fundos" aria-hidden="true">{sonhos.map((s, i) => <img class:list={[i === 0 && "is-on"]} src={s.foto} alt="" loading="lazy" style={`object-position:${s.pos}`} />)}</div>
+  <div class="topo">
+    <h2 class="t2">A estratégia muda com o seu sonho</h2>
+    <p class="lead">Escolha o seu e veja o que muda.</p>
+    <div class="abas vidro vidro--escuro" role="tablist" aria-label="Escolha o seu sonho">
+      {sonhos.map((s, i) => <button type="button" role="tab" id={`aba-${s.id}`} aria-controls={`sonho-${s.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{s.nome}</button>)}
+    </div>
   </div>
-  <div class="palco">
+  <div class="textos">
     {sonhos.map((s, i) => (
-      <div class:list={["sonho", i === 0 && "is-on"]} role="tabpanel" id={`sonho-${s.id}`} aria-labelledby={`aba-${s.id}`} inert={i !== 0}>
-        <img src={s.foto} alt="" loading="lazy" style={`object-position:${s.pos}`} />
-        <div class="txt"><h3>{s.frase}</h3><p>{s.dica}</p><a class="bt" href="#simular" data-sonho={s.id}>{s.botao}</a></div>
+      <div class:list={["texto", i === 0 && "is-on"]} role="tabpanel" id={`sonho-${s.id}`} aria-labelledby={`aba-${s.id}`} inert={i !== 0}>
+        <h3>{s.frase}</h3><p>{s.dica}</p><a class="bt" href="#simular" data-sonho={s.id}>{s.botao}</a>
       </div>
     ))}
   </div>
 </section>
 <script>
-  const abas = [...document.querySelectorAll<HTMLElement>(".sonhos [role=tab]")], telas = [...document.querySelectorAll<HTMLElement>(".sonho")];
+  const sec = document.querySelector<HTMLElement>("#sonhos")!;
+  const abas = [...sec.querySelectorAll<HTMLElement>("[role=tab]")], textos = [...sec.querySelectorAll<HTMLElement>(".texto")], fundos = [...sec.querySelectorAll(".fundos img")];
   const abrir = (n: number, foco = false) => {
     abas.forEach((a, i) => { a.setAttribute("aria-selected", String(i === n)); a.tabIndex = i === n ? 0 : -1; });
-    telas.forEach((t, i) => { t.classList.toggle("is-on", i === n); t.inert = i !== n; });
+    textos.forEach((t, i) => { t.classList.toggle("is-on", i === n); t.inert = i !== n; });
+    fundos.forEach((f, i) => f.classList.toggle("is-on", i === n));
     if (foco) abas[n].focus();
   };
   abas.forEach((a, i) => {
     a.addEventListener("click", () => abrir(i));
     a.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) abrir((i + d + abas.length) % abas.length, true); });
   });
-  // o botão leva o sonho escolhido para a simulação
-  document.querySelectorAll<HTMLElement>(".sonho [data-sonho]").forEach((a) => a.addEventListener("click", () => dispatchEvent(new CustomEvent("sonho", { detail: a.dataset.sonho }))));
 </script>
 <style>
-  .sonhos { min-height: 100svh; padding: 104px var(--lado) 32px; display: grid; justify-items: center; align-content: center; }
+  .sonhos { min-height: 100svh; padding: 116px var(--lado) 48px; display: grid; justify-items: center; align-content: space-between; gap: 220px; overflow: hidden; isolation: isolate; }
+  .fundos { position: absolute; inset: 0; z-index: -1; }
+  .fundos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.7s; }
+  .fundos .is-on { opacity: 1; }
+  .fundos::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, var(--noite), rgba(11, 10, 9, 0.72) 26%, rgba(11, 10, 9, 0.08) 46%, rgba(11, 10, 9, 0.1) 54%, rgba(11, 10, 9, 0.86) 76%, var(--noite)); }
+  .topo, .texto { display: grid; justify-items: center; }
   .t2 { font-size: clamp(34px, 4.3vw, 68px); }
-  .abas { display: flex; gap: 6px; margin: 24px 0 26px; padding: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.09); }
-  .abas button { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 26px 0 7px; border: 0; border-radius: 99px; background: none; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; transition: background 0.25s, color 0.25s; }
-  .abas button:hover { background: rgba(255, 255, 255, 0.12); }
+  .lead { margin: 12px 0 22px; color: #f0ece6; }
+  .abas { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 6px; border-radius: 99px; }
+  .abas button { min-height: 50px; padding: 0 26px; border: 0; border-radius: 99px; background: none; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; transition: background 0.25s, color 0.25s; }
+  .abas button:hover { background: rgba(255, 255, 255, 0.14); }
   .abas [aria-selected="true"], .abas [aria-selected="true"]:hover { background: var(--ouro); color: var(--tinta); }
-  .abas img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
-  .palco { display: grid; width: 100%; max-width: 1280px; }
-  .sonho { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: clamp(28px, 4.5vw, 72px); align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
-  .sonho.is-on { opacity: 1; visibility: visible; transition: opacity 0.55s; }
-  .sonho > img { order: 1; width: 100%; height: clamp(360px, 100svh - 330px, 640px); object-fit: cover; border-radius: var(--r); transform: scale(1.02); transition: transform 1s var(--ease); }
-  .sonho.is-on > img { transform: none; }
-  .txt { display: grid; justify-items: center; }
-  h3 { font-size: clamp(25px, 2.7vw, 42px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.2; text-wrap: balance; }
-  .txt p { margin: 18px 0 30px; color: var(--texto-2); text-wrap: balance; max-width: 46em; }
+  .textos { display: grid; align-items: end; }
+  .texto { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s 0.3s; }
+  .texto.is-on { opacity: 1; visibility: visible; transition: opacity 0.5s 0.15s; }
+  h3 { font-size: clamp(25px, 2.7vw, 42px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.15; text-wrap: balance; }
+  .texto p { margin: 12px 0 24px; max-width: 44em; color: #ebe6de; text-wrap: balance; }
   @media (max-width: 900px) {
-    .sonhos { padding: 92px var(--lado) 60px; }
-    .abas { flex-wrap: wrap; justify-content: center; border-radius: 30px; }
-    .abas button { min-height: 48px; padding: 0 16px 0 6px; font-size: 16px; gap: 9px; }
-    .abas img { width: 36px; height: 36px; }
-    .sonho { grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
-    .sonho > img { order: 0; height: 270px; }
-    .txt p { margin: 12px 0 20px; }
+    .sonhos { padding: 100px var(--lado) 40px; }
+    .abas { border-radius: 30px; }
+    .abas button { min-height: 46px; padding: 0 18px; font-size: 16px; }
   }
 </style>

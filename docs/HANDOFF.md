@@ -267,3 +267,10 @@ O Gabriel recusou as 14 anteriores ("muito ruim mesmo") e descreveu a ordem das 
 - Dúvidas em conversa, com a foto do Raul inteira. Calculadora sem fundo colorido, foto do sonho até o resultado e tabela consórcio x financiamento. Contatos no rodapé.
 - **Ideia guardada:** o Raul recortado atrás de uma placa de vidro com a resposta (`Perguntas.astro` no commit `461d7df`). O Gabriel gostou da ideia, mas a luz do recorte não combinou.
 - **Ideia em aberto:** prédio em 3D (Blender). O Gabriel vai mostrar o atual ao Raul antes.
+
+**Rodada 3 da `/lp/16/` (28/12):**
+- Sonhos em duas formas para ele escolher: `/lp/16/` (`Sonhos.astro`, uma foto só, na seção inteira) e `/lp/17/` (`SonhosB.astro`, sem foto, lista de palavras). O resto das duas páginas é igual. Depois da escolha, apagar a outra.
+- Prédio só com título e texto; saíram mês, valor pago e carta.
+- Dúvidas com a foto do Raul na horizontal (`img/exp/raul-mesa.webp`). O cenário foi ampliado pelo GPT (Codex) e o rosto é o da foto original (`lp/raul-noite.webp`).
+- Calculadora: uma foto grande e quatro menores na escolha; resultado só com a parcela, uma frase e duas barras. A conta completa fica em "Ver a conta".
+- Corrigido: a mensagem do WhatsApp da calculadora saía com "undefined" no lugar do sonho.

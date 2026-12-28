@@ -1,0 +1,29 @@
+---
+import "../../styles/exp.css";
+import Topo from "../../components/exp/Topo.astro";
+import Capa from "../../components/exp/Capa.astro";
+import Raul from "../../components/exp/Raul.astro";
+import Sonhos from "../../components/exp/SonhosB.astro";
+import Predio from "../../components/exp/Predio.astro";
+import Perguntas from "../../components/exp/Perguntas.astro";
+import Simulador from "../../components/exp/Simulador.astro";
+import Fim from "../../components/exp/Fim.astro";
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Raul Carvalho Consórcios</title>
+    <meta name="description" content="Casa, carro, máquina ou reforma pelo consórcio, sem juros de banco, com o Raul Carvalho do seu lado. Atendimento em todo o Brasil." />
+    <meta name="theme-color" content="#0b0a09" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body>
+    <Topo />
+    <main><Capa /><Raul /><Sonhos /><Predio /><Perguntas /><Simulador /><Fim /></main>
+    <script>import "../../scripts/lp/zap";</script>
+  </body>
+</html>
