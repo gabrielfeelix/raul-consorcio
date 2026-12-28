@@ -34,9 +34,9 @@ As regras são a proposta dele de 18/12/2026. Valores e prazos se editam no app;
 
 ## Para ligar no Supabase
 
-**Feito em 28/12/2026:** projeto "RC Connect" (São Paulo, plano grátis) na conta do Raul, com as 5 migrations aplicadas e a leitura diária funcionando no projeto atual da Vercel (`freela1/raul-plataforma`). Chaves no `.env.raul` da raiz, fora do Git. **Falta:** passo 2 (login do Raul), trocar o localStorage do app pelo banco e envio de e-mails (precisa da senha da caixa `contato@`, `SMTP_PASSWORD`).
+**Feito em 28/12/2026:** projeto "RC Connect" (São Paulo, plano grátis) na conta do Raul, com as 5 migrations aplicadas e a leitura diária funcionando no projeto atual da Vercel (`freela1/raul-plataforma`). Chaves no `.env.raul` da raiz, fora do Git. O login do Raul está criado (e-mail e senha no `.env.raul`) e o app inteiro lê e grava no banco. **Falta:** envio de e-mails (precisa da senha da caixa `contato@`, `SMTP_PASSWORD`). Até lá o convite vai por link/WhatsApp, a fila `emails` só acumula e o "Esqueci a senha" depende do envio limitado do próprio Supabase; o Raul troca a senha de um parceiro em Administração > Acesso dos parceiros.
 
-**Vercel do Raul (28/12/2026):** projeto `rc-connect`, plano Hobby, servidor em São Paulo (`gru1`), endereço `app.raulconsorcio.com.br` (CNAME `app` na Hostinger; e-mail, raiz e `www` não foram alterados). O antigo `raul-plataforma.vercel.app` continua no ar até a troca. Publicar a partir de uma cópia sem `.git`, porque o Hobby pode recusar commit de autor fora do time:
+**Vercel do Raul (28/12/2026):** projeto `rc-connect`, plano Hobby, servidor em São Paulo (`gru1`), endereço `app.raulconsorcio.com.br` (CNAME `app` na Hostinger; e-mail, raiz e `www` não foram alterados). O antigo `raul-plataforma.vercel.app` ainda mostra o protótipo com dados de exemplo. Publicar a partir de uma cópia sem `.git`, porque o Hobby pode recusar commit de autor fora do time:
 
 ```bash
 set -a && . ./.env.raul && set +a && D=$(mktemp -d) && git archive HEAD:plataforma/app | tar x -C $D && cd $D && vercel deploy --prod --yes --token "$VERCEL_TOKEN"
@@ -44,9 +44,16 @@ set -a && . ./.env.raul && set +a && D=$(mktemp -d) && git archive HEAD:platafor
 
 1. Criar o projeto (região São Paulo) e aplicar as migrations na ordem.
 2. Criar o login do Raul no Auth e a linha dele em `equipe` com função `admin`.
-3. Guardar URL, chave anon e chave service_role nas variáveis da Vercel. A service_role nunca vai para o navegador nem para o repositório.
+3. Guardar URL, chave anon e chave service_role nas variáveis da Vercel (`SUPABASE_SERVICE_ROLE_KEY` é usada só em `/api/equipe`, `/api/parceiro` e `/api/convite`). A service_role nunca vai para o navegador nem para o repositório.
 4. Criar `CRON_SECRET` (texto aleatório, 32+ caracteres) na Vercel, junto de `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`, e publicar de novo.
 
 ## Para o Supabase grátis não pausar
 
 `plataforma/app/vercel.json` chama `/api/manter-ativo` todo dia (entre 9h e 10h de Brasília, o máximo do plano Hobby), e a rota lê a tabela `documentos` 5 vezes. Sem as três variáveis acima ela não lê nada. O Supabase pausa por pouca atividade em 7 dias e fala em "algumas requisições por dia", sem número exato: se chegar e-mail de aviso de pausa, aumentar `LEITURAS` na rota.
+
+## Como o app usa o banco
+
+- `src/lib/carregar.ts` lê tudo o que a pessoa pode ver (o RLS filtra) e `src/lib/loja.tsx` tem todas as ações: cada uma grava no banco, recarrega e mostra o próprio erro.
+- Criar, trocar senha ou excluir login passa pelo servidor (`src/lib/servidor.ts`), que confere se quem pediu é administrador.
+- No Supabase Auth: cadastro público fechado, senha de no mínimo 8 caracteres, endereço do site `https://app.raulconsorcio.com.br`.
+- A tabela `auditoria` tem registros dos testes de 28/12/2026 (nomes com "QA").

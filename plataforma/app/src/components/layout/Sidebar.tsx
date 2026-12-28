@@ -7,7 +7,6 @@ import { PanelLeft } from 'lucide-react'
 import { cx } from '@/components/ds'
 import { useLoja, useParceiroAtual, useUsuarioAtual } from '@/lib/loja'
 import { acessoDe, ehParceiroCliente, pagamentos } from '@/lib/regras'
-import { PERMISSOES_PADRAO } from '@/lib/exemplo'
 import { NAV, itemAtivo, type ItemNav } from './navegacao'
 import { Marca, Selo } from './Marca'
 import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
@@ -21,13 +20,13 @@ export function Sidebar() {
   // item só de cliente some para o parceiro indicador (quem ainda não comprou)
   const pode = (it: ItemNav) =>
     (!it.soCliente || sessao?.papel !== 'parceiro' || ehParceiroCliente(parceiro)) &&
-    (sessao?.papel !== 'raul' || !it.tela || acessoDe(dados.permissoes ?? PERMISSOES_PADRAO, usuario.funcao, it.tela) !== 'nenhum')
+    (sessao?.papel !== 'raul' || !it.tela || acessoDe(dados.permissoes, usuario.funcao, it.tela) !== 'nenhum')
   const [recolhida, setRecolhida] = useState(false)
   if (!sessao) return null
 
   const contagens = {
     novas: dados.indicacoes.filter((i) => i.etapa === 'nova').length,
-    aPagar: pagamentos(dados).filter((p) => !p.pago).length,
+    aPagar: pagamentos(dados).filter((p) => p.situacao === 'liberado').length,
     sugestoes: (dados.sugestoes ?? []).filter((x) => !x.lida).length,
   }
 

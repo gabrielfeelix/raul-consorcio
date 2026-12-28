@@ -6,7 +6,7 @@ import { Botao, Modal } from '@/components/ds'
 import { InsigniaNivel } from '@/components/niveis/Insignia'
 import { useLoja } from '@/lib/loja'
 import type { Nivel, Parceiro } from '@/lib/tipos'
-import { fechouContrato, nivelPorFechadas, primeiroNome, reais } from '@/lib/regras'
+import { ehParceiroCliente, fechouContrato, nivelPorFechadas, pontosNivel, primeiroNome, reais } from '@/lib/regras'
 
 const CHAVE = (id: string) => `rc-nivel-comemorado-${id}`
 
@@ -23,8 +23,9 @@ export function NovoNivel({ parceiro }: { parceiro: Parceiro }) {
     const fechadas = dados.indicacoes.filter((i) => i.parceiroId === parceiro.id && fechouContrato(i) && i.fechadoEm).sort((a, b) => b.fechadoEm!.localeCompare(a.fechadoEm!))
     const ultima = fechadas[0]
     if (!ultima || Date.now() - new Date(ultima.fechadoEm!).getTime() > 21 * 86_400_000) return
-    const novo = nivelPorFechadas(dados.niveis, fechadas.length)
-    const antigo = nivelPorFechadas(dados.niveis, fechadas.length - 1)
+    const pontos = pontosNivel(dados, parceiro.id)
+    const novo = nivelPorFechadas(dados.niveis, pontos)
+    const antigo = nivelPorFechadas(dados.niveis, pontos - 1)
     if (novo.id === antigo.id) return
     try {
       if (localStorage.getItem(CHAVE(parceiro.id)) === novo.id) return
@@ -43,12 +44,10 @@ export function NovoNivel({ parceiro }: { parceiro: Parceiro }) {
   if (!nivel) return null
   const { novo, antigo } = nivel
   const novidades = [
-    novo.valorFixo > antigo.valorFixo || novo.valorPor100k > antigo.valorPor100k ? `Comissão de ${reais(novo.valorFixo)} + ${reais(novo.valorPor100k)} a cada R$ 100 mil` : null,
-    novo.mesmoMes && !antigo.mesmoMes ? 'Você recebe no mesmo mês do fechamento' : !novo.mesmoMes && novo.prazoDias < antigo.prazoDias ? `Recebe em ${novo.prazoDias} dias após o fechamento` : null,
-    ...novo.premios.filter((p) => !antigo.premios.includes(p)),
+    ...(novo.valorPor100k > antigo.valorPor100k ? [`Bonificação de ${reais(novo.valorPor100k)} a cada R$ 100 mil`] : []),
+    // os prêmios do nível são de quem é cliente
+    ...(ehParceiroCliente(parceiro) ? novo.premios.filter((x) => !antigo.premios.includes(x)) : []),
   ]
-    .filter(Boolean)
-    .filter((t, k, l) => !(novo.mesmoMes && /mesmo m[eê]s/i.test(t as string) && l.findIndex((x) => /mesmo m[eê]s/i.test(x as string)) !== k)) as string[]
 
   return (
     <Modal aberto onFechar={fechar} titulo="" largura={420}>

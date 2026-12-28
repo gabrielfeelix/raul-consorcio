@@ -1,17 +1,14 @@
 'use client'
 
-/** Modais da tela do lead: fechamento, ajuste do negócio (valor, data, comissão) e edição dos dados. */
+/** Modais da tela do lead: contrato fechado, ajuste do contrato e edição dos dados. */
 import { useState } from 'react'
 import { Botao, Campo, CampoData, cx, Marcador, Modal, Segmentado } from '@/components/ds'
-import { useLoja } from '@/lib/loja'
-import type { Genero, Indicacao, Nivel, TipoBem } from '@/lib/tipos'
-import { comissao, data, dataPagamento, fechadasDoParceiro, formatarTelefone, nivelDaIndicacao, nivelPorFechadas, primeiroNome, reais, soDigitos, TIPOS_BEM } from '@/lib/regras'
+import { useAvisar } from '@/components/ds/Avisos'
+import { soDia, useAcesso, useLoja } from '@/lib/loja'
+import type { Contrato, Genero, Indicacao, Nivel, TipoBem } from '@/lib/tipos'
+import { comissao, formatarTelefone, nivelDoParceiro, primeiroNome, reais, soDigitos, TIPOS_BEM } from '@/lib/regras'
 
-function hojeIso() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-const paraIso = (dia: string) => new Date(`${dia}T12:00:00`).toISOString()
+const hojeIso = () => soDia(new Date())
 const moeda = (t: string) => {
   const n = Number(soDigitos(t))
   return n ? n.toLocaleString('pt-BR') : ''
@@ -27,160 +24,209 @@ export function CampoReais({ valor, onChange, placeholder = '0', autoFocus }: { 
   )
 }
 
-/** Mostra de onde sai a comissão: fixo + proporcional à carta = total. */
-export function ContaComissao({ nivel, carta, manual, className }: { nivel: Nivel; carta: number; manual?: number; className?: string }) {
-  const prop = Math.round((carta / 100_000) * nivel.valorPor100k)
-  const calc = comissao(nivel, carta)
+/** De onde sai a bonificação: valor do nível a cada R$ 100 mil de carta. */
+export function ContaComissao({ nivel, carta, className }: { nivel: Nivel; carta: number; className?: string }) {
   return (
     <div className={cx('rounded-[12px] bg-sunken p-4 text-[13px]', className)}>
-      <p className="mb-2.5 text-[12.5px] text-dim">Como a comissão é calculada (nível {nivel.nome})</p>
       <dl className="grid grid-cols-[1fr_auto] gap-y-1.5">
-        <dt className="text-soft">Valor fixo por contrato</dt>
-        <dd className="text-right font-mono">{reais(nivel.valorFixo)}</dd>
         <dt className="text-soft">
-          {reais(nivel.valorPor100k)} a cada R$ 100 mil × {(carta / 100_000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}
+          Nível {nivel.nome}: {reais(nivel.valorPor100k)} a cada R$ 100 mil
         </dt>
-        <dd className="text-right font-mono">{reais(prop)}</dd>
-        <dt className={cx('border-t border-line pt-2 font-semibold', manual !== undefined && 'text-dim line-through decoration-faint')}>Comissão calculada</dt>
-        <dd className={cx('border-t border-line pt-2 text-right font-mono font-semibold', manual !== undefined && 'text-dim line-through decoration-faint')}>{reais(calc)}</dd>
-        {manual !== undefined && (
-          <>
-            <dt className="font-semibold">Comissão definida por você</dt>
-            <dd className="text-right font-mono font-semibold">{reais(manual)}</dd>
-          </>
-        )}
+        <dd className="text-right font-mono font-semibold">{reais(comissao(nivel, carta))}</dd>
       </dl>
     </div>
   )
 }
 
-/* ---------------- Fechamento (mover para Contrato fechado) ---------------- */
-
-export function ModalFechamento({ indicacao, onFechar, onConfirmar }: { indicacao: Indicacao | null; onFechar: () => void; onConfirmar: (fechadoEm: string, valor: number) => void }) {
-  if (!indicacao) return null
-  return <ConteudoFechamento key={indicacao.id} indicacao={indicacao} onFechar={onFechar} onConfirmar={onConfirmar} />
+/** Mesmo dia do mês seguinte (31/01 vira 28/02). */
+function mesSeguinte(dia: string) {
+  const d = new Date(`${dia}T12:00:00`)
+  const n = new Date(d.getFullYear(), d.getMonth() + 1, 1, 12)
+  n.setDate(Math.min(d.getDate(), new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate()))
+  return soDia(n)
 }
 
-function ConteudoFechamento({ indicacao, onFechar, onConfirmar }: { indicacao: Indicacao; onFechar: () => void; onConfirmar: (fechadoEm: string, valor: number) => void }) {
-  const { dados } = useLoja()
+/* ---------------- Contrato fechado (a primeira cota ou mais uma) ---------------- */
+
+export function ModalFechamento({ indicacao, onFechar }: { indicacao: Indicacao | null; onFechar: () => void }) {
+  if (!indicacao) return null
+  return <ConteudoFechamento key={indicacao.id} indicacao={indicacao} onFechar={onFechar} />
+}
+
+function ConteudoFechamento({ indicacao, onFechar }: { indicacao: Indicacao; onFechar: () => void }) {
+  const { dados, registrarContrato } = useLoja()
+  const avisar = useAvisar()
+  const outra = indicacao.contratos.length > 0
   const [dia, setDia] = useState(hojeIso())
-  const [valor, setValor] = useState(moeda(String(indicacao.valorContrato ?? indicacao.credito ?? '')))
+  const [vencimento, setVencimento] = useState(mesSeguinte(hojeIso()))
+  const [valor, setValor] = useState(outra ? '' : moeda(String(indicacao.credito ?? '')))
+  const [salvando, setSalvando] = useState(false)
   const parceiro = dados.parceiros.find((p) => p.id === indicacao.parceiroId)
-  const nivel = parceiro ? nivelPorFechadas(dados.niveis, fechadasDoParceiro(dados, parceiro.id)) : undefined
+  const nivel = parceiro ? nivelDoParceiro(dados, parceiro.id).atual : undefined
   const v = numero(valor)
-  const fechadoEm = paraIso(dia)
+  const quando = dados.etapasPagamento.map((e) => `${e.percentual}% na ${e.parcelaGatilho}ª parcela`).join(' e ')
+
+  async function confirmar() {
+    setSalvando(true)
+    const deu = await registrarContrato(indicacao.id, { valor: v, contratadoEm: dia, primeiroVencimento: vencimento })
+    setSalvando(false)
+    if (!deu) return
+    avisar(outra ? 'Cota registrada' : 'Contrato fechado registrado')
+    onFechar()
+  }
+
   return (
     <Modal
       aberto
       onFechar={onFechar}
-      titulo="Contrato fechado"
+      titulo={outra ? 'Registrar mais uma cota' : 'Contrato fechado'}
       subtitulo={`${indicacao.nome}${parceiro ? ` · indicação de ${parceiro.nome}` : ' · contato direto'}`}
       rodape={
         <>
           <Botao variante="secundario" onClick={onFechar}>
             Cancelar
           </Botao>
-          <Botao disabled={!v || !dia} onClick={() => onConfirmar(fechadoEm, v)}>
-            Confirmar fechamento
+          <Botao disabled={!v || !dia || !vencimento || vencimento < dia || salvando} onClick={confirmar}>
+            {salvando ? 'Salvando…' : 'Confirmar contrato'}
           </Botao>
         </>
       }
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo grupo rotulo="Data do fechamento" obrigatorio>
-          <CampoData valor={dia} onChange={setDia} max={hojeIso()} rotuloAria="Data do fechamento" />
-        </Campo>
-        <Campo rotulo="Valor da carta" obrigatorio dica={indicacao.credito && v !== indicacao.credito ? `Na indicação: ${reais(indicacao.credito)}` : undefined}>
+        <Campo rotulo="Valor da carta" obrigatorio className="sm:col-span-2" dica={!outra && indicacao.credito && v !== indicacao.credito ? `Na indicação: ${reais(indicacao.credito)}` : undefined}>
           <CampoReais valor={valor} onChange={setValor} placeholder="300.000" autoFocus />
+        </Campo>
+        <Campo grupo rotulo="Data do contrato" obrigatorio>
+          <CampoData
+            valor={dia}
+            onChange={(d) => {
+              setDia(d)
+              if (d) setVencimento(mesSeguinte(d))
+            }}
+            max={hojeIso()}
+            rotuloAria="Data do contrato"
+          />
+        </Campo>
+        <Campo grupo rotulo="Vencimento da 1ª parcela" obrigatorio dica={vencimento && vencimento < dia ? <span className="font-medium text-danger">Não pode ser antes do contrato.</span> : undefined}>
+          <CampoData valor={vencimento} onChange={setVencimento} rotuloAria="Vencimento da 1ª parcela" />
         </Campo>
       </div>
       {nivel && parceiro ? (
         <>
           <ContaComissao nivel={nivel} carta={v} className="mt-5" />
           <p className="mt-3 text-[13px] text-soft">
-            Pagamento a {primeiroNome(parceiro.nome)} previsto para <b className="font-semibold text-ink">{data(dataPagamento(nivel, fechadoEm))}</b>
-            <span className="text-dim"> ({nivel.mesmoMes ? 'no mesmo mês do fechamento' : `${nivel.prazoDias} dias após o fechamento`})</span>. O nível fica registrado neste fechamento.
+            {primeiroNome(parceiro.nome)} recebe {quando}, quando o cliente pagar. Se houver adicional de recorrência, ele entra sozinho ao confirmar.
           </p>
         </>
       ) : (
-        <p className="mt-5 rounded-[12px] bg-sunken p-4 text-[13px] text-dim">Contato direto: não gera comissão.</p>
+        <p className="mt-5 rounded-[12px] bg-sunken p-4 text-[13px] text-dim">Contato direto: não gera bonificação.</p>
       )}
     </Modal>
   )
 }
 
-/* ---------------- Ajuste do negócio já fechado ---------------- */
+/* ---------------- Ajuste de um contrato ---------------- */
 
-export function ModalAjusteNegocio({ ind, onFechar, onSalvo }: { ind: Indicacao; onFechar: () => void; onSalvo: () => void }) {
-  const { dados, ajustarContrato } = useLoja()
-  const nivel = nivelDaIndicacao(dados, ind)
-  const [dia, setDia] = useState((ind.fechadoEm ?? new Date().toISOString()).slice(0, 10))
-  const [valor, setValor] = useState(moeda(String(ind.valorContrato ?? ind.credito ?? '')))
-  const [manual, setManual] = useState(!!ind.comissaoManual)
-  const [valorManual, setValorManual] = useState(moeda(String(ind.comissaoManual?.valor ?? '')))
-  const [motivo, setMotivo] = useState(ind.comissaoManual?.motivo ?? '')
+export function ModalAjusteContrato({ ind, contrato, onFechar }: { ind: Indicacao; contrato: Contrato; onFechar: () => void }) {
+  const { corrigirContrato, ajustarBonificacao, excluirContrato } = useLoja()
+  const avisar = useAvisar()
+  const podeValor = useAcesso('indicacoes') === 'editar'
+  const podeBonificacao = useAcesso('pagamentos') === 'editar'
+  const b = contrato.bonificacoes.find((x) => x.origem === 'venda')
+  const [valor, setValor] = useState(moeda(String(Math.round(contrato.valorCarta))))
+  const [manual, setManual] = useState(!!b?.manual)
+  const [valorManual, setValorManual] = useState(b?.manual ? moeda(String(Math.round(b.manual.valor))) : '')
+  const [motivo, setMotivo] = useState(b?.manual?.motivo ?? '')
+  const [confirmando, setConfirmando] = useState(false)
+  const [salvando, setSalvando] = useState(false)
   const v = numero(valor)
   const vm = numero(valorManual)
-  const fechadoEm = paraIso(dia)
-  const invalido = !v || !dia || (manual && (!vm || !motivo.trim()))
+  const temPago = contrato.bonificacoes.some((x) => x.pagamentos.some((e) => e.pagoEm))
+  const invalido = !v || (manual && (!vm || !motivo.trim()))
+
+  async function salvar() {
+    setSalvando(true)
+    let deu = true
+    if (podeValor && v !== Math.round(contrato.valorCarta)) deu = await corrigirContrato(contrato.id, v)
+    if (deu && b && podeBonificacao) {
+      if (manual && (vm !== b.manual?.valor || motivo.trim() !== b.manual?.motivo)) deu = await ajustarBonificacao(b.id, vm, motivo.trim())
+      else if (!manual && b.manual) deu = await ajustarBonificacao(b.id, null)
+    }
+    setSalvando(false)
+    if (!deu) return
+    avisar('Contrato ajustado')
+    onFechar()
+  }
 
   return (
     <Modal
       aberto
       onFechar={onFechar}
       largura={560}
-      titulo="Ajustar negócio"
-      subtitulo={`${ind.nome}. Use quando o valor fechado for diferente do indicado ou a data precisar de correção.`}
+      titulo={confirmando ? 'Excluir este contrato?' : 'Ajustar contrato'}
+      subtitulo={confirmando ? 'Use só para lançamento por engano. Se o cliente desistiu, cancele o contrato.' : ind.nome}
       rodape={
-        <>
-          <Botao variante="secundario" onClick={onFechar}>
-            Cancelar
-          </Botao>
-          <Botao
-            disabled={invalido}
-            onClick={() => {
-              ajustarContrato(ind.id, { valorContrato: v, fechadoEm, comissaoManual: manual ? { valor: vm, motivo: motivo.trim() } : undefined })
-              onSalvo()
-            }}
-          >
-            Salvar ajuste
-          </Botao>
-        </>
+        confirmando ? (
+          <>
+            <Botao variante="secundario" onClick={() => setConfirmando(false)}>
+              Voltar
+            </Botao>
+            <Botao
+              variante="perigo"
+              onClick={async () => {
+                if (!(await excluirContrato(contrato.id))) return
+                avisar('Contrato excluído')
+                onFechar()
+              }}
+            >
+              Excluir contrato
+            </Botao>
+          </>
+        ) : (
+          <>
+            {podeValor && !temPago && (
+              <Botao variante="perigo" className="mr-auto" onClick={() => setConfirmando(true)}>
+                Excluir
+              </Botao>
+            )}
+            <Botao variante="secundario" onClick={onFechar}>
+              Cancelar
+            </Botao>
+            <Botao disabled={invalido || salvando} onClick={salvar}>
+              {salvando ? 'Salvando…' : 'Salvar ajuste'}
+            </Botao>
+          </>
+        )
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo rotulo="Valor da carta fechada" obrigatorio dica={ind.credito ? `Indicado com ${reais(ind.credito)}` : undefined}>
-          <CampoReais valor={valor} onChange={setValor} />
-        </Campo>
-        <Campo grupo rotulo="Data do fechamento" obrigatorio>
-          <CampoData valor={dia} onChange={setDia} max={hojeIso()} rotuloAria="Data do fechamento" />
-        </Campo>
-      </div>
-      {nivel ? (
-        <>
-          <ContaComissao nivel={nivel} carta={v} manual={manual && vm ? vm : undefined} className="mt-5" />
-          <p className="mt-2 text-[12.5px] text-dim">
-            Pagamento previsto: <b className="font-semibold text-ink">{data(dataPagamento(nivel, fechadoEm))}</b>. O nível {nivel.nome} é o que o parceiro tinha no fechamento.
-          </p>
-          <div className="mt-5 rounded-[12px] border border-line p-4">
-            <Marcador marcado={manual} onChange={setManual}>
-              <span className="font-medium text-ink">Definir a comissão manualmente</span>
-              <span className="block text-[12px] text-dim">Substitui o cálculo do nível só nesta indicação. Fica registrado no histórico (o parceiro não vê o motivo).</span>
-            </Marcador>
-            {manual && (
-              <div className="entra-pagina mt-4 grid gap-4 sm:grid-cols-[180px_1fr]">
-                <Campo rotulo="Comissão" obrigatorio>
-                  <CampoReais valor={valorManual} onChange={setValorManual} placeholder={String(comissao(nivel, v))} />
-                </Campo>
-                <Campo rotulo="Motivo" obrigatorio>
-                  <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: bônus combinado na campanha de novembro" />
-                </Campo>
-              </div>
-            )}
-          </div>
-        </>
+      {confirmando ? (
+        <span />
       ) : (
-        <p className="mt-5 rounded-[12px] bg-sunken p-4 text-[13px] text-dim">Contato direto: não gera comissão.</p>
+        <>
+          {podeValor && (
+            <Campo rotulo="Valor da carta" obrigatorio dica="A bonificação é recalculada pelo mesmo nível.">
+              <CampoReais valor={valor} onChange={setValor} />
+            </Campo>
+          )}
+          {b && podeBonificacao && (
+            <div className="mt-5 rounded-[12px] border border-line p-4">
+              <Marcador marcado={manual} onChange={setManual}>
+                <span className="font-medium text-ink">Definir a bonificação à mão</span>
+                <span className="block text-[12px] text-dim">Vale só para este contrato. O que falta pagar é redividido.</span>
+              </Marcador>
+              {manual && (
+                <div className="entra-pagina mt-4 grid gap-4 sm:grid-cols-[180px_1fr]">
+                  <Campo rotulo="Bonificação total" obrigatorio>
+                    <CampoReais valor={valorManual} onChange={setValorManual} placeholder={String(Math.round(b.valorCalculado))} />
+                  </Campo>
+                  <Campo rotulo="Motivo" obrigatorio>
+                    <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: valor combinado na negociação" />
+                  </Campo>
+                </div>
+              )}
+            </div>
+          )}
+        </>
       )}
     </Modal>
   )
@@ -225,7 +271,7 @@ export function ModalEditarLead({ ind, onFechar, onSalvo }: { ind: Indicacao; on
       onFechar={onFechar}
       largura={620}
       titulo="Editar dados do lead"
-      subtitulo="O parceiro continua vendo o que ele enviou; as alterações ficam com você."
+      subtitulo="O parceiro vê estes dados na ficha da indicação."
       rodape={
         <>
           <Botao variante="secundario" onClick={onFechar}>
@@ -233,8 +279,8 @@ export function ModalEditarLead({ ind, onFechar, onSalvo }: { ind: Indicacao; on
           </Botao>
           <Botao
             disabled={invalido}
-            onClick={() => {
-              atualizarIndicacao(ind.id, {
+            onClick={async () => {
+              const deu = await atualizarIndicacao(ind.id, {
                 nome: f.nome.trim(),
                 telefone: soDigitos(f.telefone),
                 quemE: f.quemE.trim(),
@@ -244,7 +290,7 @@ export function ModalEditarLead({ ind, onFechar, onSalvo }: { ind: Indicacao; on
                 genero: f.genero,
                 idade: Number(f.idade) || undefined,
               })
-              onSalvo()
+              if (deu) onSalvo()
             }}
           >
             Salvar

@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation'
 import { BarChart3, Clock, Compass, CornerDownLeft, Gift, ListChecks, PauseCircle, Plus, Search, UserPlus, Wallet, X } from 'lucide-react'
 import { Avatar, cx, Medalha, Portal } from '@/components/ds'
 import { EtapaParceiro, EtapaPilula } from '@/components/indicacoes/Etapa'
-import { useLoja } from '@/lib/loja'
+import { useAcesso, useLoja } from '@/lib/loja'
 import { formatarTelefone, nivelDoParceiro } from '@/lib/regras'
 
 const CHAVE_RECENTES = 'rc-recentes'
@@ -63,6 +63,8 @@ function useBusca(q: string, aberta: boolean, fechar: () => void) {
   const router = useRouter()
   const [recentes, setRecentes] = useState<Recente[]>([])
   const ehRaul = sessao?.papel === 'raul'
+  const podeIndicar = useAcesso('indicacoes') === 'editar'
+  const podeCadastrar = useAcesso('parceiros') === 'editar'
   useEffect(() => {
     if (aberta) setRecentes(lerRecentes())
   }, [aberta])
@@ -80,12 +82,12 @@ function useBusca(q: string, aberta: boolean, fechar: () => void) {
     const acoes: Item[] = (
       ehRaul
         ? [
-            { chave: 'a-nova', icone: <Plus />, titulo: 'Nova indicação', detalhe: 'Cadastrar em nome de um parceiro', executar: () => (fechar(), abrirAcao('nova-indicacao')) },
-            { chave: 'a-parceiro', icone: <UserPlus />, titulo: 'Novo parceiro', detalhe: 'Criar acesso e enviar convite', executar: () => (fechar(), abrirAcao('novo-parceiro')) },
-            { chave: 'a-pagar', icone: <Wallet />, titulo: 'Ver comissões a pagar', detalhe: 'Pagamentos', executar: () => ir('/pagamentos') },
+            ...(podeIndicar ? [{ chave: 'a-nova', icone: <Plus />, titulo: 'Nova indicação', detalhe: 'Cadastrar em nome de um parceiro', executar: () => (fechar(), abrirAcao('nova-indicacao')) }] : []),
+            ...(podeCadastrar ? [{ chave: 'a-parceiro', icone: <UserPlus />, titulo: 'Novo parceiro', detalhe: 'Criar acesso e enviar convite', executar: () => (fechar(), abrirAcao('novo-parceiro')) }] : []),
+            { chave: 'a-pagar', icone: <Wallet />, titulo: 'Ver bonificações a pagar', detalhe: 'Pagamentos', executar: () => ir('/pagamentos') },
             { chave: 'a-parados', icone: <PauseCircle />, titulo: 'Leads parados', detalhe: 'Indicações sem movimento', executar: () => ir('/indicacoes?filtro=parados') },
             { chave: 'a-relatorios', icone: <BarChart3 />, titulo: 'Relatórios', detalhe: 'Por parceiro, interesse e perfil', executar: () => ir('/relatorios') },
-            { chave: 'a-niveis', icone: <Gift />, titulo: 'Níveis e prêmios', detalhe: 'Comissões, prazos e prêmios', executar: () => ir('/premios') },
+            { chave: 'a-niveis', icone: <Gift />, titulo: 'Níveis e prêmios', detalhe: 'Bonificações, prazos e prêmios', executar: () => ir('/premios') },
           ]
         : [
             { chave: 'a-indicar', icone: <Plus />, titulo: 'Indicar alguém', detalhe: 'Leva cerca de 1 minuto', executar: () => (fechar(), abrirAcao('nova-indicacao')) },
@@ -164,7 +166,7 @@ function useBusca(q: string, aberta: boolean, fechar: () => void) {
       : []
     return [...ind, ...par, ...acoes]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, dados, sessao, recentes, ehRaul])
+  }, [q, dados, sessao, recentes, ehRaul, podeIndicar, podeCadastrar])
 
   return { itens, ehRaul }
 }

@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAvisar } from '@/components/ds/Avisos'
 import { useLoja } from '@/lib/loja'
-import { campanhasVisiveis, ehParceiroCliente, nivelDoParceiro, primeiroNome } from '@/lib/regras'
 
 /** Mostra a notificação do navegador (se a pessoa permitiu) e o aviso na tela. */
 function notificar(titulo: string, corpo: string, icone?: string, aoClicar?: () => void) {
@@ -19,47 +18,29 @@ function notificar(titulo: string, corpo: string, icone?: string, aoClicar?: () 
   } catch {}
 }
 
-/**
- * Vigia os dados (que chegam de outras abas pela loja) e avisa em tempo real:
- * parceiro: campanha nova para o nível dele; Raul e equipe: indicação nova.
- * No protótipo o "tempo real" é entre abas do mesmo navegador; com o banco, vira assinatura no Supabase.
- */
+/** Avisa na hora em que chega uma notificação nova do banco (a loja escuta o Supabase em tempo real). */
 export function TempoReal() {
   const { dados, sessao } = useLoja()
   const avisar = useAvisar()
   const router = useRouter()
   const vistos = useRef<Set<string> | null>(null)
 
-  // trocou de perfil: começa a memória de novo (fica antes do vigia, para rodar primeiro)
-  useEffect(() => {
-    vistos.current = null
-  }, [sessao?.papel, sessao?.parceiroId, sessao?.usuarioId])
-
   useEffect(() => {
     if (!sessao) return
-    let atuais: { id: string; titulo: string; corpo: string; href: string; icone?: string }[] = []
-    // idem: campanha não chega para o parceiro indicador
-    if (sessao.papel === 'parceiro' && sessao.parceiroId && ehParceiroCliente(dados.parceiros.find((x) => x.id === sessao.parceiroId))) {
-      atuais = campanhasVisiveis(dados, dados.parceiros.find((x) => x.id === sessao.parceiroId)!).map((c) => ({ id: 'c:' + c.id, titulo: 'Nova campanha do Raul', corpo: `${c.premio} · ${c.nome}`, href: '/campanhas', icone: c.imagem.startsWith('http') ? c.imagem : undefined }))
-    } else if (sessao.papel === 'raul') {
-      // as que o próprio Raul cadastrou não precisam de aviso
-      atuais = dados.indicacoes.filter((i) => !i.eventos[0]?.texto.startsWith('Raul cadastrou')).map((i) => {
-        const p = dados.parceiros.find((x) => x.id === i.parceiroId)
-        return { id: 'i:' + i.id, titulo: 'Nova indicação', corpo: p ? `${i.nome}, indicação de ${primeiroNome(p.nome)}` : `${i.nome}, pelo site`, href: `/indicacoes/${i.id}` }
-      })
-    }
-    // primeira passada só memoriza o que já existia
+    // a primeira passada só memoriza o que já existia
     if (!vistos.current) {
-      vistos.current = new Set(atuais.map((a) => a.id))
+      vistos.current = new Set(dados.notificacoes.map((n) => n.id))
       return
     }
-    for (const a of atuais) {
-      if (vistos.current.has(a.id)) continue
-      vistos.current.add(a.id)
-      avisar(`${a.titulo}: ${a.corpo}`, { acao: { rotulo: 'Ver', fn: () => router.push(a.href) } })
-      notificar(a.titulo, a.corpo, a.icone, () => router.push(a.href))
+    for (const n of dados.notificacoes) {
+      if (vistos.current.has(n.id)) continue
+      vistos.current.add(n.id)
+      if (n.lida) continue
+      const abrir = () => router.push(n.href)
+      avisar(n.corpo ? `${n.titulo}: ${n.corpo}` : n.titulo, { acao: { rotulo: 'Ver', fn: abrir } })
+      notificar(n.titulo, n.corpo, undefined, abrir)
     }
-  }, [dados, sessao, avisar, router])
+  }, [dados.notificacoes, sessao, avisar, router])
 
   return null
 }

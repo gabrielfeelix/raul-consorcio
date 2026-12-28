@@ -5,8 +5,9 @@ import { CalendarClock, ChevronLeft, Info } from 'lucide-react'
 import { Avatar, Card, CardHeader, Pilula } from '@/components/ds'
 import { useLoja } from '@/lib/loja'
 import type { Indicacao } from '@/lib/tipos'
-import { comissaoNosProximos, data, diasAte, formatarTelefone, haQuanto, previsaoParaIndicacao, reais, TIPOS_BEM } from '@/lib/regras'
+import { baseComissao, comissaoNosProximos, data, formatarTelefone, haQuanto, previsaoParaIndicacao, reais, TIPOS_BEM } from '@/lib/regras'
 import { EtapaParceiro, PassosParceiro } from './Etapa'
+import { PilulaPagamento } from './Contratos'
 import { LinhaDoTempo } from './LinhaDoTempo'
 
 export function FichaParceiro({ ind }: { ind: Indicacao }) {
@@ -15,7 +16,7 @@ export function FichaParceiro({ ind }: { ind: Indicacao }) {
   const visiveis = ind.eventos.filter((e) => e.visivelParceiro)
   const fechou = ind.etapa === 'fechado' || ind.etapa === 'pago'
   // nos próximos níveis: só faz sentido enquanto não foi paga
-  const acima = ind.etapa === 'pago' || ind.etapa === 'perdido' ? [] : comissaoNosProximos(dados, ind)
+  const acima = ind.etapa === 'pago' || ind.etapa === 'perdido' || !baseComissao(ind) ? [] : comissaoNosProximos(dados, ind)
 
   return (
     <>
@@ -55,36 +56,28 @@ export function FichaParceiro({ ind }: { ind: Indicacao }) {
             <Card className="p-6">
               <div className="flex items-center justify-between">
                 <p className="text-[12.5px] font-medium text-dim">{fechou ? 'Você recebe' : 'Se fechar, você recebe'}</p>
-                {ind.etapa === 'pago' ? <Pilula tom="ok">Recebido</Pilula> : ind.etapa === 'fechado' ? <Pilula tom="aviso">Agendado</Pilula> : <Pilula>Estimativa</Pilula>}
+                {ind.etapa === 'pago' ? <Pilula tom="ok">Recebido</Pilula> : !fechou && <Pilula>Estimativa</Pilula>}
               </div>
-              <p className="mt-2 font-title text-[34px] leading-none font-semibold tracking-[-0.03em] tabular-nums">{reais(prev.valor)}</p>
-              {fechou && prev.previsto ? (
-                ind.etapa === 'fechado' ? (
-                  <div className="mt-4 rounded-[12px] bg-sunken p-4">
-                    <p className="text-[13.5px] font-semibold">{data(prev.previsto)}</p>
-                    <p className="mt-0.5 text-[12.5px] text-dim">{diasAte(prev.previsto) > 0 ? `faltam ${diasAte(prev.previsto)} ${diasAte(prev.previsto) === 1 ? 'dia' : 'dias'}` : diasAte(prev.previsto) === 0 ? 'previsto para hoje' : 'pagamento em processamento'}</p>
-                    <span className="mt-3 block h-2 overflow-hidden rounded-full bg-panel">
-                      <span className="block h-full rounded-full bg-ink" style={{ width: `${Math.max(4, Math.min(100, ((Date.now() - new Date(ind.fechadoEm!).getTime()) / Math.max(1, new Date(prev.previsto).getTime() - new Date(ind.fechadoEm!).getTime())) * 100))}%` }} />
-                    </span>
-                    <p className="mt-1.5 text-[11.5px] text-faint">Contrato fechado em {data(ind.fechadoEm)}</p>
-                  </div>
-                ) : (
-                  <div className="mt-4 flex items-center gap-3 rounded-[12px] bg-sunken p-3.5">
-                    <CalendarClock className="h-5 w-5 text-ok" />
-                    <p className="text-[13.5px] font-semibold">Pago em {data(ind.pagoEm)}</p>
-                  </div>
-                )
+              <p className="mt-2 font-title text-[34px] leading-none font-semibold tracking-[-0.03em] tabular-nums">{prev.valor ? reais(prev.valor) : '—'}</p>
+              {prev.etapas.length > 0 ? (
+                <ul className="mt-4 flex flex-col gap-3 rounded-[12px] bg-sunken p-4">
+                  {prev.etapas.map((e) => (
+                    <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                      <span className="text-[14px] font-semibold tabular-nums">{reais(e.valor)}</span>
+                      <PilulaPagamento etapa={e} />
+                      <span className="w-full text-[12px] text-dim">{e.pagoEm ? `Pago em ${data(e.pagoEm)}` : e.situacao === 'suspenso' ? 'Volta quando a pessoa indicada regularizar as parcelas' : `Previsto para ${data(e.previstoEm)}`}</span>
+                    </li>
+                  ))}
+                </ul>
               ) : (
                 <>
-                  <div className="mt-4 flex items-center gap-3 rounded-[12px] bg-sunken p-3.5">
-                    <CalendarClock className="h-5 w-5 text-soft" />
+                  <div className="mt-4 flex items-start gap-3 rounded-[12px] bg-sunken p-3.5">
+                    <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-soft" />
                     <p className="text-[13px]">
-                      <b className="font-semibold">Prazo para receber:</b> {prev.nivel.mesmoMes ? 'no mesmo mês do fechamento' : `${prev.nivel.prazoDias} dias depois do fechamento`}
+                      <b className="font-semibold">Quando você recebe:</b> {dados.etapasPagamento.map((e) => `${e.percentual}% na ${e.parcelaGatilho}ª parcela`).join(' e ')}, quando a pessoa paga.
                     </p>
                   </div>
-                  <p className="mt-3 text-[12.5px] text-dim">
-                    Estimativa pelo seu nível ({prev.nivel.nome}){ind.credito ? ` e pelo crédito informado` : ''}. O valor final depende do contrato fechado.
-                  </p>
+                  <p className="mt-3 text-[12.5px] text-dim">{ind.credito ? `Estimativa pelo seu nível (${prev.nivel.nome}) e pelo crédito informado. O valor final depende do contrato.` : `No seu nível (${prev.nivel.nome}): ${reais(prev.nivel.valorPor100k)} a cada R$ 100 mil de carta.`}</p>
                 </>
               )}
               {acima.length > 0 && (

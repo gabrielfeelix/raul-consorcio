@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next'
-import { Cinzel, Montserrat } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import { LojaProvider } from '@/lib/loja'
 import { AvisosProvider } from '@/components/ds/Avisos'
 
-const montserrat = Montserrat({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-montserrat', display: 'swap' })
+// As fontes ficam no projeto: em 28/12/2026 o Google mudou o endereço dos arquivos e o build com next/font/google quebrou.
+const montserrat = localFont({ src: '../fontes/montserrat-latin-wght-normal.woff2', weight: '100 900', variable: '--font-montserrat', display: 'swap' })
 // Só para o "CONNECT" da logo (serifa romana, como a referência do Raul; o 600 não some no escuro).
-const cinzel = Cinzel({ subsets: ['latin'], weight: ['600'], variable: '--font-cinzel', display: 'swap' })
+const cinzel = localFont({ src: '../fontes/cinzel-latin-600-normal.woff2', weight: '600', variable: '--font-cinzel', display: 'swap' })
 
 export const metadata: Metadata = {
   title: 'RC Connect · Programa de Parceiros',
@@ -26,9 +27,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: temaInicial }} />
       </head>
       <body>
-        <LojaProvider>
-          <AvisosProvider>{children}</AvisosProvider>
-        </LojaProvider>
+        <AvisosProvider>
+          <LojaProvider>{children}</LojaProvider>
+        </AvisosProvider>
       </body>
     </html>
   )

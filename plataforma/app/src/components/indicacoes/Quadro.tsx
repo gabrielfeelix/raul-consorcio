@@ -117,7 +117,7 @@ function Cartao({ i, onMover, arrastando, setArrastando }: { i: Indicacao; onMov
 
 export function Quadro() {
   const podeEditar = useAcesso('indicacoes') === 'editar'
-  const { dados, moverEtapa, substituirIndicacao } = useLoja()
+  const { dados, moverEtapa } = useLoja()
   const avisar = useAvisar()
   const busca = useSearchParams()
   const linha = useLinhaClicavel()
@@ -142,12 +142,15 @@ export function Quadro() {
   const pag = usePaginacao(filtradas, 20)
   const totalParados = dados.indicacoes.filter(estaParada).length
 
-  function mover(id: string, etapa: Etapa) {
-    const ind = dados.indicacoes.find((i) => i.id === id)
+  async function mover(id: string, etapa: Etapa) {
+    const ind = dados.indicacoes.find((x) => x.id === id)
     if (!ind || ind.etapa === etapa) return
-    if (etapa === 'fechado' && !ind.fechadoEm) return setFechando(ind)
-    moverEtapa(id, etapa)
-    avisar(`${primeiroNome(ind.nome)} movido para ${ETAPA_POR_ID[etapa].rotulo}${ind.parceiroId ? '. Parceiro avisado por e-mail.' : ''}`, { acao: { rotulo: 'Desfazer', fn: () => substituirIndicacao(ind) } })
+    // com contrato, a etapa segue o contrato e os pagamentos
+    if (ind.contratos.some((c) => !c.canceladoEm)) return avisar('Esta indicação já tem contrato. Mude pela ficha dela.', { tipo: 'erro' })
+    if (etapa === 'fechado') return setFechando(ind)
+    if (etapa === 'pago') return avisar('Registre o contrato primeiro. O pagamento é marcado em Pagamentos.', { tipo: 'erro' })
+    const antes = ind.etapa
+    if (await moverEtapa(id, etapa)) avisar(`${primeiroNome(ind.nome)} movido para ${ETAPA_POR_ID[etapa].rotulo}`, { acao: { rotulo: 'Desfazer', fn: () => void moverEtapa(id, antes) } })
   }
 
   return (
@@ -297,16 +300,7 @@ export function Quadro() {
         </Card>
       )}
 
-      <ModalFechamento
-        indicacao={fechando}
-        onFechar={() => setFechando(null)}
-        onConfirmar={(fechadoEm, valor) => {
-          if (!fechando) return
-          moverEtapa(fechando.id, 'fechado', { fechadoEm, valorContrato: valor })
-          avisar(`Contrato de ${primeiroNome(fechando.nome)} fechado. Comissão agendada.`, { acao: { rotulo: 'Desfazer', fn: () => substituirIndicacao(fechando) } })
-          setFechando(null)
-        }}
-      />
+      <ModalFechamento indicacao={fechando} onFechar={() => setFechando(null)} />
 
       {vista === 'quadro' && <p className="mt-2 text-[12px] text-faint md:hidden">No celular, use o botão de opções do cartão para mudar a etapa.</p>}
     </>

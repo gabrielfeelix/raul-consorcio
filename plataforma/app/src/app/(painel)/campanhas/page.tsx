@@ -9,7 +9,7 @@ import { Avatar, Botao, BotaoLink, Card, Lista, ItemLista, PageHeader, Secao } f
 import { CartaoCampanha, ModalSugestao } from '@/components/campanhas/Campanhas'
 import { AvisoAtraso } from '@/components/inicio/AvisoAtraso'
 import { useLoja, useAcesso, useParceiroAtual } from '@/lib/loja'
-import { campanhasVisiveis, ehParceiroCliente, haQuanto, nivelDoParceiro, ordenarParaDestaque, statusCampanha } from '@/lib/regras'
+import { ehParceiroCliente, haQuanto, ordenarParaDestaque, statusCampanha } from '@/lib/regras'
 
 /** Campanhas: o parceiro vê as do nível dele (ativas, próximas, encerradas); o Raul vê todas e as sugestões. */
 export default function Campanhas() {
@@ -23,18 +23,18 @@ export default function Campanhas() {
 
   // o Raul abrir a página conta como ler as sugestões
   useEffect(() => {
-    if (ehRaul && naoLidas) {
-      const t = setTimeout(marcarSugestoesLidas, 1500)
+    if (ehRaul && naoLidas && acesso === 'editar') {
+      const t = setTimeout(() => void marcarSugestoesLidas(), 1500)
       return () => clearTimeout(t)
     }
-  }, [ehRaul, naoLidas, marcarSugestoesLidas])
+  }, [ehRaul, naoLidas, acesso, marcarSugestoesLidas])
 
   if (ehRaul && acesso === 'nenhum') return <p className="py-10 text-center text-[14px] text-dim">Sua função não tem acesso às campanhas.</p>
   // campanhas são do parceiro cliente; o indicador não entra nem pelo endereço direto
   if (!ehRaul && parceiro && !ehParceiroCliente(parceiro))
     return <p className="py-10 text-center text-[14px] text-dim">As campanhas são para parceiros que também são clientes do Raul. Fale com ele para saber como participar.</p>
 
-  const base = parceiro ? campanhasVisiveis(dados, parceiro) : dados.campanhas ?? []
+  const base = dados.campanhas
   const ativas = ordenarParaDestaque(base.filter((c) => statusCampanha(c) === 'ativa'))
   const proximas = base.filter((c) => statusCampanha(c) === 'agendada').sort((a, b) => a.inicio.localeCompare(b.inicio))
   const encerradas = base.filter((c) => statusCampanha(c) === 'encerrada').sort((a, b) => b.fim.localeCompare(a.fim))
@@ -90,7 +90,7 @@ export default function Campanhas() {
         </Secao>
       )}
 
-      {base.length === 0 && <p className="py-16 text-center text-[14px] text-dim">Nenhuma campanha por enquanto. Quando o Raul lançar uma, você recebe um aviso.</p>}
+      {ativas.length + proximas.length + encerradas.length === 0 && <p className="py-16 text-center text-[14px] text-dim">{ehRaul ? 'Nenhuma campanha publicada.' : 'Nenhuma campanha por enquanto. Quando o Raul lançar uma, você recebe um aviso.'}</p>}
 
       {ehRaul && (
         <Secao titulo="Sugestões dos parceiros" descricao="Ideias que os parceiros mandaram pela tela de campanhas.">
@@ -123,7 +123,7 @@ export default function Campanhas() {
         </Card>
       </Secao>
 
-      {parceiro && <ModalSugestao parceiroId={parceiro.id} aberto={sugerindo} onFechar={() => setSugerindo(false)} />}
+      {parceiro && <ModalSugestao aberto={sugerindo} onFechar={() => setSugerindo(false)} />}
     </>
   )
 }

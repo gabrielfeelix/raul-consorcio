@@ -6,41 +6,38 @@ import { AlertCircle } from 'lucide-react'
 import { cx } from '@/components/ds'
 import { CascaAcesso, botaoAcesso, campoAcesso } from '@/components/acesso/CascaAcesso'
 import { useLoja } from '@/lib/loja'
-import type { Sessao } from '@/lib/tipos'
+import { supabase } from '@/lib/supabase'
 
 export default function Login() {
-  const { dados, entrar } = useLoja()
+  const { entrar } = useLoja()
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [mostrar, setMostrar] = useState(false)
   const [erro, setErro] = useState('')
   const [recuperar, setRecuperar] = useState(false)
+  const [enviado, setEnviado] = useState(false)
+  const [enviando, setEnviando] = useState(false)
 
-  function ir(s: Sessao) {
-    entrar(s)
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault()
+    if (!email.trim() || !senha) return setErro('Informe o e-mail e a senha.')
+    setErro('')
+    setEnviando(true)
+    const problema = await entrar(email, senha)
+    setEnviando(false)
+    if (problema) return setErro(problema)
     router.push('/inicio')
   }
 
-  function enviar(e: React.FormEvent) {
-    e.preventDefault()
-    const t = email.trim().toLowerCase()
-    if (!t || !senha) return setErro('Informe o e-mail e a senha.')
-    // Protótipo: confere e-mail e senha nos dados do navegador. Com o banco, vira o login do Supabase.
-    const p = dados.parceiros.find((x) => x.email.toLowerCase() === t)
-    const u = dados.usuarios?.find((x) => x.email.toLowerCase() === t)
-    if (p) {
-      if (p.bloqueado) return setErro('Seu acesso está bloqueado. Fale com o Raul.')
-      if (p.status !== 'ativo') return setErro('Seu acesso ainda não foi criado. Use o link do convite que o Raul mandou.')
-      if (p.senha && p.senha !== senha) return setErro('E-mail ou senha não conferem.')
-      return ir({ papel: 'parceiro', parceiroId: p.id })
-    }
-    if (u) {
-      if (!u.ativo) return setErro('Este acesso foi desativado. Fale com o administrador.')
-      if (u.senha && u.senha !== senha) return setErro('E-mail ou senha não conferem.')
-      return ir({ papel: 'raul', usuarioId: u.id })
-    }
-    setErro('E-mail ou senha não conferem.')
+  async function mandarLink() {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setErro('Informe o seu e-mail.')
+    setErro('')
+    setEnviando(true)
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${window.location.origin}/nova-senha` })
+    setEnviando(false)
+    if (error) return setErro(error.status === 429 ? 'Muitas tentativas. Espere alguns minutos.' : 'Não deu para enviar o link agora. Fale com o Raul.')
+    setEnviado(true)
   }
 
   return (
@@ -56,10 +53,20 @@ export default function Login() {
             E-mail
           </label>
           <input id="email-rec" type="email" className={campoAcesso} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" autoComplete="email" />
-          <button type="button" className={cx(botaoAcesso, 'mt-5')} onClick={() => setRecuperar(false)}>
-            Enviar link
-          </button>
-          <button type="button" onClick={() => setRecuperar(false)} className="mt-4 w-full text-center text-[13px] font-medium text-dim hover:text-ink">
+          {erro && (
+            <p role="alert" className="entra-pop mt-3 flex items-start gap-2 rounded-[8px] bg-danger-weak px-3 py-2 text-[13px] font-medium text-danger">
+              <AlertCircle className="mt-px h-4 w-4 shrink-0" />
+              {erro}
+            </p>
+          )}
+          {enviado ? (
+            <p role="status" className="mt-5 rounded-[8px] bg-sunken px-3 py-2.5 text-[13.5px] text-soft">Se este e-mail tiver cadastro, o link chega em alguns minutos. Confira também o spam.</p>
+          ) : (
+            <button type="button" disabled={enviando} className={cx(botaoAcesso, 'mt-5 disabled:opacity-60')} onClick={mandarLink}>
+              {enviando ? 'Enviando…' : 'Enviar link'}
+            </button>
+          )}
+          <button type="button" onClick={() => { setErro(''); setRecuperar(false) }} className="mt-4 w-full text-center text-[13px] font-medium text-dim hover:text-ink">
             Voltar para o login
           </button>
         </div>
@@ -77,7 +84,7 @@ export default function Login() {
             <label htmlFor="senha" className="block text-[13px] font-semibold text-soft">
               Senha
             </label>
-            <button type="button" onClick={() => setRecuperar(true)} className="text-[13px] font-medium text-dim underline decoration-line underline-offset-[3px] transition-colors hover:text-ink hover:decoration-ink">
+            <button type="button" onClick={() => { setErro(''); setEnviado(false); setRecuperar(true) }} className="text-[13px] font-medium text-dim underline decoration-line underline-offset-[3px] transition-colors hover:text-ink hover:decoration-ink">
               Esqueci a senha
             </button>
           </div>
@@ -95,11 +102,11 @@ export default function Login() {
             </p>
           )}
 
-          <button type="submit" className={cx(botaoAcesso, 'mt-5')}>
-            Entrar
+          <button type="submit" disabled={enviando} className={cx(botaoAcesso, 'mt-5 disabled:opacity-60')}>
+            {enviando ? 'Entrando…' : 'Entrar'}
           </button>
 
-          <p className="mt-5 border-t border-line-soft pt-4 text-[12.5px] leading-snug text-dim">Ainda não tem acesso? O Raul envia o convite por e-mail ou WhatsApp quando você se torna parceiro.</p>
+          <p className="mt-5 border-t border-line-soft pt-4 text-[12.5px] leading-snug text-dim">Ainda não tem acesso? O Raul envia o convite quando você se torna parceiro.</p>
         </form>
       )}
     </CascaAcesso>

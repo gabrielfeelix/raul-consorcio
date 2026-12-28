@@ -11,7 +11,7 @@ import { Avatar, Botao, Campo, cx, Marcador, Modal, Selecao } from '@/components
 import { useAvisar } from '@/components/ds/Avisos'
 import { ConviteAcoes } from '@/components/parceiros/Convite'
 import { useLoja, useParceiroAtual } from '@/lib/loja'
-import type { Genero, Parceiro, TipoBem } from '@/lib/tipos'
+import type { Genero, TipoBem } from '@/lib/tipos'
 import { formatarTelefone, nivelDoParceiro, primeiroNome, soDigitos, TIPOS_BEM } from '@/lib/regras'
 
 type Detalhe = { tipo: 'nova-indicacao' | 'novo-parceiro'; parceiroId?: string }
@@ -101,6 +101,7 @@ export function ModalNovaIndicacao({ parceiroInicial, onFechar }: { parceiroInic
   const [consentiu, setConsentiu] = useState(false)
   const [tentou, setTentou] = useState(false)
   const [feito, setFeito] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
 
   const erros = {
     parceiro: ehRaul && parceiroId === '' ? 'Escolha quem indicou (ou “Contato direto”).' : '',
@@ -114,32 +115,41 @@ export function ModalNovaIndicacao({ parceiroInicial, onFechar }: { parceiroInic
   }
   const valido = !Object.values(erros).some(Boolean)
 
-  function enviar(e?: React.FormEvent) {
+  async function enviar(e?: React.FormEvent) {
     e?.preventDefault()
     setTentou(true)
-    if (!valido) return
-    const criado = ehRaul && ehNovo ? criarParceiro({ nome: novoParceiro.nome.trim(), telefone: soDigitos(novoParceiro.telefone), email: novoParceiro.email.trim(), cidade: 'Maringá/PR' }) : null
-    const ind = criarIndicacao(
-      {
-        parceiroId: ehRaul ? (criado ? criado.id : parceiroId === 'direto' ? null : parceiroId) : parceiro!.id,
-        nome: nome.trim(),
-        telefone: soDigitos(telefone),
-        quemE: quemE.trim(),
-        email: email.trim() || undefined,
-        credito: Number(soDigitos(credito)) || undefined,
-        tipoBem: tipoBem || undefined,
-        genero,
-        idade: Number(idade) || undefined,
-      },
-      ehRaul ? 'raul' : 'parceiro',
-    )
-    if (ehRaul) {
-      onFechar()
-      avisar(`Indicação de ${primeiroNome(ind.nome)} cadastrada`, { acao: { rotulo: 'Abrir', fn: () => router.push(`/indicacoes/${ind.id}`) } })
-      if (criado) avisar(`Convite enviado para ${criado.email}`, { tipo: 'email' })
-    } else {
-      setFeito(ind.nome)
-      avisar('E-mail de aviso enviado ao Raul', { tipo: 'email' })
+    if (!valido || enviando) return
+    setEnviando(true)
+    try {
+      let dono: string | null = ehRaul ? (parceiroId === 'direto' ? null : parceiroId) : parceiro!.id
+      if (ehRaul && ehNovo) {
+        const id = await criarParceiro({ nome: novoParceiro.nome, telefone: novoParceiro.telefone, email: novoParceiro.email, cidade: '' })
+        if (!id) return
+        dono = id
+        // se a indicação falhar, o parceiro já existe: a próxima tentativa usa ele
+        setParceiroId(id)
+      }
+      const deu = await criarIndicacao(
+        {
+          parceiroId: dono,
+          nome: nome.trim(),
+          telefone: soDigitos(telefone),
+          quemE: quemE.trim(),
+          email: email.trim() || undefined,
+          credito: Number(soDigitos(credito)) || undefined,
+          tipoBem: tipoBem || undefined,
+          genero,
+          idade: Number(idade) || undefined,
+        },
+        ehRaul ? 'raul' : 'parceiro',
+      )
+      if (!deu) return
+      if (ehRaul) {
+        onFechar()
+        avisar(`Indicação de ${primeiroNome(nome)} cadastrada`, ehNovo && dono ? { acao: { rotulo: 'Gerar convite', fn: () => router.push(`/parceiros/${dono}`) } } : undefined)
+      } else setFeito(nome.trim())
+    } finally {
+      setEnviando(false)
     }
   }
 
@@ -193,12 +203,12 @@ export function ModalNovaIndicacao({ parceiroInicial, onFechar }: { parceiroInic
       .map((p) => ({
         id: p.id,
         rotulo: p.nome,
-        detalhe: p.status === 'convidado' ? `Convite pendente · ${p.cidade}` : `${nivelDoParceiro(dados, p.id).atual.nome} · ${p.cidade}`,
+        detalhe: [p.status === 'convidado' ? 'Convite pendente' : nivelDoParceiro(dados, p.id).atual.nome, p.cidade].filter(Boolean).join(' · '),
         icone: <Avatar nome={p.nome} foto={p.foto} tamanho={26} />,
         grupo: 'Parceiros',
       })),
     ...(ehNovo ? [{ id: 'novo', rotulo: novoParceiro.nome.trim() || 'Novo parceiro', detalhe: 'Será cadastrado junto com a indicação', icone: <UserPlus className="h-4 w-4 text-dim" />, grupo: 'Novo' }] : []),
-    { id: 'direto', rotulo: 'Contato direto', detalhe: 'Sem parceiro: veio do site ou falou direto com você', icone: <Globe className="h-4 w-4 text-dim" />, grupo: 'Sem comissão' },
+    { id: 'direto', rotulo: 'Contato direto', detalhe: 'Sem parceiro: veio do site ou falou direto com você', icone: <Globe className="h-4 w-4 text-dim" />, grupo: 'Sem bonificação' },
   ]
 
   return (
@@ -214,7 +224,7 @@ export function ModalNovaIndicacao({ parceiroInicial, onFechar }: { parceiroInic
           <Botao variante="secundario" onClick={onFechar}>
             Cancelar
           </Botao>
-          <Botao variante="marca" onClick={() => enviar()}>{ehRaul ? 'Cadastrar indicação' : 'Enviar indicação'}</Botao>
+          <Botao variante="marca" disabled={enviando} onClick={() => enviar()}>{enviando ? 'Enviando…' : ehRaul ? 'Cadastrar indicação' : 'Enviar indicação'}</Botao>
         </>
       }
     >
@@ -248,7 +258,7 @@ export function ModalNovaIndicacao({ parceiroInicial, onFechar }: { parceiroInic
                 <Campo rotulo="E-mail" obrigatorio dica={erro('novoEmail')}>
                   <input className="campo" type="email" value={novoParceiro.email} onChange={(e) => setNovoParceiro({ ...novoParceiro, email: e.target.value })} placeholder="parceiro@email.com" />
                 </Campo>
-                <p className="text-[12px] text-dim sm:col-span-3">Ao cadastrar a indicação, o parceiro recebe o convite por e-mail para criar a senha.</p>
+                <p className="text-[12px] text-dim sm:col-span-3">Depois, gere o link do convite na ficha do parceiro para ele criar a senha.</p>
               </div>
             )}
           </Campo>
@@ -323,12 +333,13 @@ export function ModalNovaIndicacao({ parceiroInicial, onFechar }: { parceiroInic
 /* ---------------- Novo parceiro ---------------- */
 
 export function ModalNovoParceiro({ onFechar }: { onFechar: () => void }) {
-  const { criarParceiro } = useLoja()
-  const avisar = useAvisar()
+  const { dados, criarParceiro, gerarConvite } = useLoja()
   const router = useRouter()
-  const [criado, setCriado] = useState<Parceiro | null>(null)
+  const [criadoId, setCriadoId] = useState<string | null>(null)
+  const criado = dados.parceiros.find((p) => p.id === criadoId)
+  const [enviando, setEnviando] = useState(false)
   const [tentou, setTentou] = useState(false)
-  const [form, setForm] = useState({ nome: '', telefone: '', email: '', cidade: 'Maringá/PR' })
+  const [form, setForm] = useState({ nome: '', telefone: '', email: '', cidade: '' })
   const erros = {
     nome: !form.nome.trim() ? 'Informe o nome.' : '',
     telefone: soDigitos(form.telefone).length < 10 ? 'WhatsApp com DDD.' : '',
@@ -336,12 +347,16 @@ export function ModalNovoParceiro({ onFechar }: { onFechar: () => void }) {
   }
   const erro = (k: keyof typeof erros) => (tentou && erros[k] ? <span className="text-[12px] font-medium text-danger">{erros[k]}</span> : null)
 
-  function criar() {
+  async function criar() {
     setTentou(true)
-    if (Object.values(erros).some(Boolean)) return
-    const p = criarParceiro({ ...form, nome: form.nome.trim(), telefone: soDigitos(form.telefone) })
-    setCriado(p)
-    avisar(`Convite enviado para ${p.email}`, { tipo: 'email' })
+    if (Object.values(erros).some(Boolean) || enviando) return
+    setEnviando(true)
+    const id = await criarParceiro(form)
+    if (id) {
+      setCriadoId(id)
+      await gerarConvite(id)
+    }
+    setEnviando(false)
   }
 
   return (
@@ -349,8 +364,8 @@ export function ModalNovoParceiro({ onFechar }: { onFechar: () => void }) {
       aberto
       onFechar={onFechar}
       icone={criado ? <Check /> : <UserPlus />}
-      titulo={criado ? 'Convite enviado' : 'Novo parceiro'}
-      subtitulo={criado ? `${primeiroNome(criado.nome)} recebeu o convite por e-mail. Se preferir, envie o link também pelo WhatsApp.` : 'O parceiro recebe um convite por e-mail para criar a senha. Você também pode enviar o link pelo WhatsApp.'}
+      titulo={criado ? 'Parceiro cadastrado' : 'Novo parceiro'}
+      subtitulo={criado ? `Agora envie o link para ${primeiroNome(criado.nome)} criar a senha.` : 'Depois de cadastrar, você envia o link do convite para ele criar a senha.'}
       rodape={
         criado ? (
           <>
@@ -370,7 +385,7 @@ export function ModalNovoParceiro({ onFechar }: { onFechar: () => void }) {
             <Botao variante="secundario" onClick={onFechar}>
               Cancelar
             </Botao>
-            <Botao variante="marca" onClick={criar}>Criar e enviar convite</Botao>
+            <Botao variante="marca" disabled={enviando} onClick={criar}>{enviando ? 'Cadastrando…' : 'Cadastrar e gerar convite'}</Botao>
           </>
         )
       }
@@ -397,7 +412,7 @@ export function ModalNovoParceiro({ onFechar }: { onFechar: () => void }) {
             </Campo>
           </div>
           <Campo rotulo="Cidade">
-            <input className="campo" value={form.cidade} onChange={(e) => setForm({ ...form, cidade: e.target.value })} />
+            <input className="campo" value={form.cidade} onChange={(e) => setForm({ ...form, cidade: e.target.value })} placeholder="Maringá/PR" />
           </Campo>
           <p className="rounded-[9px] bg-sunken p-3.5 text-[12.5px] leading-relaxed text-dim">
             No primeiro acesso, o parceiro passa pelo onboarding guiado da plataforma: como indicar, como funcionam os níveis e quando recebe. O ideal é conduzir esse primeiro acesso junto com ele.

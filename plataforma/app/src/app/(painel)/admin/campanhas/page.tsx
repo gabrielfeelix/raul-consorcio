@@ -13,6 +13,7 @@ const FILTROS: { id: StatusCampanha | 'todas'; rotulo: string }[] = [
   { id: 'todas', rotulo: 'Todas' },
   { id: 'ativa', rotulo: 'Ativas' },
   { id: 'agendada', rotulo: 'Agendadas' },
+  { id: 'rascunho', rotulo: 'Rascunhos' },
   { id: 'encerrada', rotulo: 'Encerradas' },
 ]
 
@@ -22,7 +23,7 @@ export default function AdminCampanhas() {
   const [visao, setVisao] = useVisao('admin-campanhas', 'tabela')
   const [filtro, setFiltro] = useState<StatusCampanha | 'todas'>('todas')
   const [editando, setEditando] = useState<Campanha | 'nova' | null>(null)
-  const ordem: Record<StatusCampanha, number> = { ativa: 0, agendada: 1, encerrada: 2 }
+  const ordem: Record<StatusCampanha, number> = { ativa: 0, agendada: 1, rascunho: 2, encerrada: 3 }
   const todas = [...(dados.campanhas ?? [])].sort((a, b) => ordem[statusCampanha(a)] - ordem[statusCampanha(b)] || a.inicio.localeCompare(b.inicio))
   const lista = filtro === 'todas' ? todas : todas.filter((c) => statusCampanha(c) === filtro)
   const naoLidas = (dados.sugestoes ?? []).filter((s) => !s.lida).length
@@ -72,7 +73,7 @@ export default function AdminCampanhas() {
             Campanhas <span className="ml-1 text-faint">{todas.length}</span>
           </h2>
           <p className="mt-1 text-[13px] text-dim">
-            Toda campanha tem a foto do prêmio. Ao publicar, os parceiros dos níveis escolhidos recebem um aviso.
+            Os parceiros só veem depois de publicada, e para publicar é preciso a foto do prêmio.
             {naoLidas > 0 && (
               <Link href="/campanhas" className="ml-1 font-semibold text-ink underline-offset-2 hover:underline">
                 {naoLidas} {naoLidas === 1 ? 'sugestão nova' : 'sugestões novas'} dos parceiros.

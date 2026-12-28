@@ -12,11 +12,8 @@ import { ModalNivel } from '@/components/niveis/ModalNivel'
 import { useAcesso, useLoja, useParceiroAtual } from '@/lib/loja'
 import { ConfigNiveis } from '@/components/niveis/ConfigNiveis'
 import type { Nivel } from '@/lib/tipos'
-import { comissao, ehParceiroCliente, fechadasDoParceiro, niveisOrdenados, nivelDoParceiro, reais, soDigitos } from '@/lib/regras'
+import { comissao, ehParceiroCliente, fechadasDoParceiro, niveisOrdenados, nivelDoParceiro, pontosNivel, reais } from '@/lib/regras'
 
-function prazoTexto(n: Nivel) {
-  return n.mesmoMes ? 'No mesmo mês do fechamento' : `${n.prazoDias} dias após o fechamento`
-}
 function aPartir(n: Nivel) {
   return n.minFechadas === 0 ? 'Nível inicial' : `A partir de ${n.minFechadas} contrato${n.minFechadas === 1 ? '' : 's'} fechado${n.minFechadas === 1 ? '' : 's'}`
 }
@@ -33,6 +30,8 @@ function PremiosParceiro() {
   const niveis = niveisOrdenados(dados.niveis)
   const n = nivelDoParceiro(dados, parceiro.id)
   const fechadas = fechadasDoParceiro(dados, parceiro.id)
+  // conta também o que foi creditado numa concessão de nível
+  const pontos = pontosNivel(dados, parceiro.id)
 
   return (
     <>
@@ -40,8 +39,8 @@ function PremiosParceiro() {
         title={cliente ? 'Níveis e prêmios' : 'Seus níveis'}
         subtitle={
           cliente
-            ? 'Cada contrato fechado conta para o próximo nível. Quanto mais alto, maior a comissão e mais rápido o pagamento.'
-            : 'Cada contrato fechado conta para o próximo nível. Quanto mais alto, maior a comissão e mais rápido o pagamento. Os prêmios do programa são para quem também é cliente do Raul.'
+            ? 'Cada contrato fechado conta para o próximo nível. Quanto mais alto, maior a bonificação.'
+            : 'Cada contrato fechado conta para o próximo nível. Quanto mais alto, maior a bonificação. Os prêmios do programa são para quem também é cliente do Raul.'
         }
       />
 
@@ -62,12 +61,12 @@ function PremiosParceiro() {
                   Faltam <b className="font-semibold text-ink">{n.faltam}</b> para o {n.proximo.nome}
                 </span>
                 <span className="font-mono text-[12px] text-faint">
-                  {fechadas} de {n.proximo.minFechadas}
+                  {pontos} de {n.proximo.minFechadas}
                 </span>
               </p>
-              <Progresso valor={(fechadas / n.proximo.minFechadas) * 100} className="mt-2 h-2" />
+              <Progresso valor={(pontos / n.proximo.minFechadas) * 100} className="mt-2 h-2" />
               <p className="mt-2 text-[12.5px] text-dim">
-                No {n.proximo.nome}: {reais(comissao(n.proximo, 300_000))} numa carta de R$ 300 mil, {n.proximo.mesmoMes ? 'recebendo no mesmo mês' : `recebendo em ${n.proximo.prazoDias} dias`}.
+                No {n.proximo.nome}: {reais(comissao(n.proximo, 300_000))} numa carta de R$ 300 mil.
               </p>
             </>
           ) : (
@@ -83,7 +82,7 @@ function PremiosParceiro() {
             const atual = k === n.indice
             const passou = k < n.indice
             const bloqueado = k > n.indice
-            const faltam = nv.minFechadas - fechadas
+            const faltam = nv.minFechadas - pontos
             return (
               <li key={nv.id} className={cx('relative flex flex-col gap-4 border-t border-line-soft px-4 py-5 sm:flex-row sm:px-5', atual && 'bg-sunken/60')}>
                 <div className="flex items-center gap-3.5 sm:w-[240px] sm:shrink-0">
@@ -106,17 +105,13 @@ function PremiosParceiro() {
                     </div>
                   </div>
                 </div>
-                <dl className={cx('grid flex-1 grid-cols-2 gap-x-4 gap-y-3 text-[13px]', cliente ? 'sm:grid-cols-[1fr_1fr_1.3fr]' : 'sm:grid-cols-2')}>
+                <dl className={cx('grid flex-1 grid-cols-2 gap-x-4 gap-y-3 text-[13px]', cliente && 'sm:grid-cols-[1fr_1.3fr]')}>
                   <div>
                     <dt className="text-[12px] text-dim">Por contrato</dt>
                     <dd className="mt-0.5 font-semibold">
-                      {reais(nv.valorFixo)} + {reais(nv.valorPor100k)}
+                      {reais(nv.valorPor100k)}
                       <span className="block text-[12px] font-normal text-dim">a cada R$ 100 mil de carta</span>
                     </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[12px] text-dim">Você recebe</dt>
-                    <dd className="mt-0.5 font-semibold">{nv.mesmoMes ? 'No mesmo mês' : `${nv.prazoDias} dias após fechar`}</dd>
                   </div>
                   {cliente && (
                   <div className="col-span-2 sm:col-span-1">
@@ -145,8 +140,8 @@ function PremiosParceiro() {
           {[
             ['Você indica', 'Nome, telefone e quem é a pessoa. Leva um minuto.'],
             ['O Raul conversa', 'Cada etapa da conversa aparece para você na plataforma.'],
-            ['O contrato fecha', 'A comissão é calculada pelo seu nível no dia do fechamento.'],
-            ['Você recebe', 'Na data do fechamento mais o prazo do seu nível.'],
+            ['O contrato fecha', 'A bonificação é calculada pelo seu nível no dia do contrato.'],
+            ['Você recebe', dados.etapasPagamento.map((e) => `${e.percentual}% na ${e.parcelaGatilho}ª parcela`).join(' e ') + ', quando a pessoa indicada paga.'],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sunken font-mono text-[12px] font-semibold text-soft">{i + 1}</span>

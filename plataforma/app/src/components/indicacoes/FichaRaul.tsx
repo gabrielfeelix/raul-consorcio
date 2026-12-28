@@ -2,14 +2,15 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { Banknote, Check, Eye, Globe, Mail, MessageCircle, Pencil, Phone, PhoneMissed, SlidersHorizontal, StickyNote, Users } from 'lucide-react'
+import { Check, Eye, Globe, Mail, MessageCircle, Pencil, Phone, PhoneMissed, Plus, StickyNote, Users } from 'lucide-react'
 import { Avatar, Botao, BotaoIcone, Card, CardHeader, cx, Flutuante, Marcador, Medalha, Modal, PageHeader, Pilula, Progresso, Selecao } from '@/components/ds'
 import { useAvisar } from '@/components/ds/Avisos'
-import { useLoja } from '@/lib/loja'
+import { useAcesso, useLoja } from '@/lib/loja'
 import type { Etapa, Evento, Indicacao } from '@/lib/tipos'
-import { data, ETAPAS, ETAPA_POR_ID, formatarTelefone, haQuanto, linkWhatsApp, nivelDoParceiro, previsaoParaIndicacao, primeiroNome, reais, TIPOS_BEM } from '@/lib/regras'
+import { ETAPAS, ETAPA_POR_ID, formatarTelefone, haQuanto, linkWhatsApp, nivelDoParceiro, previsaoParaIndicacao, primeiroNome, reais, TIPOS_BEM } from '@/lib/regras'
 import { LinhaDoTempo } from './LinhaDoTempo'
-import { ContaComissao, ModalAjusteNegocio, ModalEditarLead, ModalFechamento } from './ModaisLead'
+import { CartaoContrato } from './Contratos'
+import { ModalEditarLead, ModalFechamento } from './ModaisLead'
 import { EtapaPilula } from './Etapa'
 
 const MODELOS = (nome: string, parceiro?: string) => [
@@ -38,17 +39,17 @@ function Dado({ rotulo, children, className }: { rotulo: string; children: React
 }
 
 export function FichaRaul({ ind }: { ind: Indicacao }) {
-  const { dados, moverEtapa, registrarEvento, alternarVisibilidade, substituirIndicacao } = useLoja()
+  const { dados, moverEtapa, registrarEvento, alternarVisibilidade } = useLoja()
   const avisar = useAvisar()
   const parceiro = dados.parceiros.find((p) => p.id === ind.parceiroId)
   const nivel = parceiro ? nivelDoParceiro(dados, parceiro.id) : undefined
   const prev = previsaoParaIndicacao(dados, ind)
   const primeiro = primeiroNome(ind.nome)
+  const podeEditar = useAcesso('indicacoes') === 'editar'
   const fechou = ind.etapa === 'fechado' || ind.etapa === 'pago'
 
   const [fechando, setFechando] = useState(false)
   const [editando, setEditando] = useState(false)
-  const [ajustando, setAjustando] = useState(false)
   const [registro, setRegistro] = useState<null | 'contato' | 'nota'>(null)
   const [canal, setCanal] = useState<NonNullable<Evento['canal']>>('whatsapp')
   const [texto, setTexto] = useState('')
@@ -56,19 +57,18 @@ export function FichaRaul({ ind }: { ind: Indicacao }) {
   const [modelos, setModelos] = useState(false)
   const botaoWhats = useRef<HTMLButtonElement>(null)
 
-  const desfazer = (antes: Indicacao) => ({ rotulo: 'Desfazer', fn: () => substituirIndicacao(antes) })
-
-  function mover(e: Etapa) {
+  async function mover(e: Etapa) {
     if (e === ind.etapa) return
-    if (e === 'fechado' && !ind.fechadoEm) return setFechando(true)
-    moverEtapa(ind.id, e)
-    avisar(`Movido para ${ETAPA_POR_ID[e].rotulo}${parceiro ? `. ${primeiroNome(parceiro.nome)} recebeu um e-mail.` : ''}`, { acao: desfazer(ind) })
+    if (e === 'fechado' && !fechou) return setFechando(true)
+    const antes = ind.etapa
+    if (!(await moverEtapa(ind.id, e))) return
+    avisar(`Movido para ${ETAPA_POR_ID[e].rotulo}`, { acao: { rotulo: 'Desfazer', fn: () => void moverEtapa(ind.id, antes) } })
   }
 
-  function semResposta() {
-    registrarEvento(ind.id, { tipo: 'sem_resposta', texto: 'Tentou contato e não respondeu', canal: 'whatsapp', visivelParceiro: true })
-    if (ind.etapa === 'nova' || ind.etapa === 'contato') moverEtapa(ind.id, 'sem_resposta')
-    avisar('Tentativa sem resposta registrada', { acao: desfazer(ind) })
+  async function semResposta() {
+    if (!(await registrarEvento(ind.id, { tipo: 'sem_resposta', texto: 'Tentou contato e não respondeu', canal: 'whatsapp', visivelParceiro: true }))) return
+    if (ind.etapa === 'nova' || ind.etapa === 'contato') await moverEtapa(ind.id, 'sem_resposta')
+    avisar('Tentativa sem resposta registrada')
   }
 
   function abrirRegistro(tipo: 'contato' | 'nota') {
@@ -82,7 +82,7 @@ export function FichaRaul({ ind }: { ind: Indicacao }) {
   const emails = (dados.emails ?? []).filter((e) => e.indicacaoId === ind.id).slice(0, 3)
   const tipo = TIPOS_BEM.find((t) => t.id === ind.tipoBem)?.rotulo
 
-  const opcoesEtapa = ETAPAS.map((e) => ({
+  const opcoesEtapa = ETAPAS.filter((e) => (fechou ? e.id === ind.etapa : e.id !== 'pago')).map((e) => ({
     id: e.id,
     rotulo: e.rotulo,
     detalhe: e.descricao,
@@ -114,7 +114,7 @@ export function FichaRaul({ ind }: { ind: Indicacao }) {
               href={`tel:+55${ind.telefone}`}
               aria-label="Ligar"
               title="Ligar"
-              onClick={() => registrarEvento(ind.id, { tipo: 'contato', texto: 'Raul ligou', canal: 'ligacao', visivelParceiro: true })}
+              onClick={() => void registrarEvento(ind.id, { tipo: 'contato', texto: 'Raul ligou', canal: 'ligacao', visivelParceiro: true })}
               className="clicavel inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-line bg-panel text-soft hover:bg-sunken hover:text-ink"
             >
               <Phone className="h-[17px] w-[17px]" />
@@ -146,8 +146,9 @@ export function FichaRaul({ ind }: { ind: Indicacao }) {
             rel="noreferrer"
             onClick={() => {
               setModelos(false)
-              registrarEvento(ind.id, { tipo: 'contato', texto: `Raul fez contato pelo WhatsApp (${m.rotulo.toLowerCase()})`, canal: 'whatsapp', visivelParceiro: true })
-              if (ind.etapa === 'nova') moverEtapa(ind.id, 'contato')
+              void registrarEvento(ind.id, { tipo: 'contato', texto: `Raul fez contato pelo WhatsApp (${m.rotulo.toLowerCase()})`, canal: 'whatsapp', visivelParceiro: true }).then((deu) => {
+                if (deu && ind.etapa === 'nova') void moverEtapa(ind.id, 'contato')
+              })
             }}
             className="clicavel block rounded-[9px] px-2.5 py-2 hover:bg-sunken"
           >
@@ -197,67 +198,44 @@ export function FichaRaul({ ind }: { ind: Indicacao }) {
               }
             />
             <div className="px-4 pb-2 sm:px-5">
-              <LinhaDoTempo eventos={ind.eventos} editavel onAlternar={(id) => alternarVisibilidade(ind.id, id)} />
+              <LinhaDoTempo eventos={ind.eventos} editavel={podeEditar} onAlternar={(e) => void alternarVisibilidade(e.id, !e.visivelParceiro)} />
             </div>
           </Card>
         </div>
 
         <div className="flex flex-col gap-3">
-          <Card className="p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-[13px] font-medium text-dim">{fechou ? 'Negócio' : 'Comissão estimada'}</p>
-              {ind.etapa === 'pago' ? <Pilula tom="ok">Comissão paga</Pilula> : ind.etapa === 'fechado' ? <Pilula tom="aviso">A pagar</Pilula> : prev ? <Pilula>Estimativa</Pilula> : null}
-            </div>
-            {prev ? (
-              <>
-                <p className="mt-2 flex items-baseline gap-2 font-title text-[30px] leading-none font-bold tracking-[-0.02em]">
-                  {reais(prev.valor)}
-                  {prev.manual && <span className="font-sans text-[12px] font-medium tracking-normal text-dim">valor manual</span>}
-                </p>
-                <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-2.5 text-[13px]">
-                  <dt className="text-dim">Valor da carta</dt>
-                  <dd className="text-right font-mono font-medium">{ind.valorContrato ? reais(ind.valorContrato) : ind.credito ? `~${reais(ind.credito)}` : '—'}</dd>
-                  <dt className="text-dim">Nível {fechou ? 'no fechamento' : 'atual'}</dt>
-                  <dd className="text-right font-medium">{prev.nivel.nome}</dd>
-                  {fechou && (
-                    <>
-                      <dt className="text-dim">Fechamento</dt>
-                      <dd className="text-right font-medium">{data(ind.fechadoEm)}</dd>
-                    </>
-                  )}
-                  <dt className="text-dim">{ind.etapa === 'pago' ? 'Pago em' : 'Pagamento previsto'}</dt>
-                  <dd className="text-right font-semibold">{ind.etapa === 'pago' ? data(ind.pagoEm) : prev.previsto ? data(prev.previsto) : 'após o fechamento'}</dd>
-                </dl>
-                {fechou && <ContaComissao nivel={prev.nivel} carta={ind.valorContrato ?? 0} manual={prev.manual?.valor} className="mt-4 p-3.5 text-[12.5px]" />}
-                {prev.manual && <p className="mt-2 text-[12px] text-dim">Motivo: {prev.manual.motivo}</p>}
-                <div className="mt-4 flex flex-col gap-2">
-                  {ind.etapa === 'fechado' && (
-                    <Botao
-                      variante="marca"
-                      onClick={() => {
-                        moverEtapa(ind.id, 'pago')
-                        avisar('Comissão marcada como paga', { acao: desfazer(ind) })
-                      }}
-                    >
-                      <Banknote /> Marcar comissão como paga
-                    </Botao>
-                  )}
-                  {fechou && (
-                    <Botao variante="secundario" onClick={() => setAjustando(true)}>
-                      <SlidersHorizontal /> Ajustar valor, data ou comissão
-                    </Botao>
-                  )}
-                  {!['fechado', 'pago', 'perdido'].includes(ind.etapa) && (
-                    <Botao variante="marca" onClick={() => setFechando(true)}>
-                      <Check /> Registrar fechamento
-                    </Botao>
-                  )}
-                </div>
-              </>
-            ) : (
-              <p className="mt-2 text-[13px] text-dim">Contato direto: não gera comissão.</p>
-            )}
-          </Card>
+          {ind.contratos.map((c, k) => (
+            <CartaoContrato key={c.id} ind={ind} contrato={c} titulo={ind.contratos.length > 1 ? `Contrato ${k + 1}` : 'Contrato'} />
+          ))}
+          {fechou && podeEditar && (
+            <Botao variante="secundario" onClick={() => setFechando(true)}>
+              <Plus /> Registrar mais uma cota
+            </Botao>
+          )}
+          {!fechou && (
+            <Card className="p-5">
+              <div className="flex items-center justify-between">
+                <p className="text-[13px] font-medium text-dim">Bonificação estimada</p>
+                {prev && <Pilula>Estimativa</Pilula>}
+              </div>
+              {prev ? (
+                <>
+                  <p className="mt-2 font-title text-[30px] leading-none font-bold tracking-[-0.02em]">{ind.credito ? reais(prev.valor) : '—'}</p>
+                  <p className="mt-2 text-[12.5px] text-dim">
+                    {ind.credito ? `Carta de ~${reais(ind.credito)}, ` : 'Sem valor de crédito informado. '}
+                    nível {prev.nivel.nome}: {reais(prev.nivel.valorPor100k)} a cada R$ 100 mil.
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 text-[13px] text-dim">Contato direto: não gera bonificação.</p>
+              )}
+              {podeEditar && ind.etapa !== 'perdido' && (
+                <Botao variante="marca" className="mt-4 w-full" onClick={() => setFechando(true)}>
+                  <Check /> Registrar contrato
+                </Botao>
+              )}
+            </Card>
+          )}
 
           <Card className="p-5">
             <p className="text-[13px] font-medium text-dim">Indicado por</p>
@@ -297,7 +275,7 @@ export function FichaRaul({ ind }: { ind: Indicacao }) {
                     <li key={e.id} className="flex items-start gap-2 text-[12.5px] text-soft">
                       <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint" />
                       <span className="min-w-0">
-                        {e.assunto} <span className="text-faint">· {haQuanto(e.em)}</span>
+                        {e.assunto} <span className="text-faint">· {e.enviadoEm ? `enviado ${haQuanto(e.enviadoEm)}` : 'ainda não enviado'}</span>
                       </span>
                     </li>
                   ))}
@@ -308,34 +286,14 @@ export function FichaRaul({ ind }: { ind: Indicacao }) {
         </div>
       </div>
 
-      {fechando && (
-        <ModalFechamento
-          indicacao={ind}
-          onFechar={() => setFechando(false)}
-          onConfirmar={(fechadoEm, valor) => {
-            moverEtapa(ind.id, 'fechado', { fechadoEm, valorContrato: valor })
-            setFechando(false)
-            avisar('Contrato fechado. Comissão agendada.', { acao: desfazer(ind) })
-          }}
-        />
-      )}
+      {fechando && <ModalFechamento indicacao={ind} onFechar={() => setFechando(false)} />}
       {editando && (
         <ModalEditarLead
           ind={ind}
           onFechar={() => setEditando(false)}
           onSalvo={() => {
             setEditando(false)
-            avisar('Dados do lead salvos', { acao: desfazer(ind) })
-          }}
-        />
-      )}
-      {ajustando && (
-        <ModalAjusteNegocio
-          ind={ind}
-          onFechar={() => setAjustando(false)}
-          onSalvo={() => {
-            setAjustando(false)
-            avisar('Negócio ajustado. Comissão recalculada.', { acao: desfazer(ind) })
+            avisar('Dados do lead salvos')
           }}
         />
       )}
@@ -352,11 +310,12 @@ export function FichaRaul({ ind }: { ind: Indicacao }) {
             </Botao>
             <Botao
               disabled={!texto.trim()}
-              onClick={() => {
-                registrarEvento(ind.id, registro === 'nota' ? { tipo: 'nota', texto: texto.trim(), visivelParceiro: visivel } : { tipo: 'contato', texto: texto.trim(), canal, visivelParceiro: visivel })
-                if (registro === 'contato' && (ind.etapa === 'nova' || ind.etapa === 'sem_resposta')) moverEtapa(ind.id, 'contato')
+              onClick={async () => {
+                const deu = await registrarEvento(ind.id, registro === 'nota' ? { tipo: 'nota', texto: texto.trim(), visivelParceiro: visivel } : { tipo: 'contato', texto: texto.trim(), canal, visivelParceiro: visivel })
+                if (!deu) return
+                if (registro === 'contato' && (ind.etapa === 'nova' || ind.etapa === 'sem_resposta')) await moverEtapa(ind.id, 'contato')
                 setRegistro(null)
-                avisar('Registrado no histórico', { acao: desfazer(ind) })
+                avisar('Registrado no histórico')
               }}
             >
               Salvar

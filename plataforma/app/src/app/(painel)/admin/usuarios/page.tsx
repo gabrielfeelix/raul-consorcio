@@ -12,7 +12,7 @@ const ROTULO_FUNCAO = Object.fromEntries(FUNCOES.map((f) => [f.id, f.rotulo])) a
 
 function gerarSenha() {
   const c = 'abcdefghjkmnpqrstuvwxyz23456789'
-  return Array.from({ length: 10 }, () => c[Math.floor(Math.random() * c.length)]).join('')
+  return Array.from(crypto.getRandomValues(new Uint32Array(12)), (n) => c[n % c.length]).join('')
 }
 
 /** Cria e edita quem usa o lado do Raul: login (e-mail), senha, função e se está ativo. */
@@ -28,18 +28,23 @@ function PainelUsuario({ usuario, aberto, onFechar }: { usuario?: Usuario; abert
   const [ativo, setAtivo] = useState(usuario?.ativo ?? true)
   const [erro, setErro] = useState('')
   const [confirmando, setConfirmando] = useState(false)
+  const [salvando, setSalvando] = useState(false)
   const souEu = usuario?.id === eu.id
-  const ultimoAdmin = usuario?.funcao === 'admin' && dados.usuarios.filter((u) => u.funcao === 'admin').length <= 1
+  const ultimoAdmin = usuario?.funcao === 'admin' && dados.usuarios.filter((u) => u.funcao === 'admin' && u.ativo).length <= 1
 
-  function salvar() {
+  async function salvar() {
     const e = email.trim().toLowerCase()
     if (!nome.trim()) return setErro('Informe o nome.')
     if (!/^\S+@\S+\.\S+$/.test(e)) return setErro('O login é o e-mail: confira se está certo.')
     if (dados.usuarios.some((u) => u.email === e && u.id !== usuario?.id)) return setErro('Já existe um usuário com esse e-mail.')
-    if (!usuario && senha.length < 6) return setErro('A senha precisa de pelo menos 6 caracteres.')
-    if (usuario && senha && senha.length < 6) return setErro('A nova senha precisa de pelo menos 6 caracteres.')
+    if (!usuario && senha.length < 8) return setErro('A senha precisa de pelo menos 8 caracteres.')
+    if (usuario && senha && senha.length < 8) return setErro('A nova senha precisa de pelo menos 8 caracteres.')
     if (ultimoAdmin && (funcao !== 'admin' || !ativo)) return setErro('Precisa ficar pelo menos um administrador ativo.')
-    salvarUsuario({ id: usuario?.id, nome: nome.trim(), email: e, funcao, ativo, senha: senha || usuario!.senha })
+    setErro('')
+    setSalvando(true)
+    const deu = await salvarUsuario({ id: usuario?.id, nome: nome.trim(), email: e, funcao, ativo, senha: senha || undefined })
+    setSalvando(false)
+    if (!deu) return
     avisar?.(usuario ? 'Usuário salvo' : `Acesso criado para ${nome.trim().split(' ')[0]}`)
     onFechar()
   }
@@ -60,8 +65,8 @@ function PainelUsuario({ usuario, aberto, onFechar }: { usuario?: Usuario; abert
           <Botao variante="secundario" onClick={onFechar}>
             Cancelar
           </Botao>
-          <Botao variante="marca" onClick={salvar}>
-            {usuario ? 'Salvar' : 'Criar acesso'}
+          <Botao variante="marca" onClick={salvar} disabled={salvando}>
+            {salvando ? 'Salvando…' : usuario ? 'Salvar' : 'Criar acesso'}
           </Botao>
         </>
       }
@@ -71,7 +76,7 @@ function PainelUsuario({ usuario, aberto, onFechar }: { usuario?: Usuario; abert
           <input className="campo" autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Lorena Souza" />
         </Campo>
         <Campo rotulo="Login (e-mail)" obrigatorio>
-          <input className="campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@raulconsorcios.com.br" />
+          <input className="campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@raulconsorcio.com.br" />
         </Campo>
         <Campo rotulo={usuario ? 'Nova senha' : 'Senha'} obrigatorio={!usuario} dica={usuario ? 'Deixe em branco para manter a senha atual.' : 'Mande a senha para a pessoa. Ela pode trocar depois.'}>
           <span className="flex gap-2">
@@ -117,8 +122,8 @@ function PainelUsuario({ usuario, aberto, onFechar }: { usuario?: Usuario; abert
             </Botao>
             <Botao
               variante="perigo"
-              onClick={() => {
-                if (usuario) removerUsuario(usuario.id)
+              onClick={async () => {
+                if (!usuario || !(await removerUsuario(usuario.id))) return
                 avisar?.('Usuário excluído')
                 setConfirmando(false)
                 onFechar()

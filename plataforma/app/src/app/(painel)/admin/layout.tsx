@@ -10,7 +10,7 @@ const ABAS = [
   { href: '/admin/usuarios', rotulo: 'Usuários', Icone: Users },
   { href: '/admin/permissoes', rotulo: 'Permissões', Icone: ShieldCheck },
   { href: '/admin/campanhas', rotulo: 'Campanhas', Icone: Megaphone },
-  { href: '/admin/niveis', rotulo: 'Níveis e comissões', Icone: Layers },
+  { href: '/admin/niveis', rotulo: 'Níveis e bonificações', Icone: Layers },
   { href: '/admin/regras', rotulo: 'Regras', Icone: BookText },
   { href: '/admin/parceiros', rotulo: 'Acesso dos parceiros', Icone: KeyRound },
 ]

@@ -11,18 +11,30 @@ export interface Nivel {
   nome: string
   /** Contratos fechados necessários para chegar neste nível. */
   minFechadas: number
-  /** Valor fixo por contrato fechado (R$). */
-  valorFixo: number
   /** Valor a cada R$ 100 mil de carta (R$). */
   valorPor100k: number
-  /** Dias depois do fechamento para pagar. Ignorado se mesmoMes. */
-  prazoDias: number
-  /** Paga no último dia do mês do fechamento. */
-  mesmoMes: boolean
   cor: string
   premios: string[]
   /** Ilustração do nível. Sem valor: medalha, e troféu no último nível. */
   ilustracao?: 'medalha' | 'trofeu'
+}
+
+/** Atraso de uma parcela do consórcio do próprio parceiro. Aberto enquanto não tiver `regularizadoEm`. */
+export interface Atraso {
+  id: string
+  vencimento: string
+  regularizadoEm?: string
+}
+
+/** Consórcio do próprio parceiro. Ter um é o que faz dele parceiro cliente. */
+export interface Consorcio {
+  id: string
+  valorCarta?: number
+  valorParcela?: number
+  contratadoEm: string
+  situacao: 'ativo' | 'quitado' | 'cancelado'
+  encerradoEm?: string
+  atrasos: Atraso[]
 }
 
 export interface Parceiro {
@@ -31,39 +43,31 @@ export interface Parceiro {
   telefone: string
   email: string
   cidade: string
+  nascimento?: string
   desde: string // ISO
   status: 'ativo' | 'convidado'
-  convite: string
-  /**
-   * Cliente do Raul desde (contrato que ele próprio comprou). É o que separa as duas visões:
-   * com data, é **parceiro cliente** (vê campanhas, prêmios e benefícios do nível); sem data,
-   * é **parceiro indicador** — indica, acompanha e evolui de nível, mas sem as recompensas.
-   * Vira cliente sozinho quando fecha o primeiro contrato. (Raul, 13/12/2026.)
-   */
+  /** Código do convite. O banco só guarda o hash: existe apenas na sessão de quem acabou de gerar o link. */
+  convite?: string
+  consorcios: Consorcio[]
+  /** Conversões creditadas numa concessão de nível: valem para o nível, nunca para campanha. */
+  conversoesCreditadas: number
+  // Resumo dos consórcios, calculado ao carregar (lib/carregar.ts).
   clienteDesde?: string
-  /**
-   * Vencimento da parcela em atraso do consórcio do parceiro cliente (ISO). Vazio = adimplente.
-   * Conta a tolerância de inadimplência a partir daqui (Raul, 14/12/2026: 31 dias corridos).
-   */
   parcelaVencidaDesde?: string
-  /** Atrasos já regularizados que passaram da tolerância: o que fechou dentro deles não conta nas campanhas (sem retroativo). */
   inadimplencias?: { de: string; ate: string }[]
-  /** Situação do consórcio do parceiro cliente. Cancelado: vira indicador. Quitado: termina as campanhas em que já estava. */
   consorcio?: 'ativo' | 'cancelado' | 'quitado'
-  /** Data do cancelamento ou da quitação. */
   consorcioEncerradoEm?: string
   /** Campanhas liberadas pelo admin como exceção (indicador em negociação, por exemplo). */
-  campanhasLiberadas?: string[]
+  campanhasLiberadas: string[]
   viuTour: boolean
-  /** URL da foto de perfil (sem foto, mostra as iniciais). */
+  /** Link temporário da foto de perfil (sem foto, mostra as iniciais). */
   foto?: string
-  /** Senha de acesso (protótipo: guardada em texto; no banco vira hash). */
-  senha?: string
+  fotoPath?: string
   /** Acesso bloqueado pelo admin: não entra na plataforma. */
   bloqueado?: boolean
 }
 
-export type TipoEvento = 'criada' | 'etapa' | 'contato' | 'sem_resposta' | 'nota' | 'fechado' | 'pago'
+export type TipoEvento = 'criada' | 'etapa' | 'contato' | 'sem_resposta' | 'nota' | 'fechado' | 'parcela' | 'pago' | 'cancelado'
 
 export interface Evento {
   id: string
@@ -75,10 +79,49 @@ export interface Evento {
   canal?: 'whatsapp' | 'ligacao' | 'email' | 'presencial'
 }
 
+export type SituacaoPagamento = 'aguardando' | 'liberado' | 'suspenso' | 'pago' | 'cancelado'
+
+/** Uma das etapas em que a bonificação é paga (hoje: metade na 2ª parcela do indicado, metade na 4ª). */
+export interface EtapaPaga {
+  id: string
+  ordem: number
+  percentual: number
+  parcelaGatilho: number
+  valor: number
+  previstoEm: string
+  liberadoEm?: string
+  pagoEm?: string
+  situacao: SituacaoPagamento
+}
+
+export interface Bonificacao {
+  id: string
+  origem: 'venda' | 'campanha'
+  nivelId: string
+  valorPor100k: number
+  adicionalPct: number
+  valorCalculado: number
+  valor: number
+  manual?: { valor: number; motivo: string }
+  pagamentos: EtapaPaga[]
+}
+
+/** Cada cota que a pessoa indicada contratou. */
+export interface Contrato {
+  id: string
+  valorCarta: number
+  contratadoEm: string
+  inadimplenteDesde?: string
+  canceladoEm?: string
+  parcelas: { numero: number; vencimento: string; pagoEm?: string }[]
+  bonificacoes: Bonificacao[]
+}
+
 export interface Indicacao {
   id: string
   /** null = veio pelo site (simulação da LP), sem parceiro. */
   parceiroId: string | null
+  origem: 'parceiro' | 'equipe' | 'site'
   nome: string
   telefone: string
   quemE: string
@@ -89,27 +132,38 @@ export interface Indicacao {
   tipoBem?: TipoBem
   etapa: Etapa
   criadoEm: string
+  contratos: Contrato[]
+  // Resumo dos contratos, calculado ao carregar.
   fechadoEm?: string
   valorContrato?: number
   pagoEm?: string
-  /** Nível do parceiro congelado no fechamento (define valor e prazo). */
   nivelNoFechamento?: string
-  /** Valor de comissão definido à mão pelo Raul, no lugar do cálculo do nível. */
-  comissaoManual?: { valor: number; motivo: string }
   eventos: Evento[]
 }
 
-/** E-mail automático (simulado no protótipo: fica registrado, não sai de verdade). */
+/** E-mail da fila de envio. */
 export interface Email {
   id: string
   em: string
   para: string
   assunto: string
+  enviadoEm?: string
   parceiroId?: string
   indicacaoId?: string
 }
 
-/** Campanha de incentivo (ex.: quem fechar 2 contratos no mês ganha um iPhone). Separada dos níveis. */
+export interface Notificacao {
+  id: string
+  titulo: string
+  corpo: string
+  href: string
+  em: string
+  lida: boolean
+}
+
+export type Periodicidade = 'avulsa' | 'bimestral' | 'trimestral' | 'semestral' | 'anual'
+
+/** Campanha: vence quem tiver mais pessoas indicadas que contrataram no período. Separada dos níveis. */
 export interface Campanha {
   id: string
   nome: string
@@ -119,14 +173,29 @@ export interface Campanha {
   fim: string // ISO
   /** Níveis em que vale. Vazio = todos. */
   niveis: string[]
-  /** Foto do prêmio: URL ou imagem enviada (data URL). */
+  /** Endereço público da foto do prêmio (vazio enquanto não enviarem). */
   imagem: string
-  /** Meta: contratos fechados dentro do período para ganhar (ou concorrer). */
-  meta: number
-  /** Ganha direto ao bater a meta, ou concorre a um sorteio. */
-  tipo: 'ganha' | 'sorteio'
-  /** Quando foi publicada (define o selo "Nova" e a notificação). */
-  criadaEm: string
+  imagemPath?: string
+  tipoPremio: 'item' | 'bonificacao_em_dobro'
+  valorPremio?: number
+  periodicidade: Periodicidade
+  /** Ao terminar, abre sozinha a próxima edição. */
+  renovar: boolean
+  ganhadores: number
+  minConversoes: number
+  /** Sem valor = rascunho: os parceiros não veem. */
+  publicadaEm?: string
+  apuradaEm?: string
+}
+
+export interface PosicaoRanking {
+  posicao: number
+  nome: string
+  conversoes: number
+  situacao: 'ganhador' | 'classificado' | 'abaixo_do_minimo' | 'desclassificado'
+  descontadas?: number
+  eu: boolean
+  parceiroId?: string
 }
 
 /** Ideia de campanha mandada por um parceiro. */
@@ -153,22 +222,29 @@ export interface Usuario {
   nome: string
   email: string
   funcao: Funcao
-  senha: string
   ativo: boolean
 }
 
+export interface Configuracoes {
+  whatsapp: string
+  emailAvisos: string
+}
+
 export interface Dados {
-  versao: number
   niveis: Nivel[]
   parceiros: Parceiro[]
   indicacoes: Indicacao[]
-  emails?: Email[]
+  emails: Email[]
   campanhas: Campanha[]
   sugestoes: Sugestao[]
   usuarios: Usuario[]
   permissoes: Permissoes
   /** Regras do programa, das campanhas e da inadimplência, escritas pelo Raul na Administração. */
-  regras?: RegrasPrograma
+  regras: RegrasPrograma
+  configuracoes: Configuracoes
+  recorrencia: { minConversoes: number; adicionalPct: number }[]
+  etapasPagamento: { ordem: number; percentual: number; parcelaGatilho: number }[]
+  notificacoes: Notificacao[]
 }
 
 /** Direitos do parceiro cliente que a inadimplência pode suspender. */
@@ -188,6 +264,6 @@ export interface RegrasPrograma {
 export interface Sessao {
   papel: Papel
   parceiroId?: string
-  /** Quem da equipe do Raul entrou (sem valor = o próprio Raul). */
+  /** Quem da equipe do Raul entrou. */
   usuarioId?: string
 }

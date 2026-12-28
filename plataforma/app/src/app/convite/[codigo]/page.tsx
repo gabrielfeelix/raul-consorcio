@@ -1,25 +1,33 @@
 'use client'
 
-import { use, useState } from 'react'
+import { use, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle } from 'lucide-react'
 import { cx, Marcador } from '@/components/ds'
 import { CascaAcesso, botaoAcesso, campoAcesso } from '@/components/acesso/CascaAcesso'
+import { TextoRegras } from '@/components/regras/Regras'
 import { useLoja } from '@/lib/loja'
-import { niveisOrdenados } from '@/lib/regras'
+import { supabase } from '@/lib/supabase'
 
 export default function Convite({ params }: { params: Promise<{ codigo: string }> }) {
   const { codigo } = use(params)
-  const { dados, pronto, ativarParceiro, atualizarParceiro, entrar } = useLoja()
+  const { entrar } = useLoja()
   const router = useRouter()
   const [senha, setSenha] = useState('')
   const [conf, setConf] = useState('')
   const [mostrar, setMostrar] = useState(false)
   const [aceite, setAceite] = useState(false)
   const [erro, setErro] = useState('')
-  const parceiro = dados.parceiros.find((p) => p.convite === codigo)
+  const [enviando, setEnviando] = useState(false)
+  const [parceiro, setParceiro] = useState<{ nome: string; email: string } | null | undefined>()
+  const [regras, setRegras] = useState('')
 
-  if (!pronto) return <div className="min-h-dvh bg-[#09090a]" />
+  useEffect(() => {
+    void supabase.rpc('ver_convite', { p_token: codigo }).maybeSingle<{ nome: string; email: string }>().then(({ data }) => setParceiro(data))
+    void supabase.from('documentos').select('texto').eq('tipo', 'programa').order('versao', { ascending: false }).limit(1).maybeSingle().then(({ data }) => setRegras(data?.texto ?? ''))
+  }, [codigo])
+
+  if (parceiro === undefined) return <div className="min-h-dvh bg-[#09090a]" />
 
   if (!parceiro) {
     return (
@@ -33,19 +41,26 @@ export default function Convite({ params }: { params: Promise<{ codigo: string }
     )
   }
 
-  function criar(e: React.FormEvent) {
+  async function criar(e: React.FormEvent) {
     e.preventDefault()
-    if (senha.length < 6) return setErro('A senha precisa ter pelo menos 6 caracteres.')
+    if (senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.')
     if (senha !== conf) return setErro('As senhas não conferem.')
-    if (!aceite) return setErro('Para continuar, aceite as regras do programa e o aviso de privacidade.')
-    const p = ativarParceiro(codigo)
-    if (!p) return
-    atualizarParceiro(p.id, { senha })
-    entrar({ papel: 'parceiro', parceiroId: p.id })
-    router.push('/inicio')
+    if (!aceite) return setErro('Para continuar, aceite as regras do programa.')
+    setErro('')
+    setEnviando(true)
+    try {
+      const r = await fetch('/api/convite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo, senha }) })
+      const corpo = (await r.json()) as { email?: string; erro?: string }
+      if (!r.ok || !corpo.email) return setErro(corpo.erro ?? 'Não deu para criar o acesso. Tente de novo.')
+      const problema = await entrar(corpo.email, senha)
+      router.push(problema ? '/login' : '/inicio')
+    } catch {
+      setErro('Sem conexão. Confira a internet e tente de novo.')
+    } finally {
+      setEnviando(false)
+    }
   }
 
-  const niveis = niveisOrdenados(dados.niveis)
   const primeiro = parceiro.nome.split(' ')[0]
 
   return (
@@ -56,9 +71,7 @@ export default function Convite({ params }: { params: Promise<{ codigo: string }
         </>
       }
       subtitulo={
-        <>
-          Como cliente do Raul, você pode indicar pessoas e receber comissão por contrato fechado. Os níveis vão de {niveis[0]?.nome} a {niveis[niveis.length - 1]?.nome}: quanto mais contratos, maior a comissão e mais rápido o pagamento.
-        </>
+        'Indique pessoas e receba uma bonificação por contrato fechado. Quanto mais indicações virarem contrato, maior o seu nível e a sua bonificação.'
       }
     >
       <form onSubmit={criar} noValidate>
@@ -72,7 +85,7 @@ export default function Convite({ params }: { params: Promise<{ codigo: string }
           Senha
         </label>
         <div className="relative mb-4">
-          <input id="senha" type={mostrar ? 'text' : 'password'} autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Pelo menos 6 caracteres" className={cx(campoAcesso, 'pr-20')} />
+          <input id="senha" type={mostrar ? 'text' : 'password'} autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Pelo menos 8 caracteres" className={cx(campoAcesso, 'pr-20')} />
           <button type="button" onClick={() => setMostrar(!mostrar)} className="absolute top-1/2 right-1.5 h-8 -translate-y-1/2 rounded-lg px-2.5 text-[13px] font-semibold text-dim transition-colors hover:bg-sunken hover:text-ink">
             {mostrar ? 'Ocultar' : 'Mostrar'}
           </button>
@@ -84,8 +97,16 @@ export default function Convite({ params }: { params: Promise<{ codigo: string }
         <input id="conf" type={mostrar ? 'text' : 'password'} autoComplete="new-password" value={conf} onChange={(e) => setConf(e.target.value)} className={campoAcesso} />
 
         <Marcador marcado={aceite} onChange={setAceite} className="mt-5 leading-snug">
-          Li e aceito as regras do programa e o aviso de privacidade. Só indico pessoas que autorizaram o contato do Raul.
+          Li e aceito as regras do programa. Só indico pessoas que autorizaram o contato do Raul.
         </Marcador>
+        {regras && (
+          <details className="mt-3 rounded-[8px] bg-sunken px-3 py-2.5 text-[13px]">
+            <summary className="cursor-pointer font-semibold text-soft">Ler as regras do programa</summary>
+            <div className="rolagem-fina mt-3 max-h-64 overflow-y-auto">
+              <TextoRegras texto={regras} />
+            </div>
+          </details>
+        )}
 
         {erro && (
           <p role="alert" className="entra-pop mt-4 flex items-start gap-2 rounded-[8px] bg-danger-weak px-3 py-2 text-[13px] font-medium text-danger">
@@ -94,8 +115,8 @@ export default function Convite({ params }: { params: Promise<{ codigo: string }
           </p>
         )}
 
-        <button type="submit" className={cx(botaoAcesso, 'mt-6')}>
-          Criar acesso
+        <button type="submit" disabled={enviando} className={cx(botaoAcesso, 'mt-6 disabled:opacity-60')}>
+          {enviando ? 'Criando…' : 'Criar acesso'}
         </button>
       </form>
     </CascaAcesso>

@@ -63,7 +63,7 @@ export default function Relatorios() {
   if (sessao?.papel !== 'raul') return null
 
   function exportar() {
-    const cab = ['Parceiro', 'Nível', 'Faltam para o próximo', 'Indicações', 'Fechados', 'Conversão %', 'Crédito indicado', 'Volume fechado', 'Comissão']
+    const cab = ['Parceiro', 'Nível', 'Faltam para o próximo', 'Indicações', 'Fechados', 'Conversão %', 'Crédito indicado', 'Volume fechado', 'Bonificação']
     const lin = r.linhas.map((l) => [l.p.nome, l.n.atual.nome, l.n.proximo ? `${l.n.faltam} para ${l.n.proximo.nome}` : 'máximo', l.indicacoes, l.fechadas, Math.round(l.conversao), l.interesse, l.volume, l.comissao])
     const csv = [cab, ...lin].map((x) => x.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n')
     const a = document.createElement('a')
@@ -99,7 +99,7 @@ export default function Relatorios() {
           ['Indicações', <Numero key="i" valor={r.ind.length} />],
           ['Crédito indicado', <Numero key="c" valor={r.ind.reduce((s, i) => s + (i.credito ?? 0), 0)} formato={reaisCurto} />],
           ['Contratos fechados', <Numero key="f" valor={r.fech.length} />],
-          ['Comissões geradas', <Numero key="m" valor={r.comissoes} formato={reais} />],
+          ['Bonificações geradas', <Numero key="m" valor={r.comissoes} formato={reais} />],
         ].map(([a, b], k) => (
           <Card key={a as string} className={k === 4 ? 'col-span-2 p-4 lg:col-span-1' : 'p-4'}>
             <p className="text-[12.5px] text-dim">{a}</p>
@@ -228,7 +228,7 @@ export default function Relatorios() {
               <th className="px-3 py-2.5 text-right font-medium">Conversão</th>
               <th className="px-3 py-2.5 text-right font-medium">Crédito indicado</th>
               <th className="px-3 py-2.5 text-right font-medium">Volume fechado</th>
-              <th className="px-5 py-2.5 text-right font-medium">Comissão</th>
+              <th className="px-5 py-2.5 text-right font-medium">Bonificação</th>
             </tr>
           </thead>
           <tbody>

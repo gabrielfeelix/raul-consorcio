@@ -20,7 +20,7 @@ export const CORES_NIVEL = [
   { cor: '#1F1F22', nome: 'Ônix' },
 ]
 
-type Form = { nome: string; cor: string; ilustracao: 'medalha' | 'trofeu'; minFechadas: string; valorFixo: string; valorPor100k: string; mesmoMes: boolean; prazoDias: string; premios: string[] }
+type Form = { nome: string; cor: string; ilustracao: 'medalha' | 'trofeu'; minFechadas: string; valorPor100k: string; premios: string[] }
 
 function paraForm(n: Nivel | null, sugestaoTopo: boolean): Form {
   return n
@@ -29,13 +29,10 @@ function paraForm(n: Nivel | null, sugestaoTopo: boolean): Form {
         cor: n.cor,
         ilustracao: n.ilustracao ?? (sugestaoTopo ? 'trofeu' : 'medalha'),
         minFechadas: String(n.minFechadas),
-        valorFixo: String(n.valorFixo),
-        valorPor100k: String(n.valorPor100k),
-        mesmoMes: n.mesmoMes,
-        prazoDias: String(n.prazoDias),
+        valorPor100k: String(n.valorPor100k).replace('.', ','),
         premios: [...n.premios],
       }
-    : { nome: '', cor: CORES_NIVEL[4].cor, ilustracao: 'medalha', minFechadas: '', valorFixo: '', valorPor100k: '', mesmoMes: false, prazoDias: '30', premios: [] }
+    : { nome: '', cor: CORES_NIVEL[4].cor, ilustracao: 'medalha', minFechadas: '', valorPor100k: '', premios: [] }
 }
 
 export function ModalNivel({
@@ -55,8 +52,8 @@ export function ModalNivel({
   ehTopo: boolean
   primeiro: boolean
   onFechar: () => void
-  onSalvar: (n: Nivel) => void
-  onRemover: (id: string) => void
+  onSalvar: (n: Nivel) => Promise<void>
+  onRemover: (id: string) => Promise<void>
 }) {
   const [f, setF] = useState<Form>(() => paraForm(nivel, ehTopo))
   const [premio, setPremio] = useState('')
@@ -73,13 +70,14 @@ export function ModalNivel({
   }, [aberto, nivel, ehTopo])
 
   const min = Number(f.minFechadas || 0)
+  const valor = Number(f.valorPor100k.replace(',', '.')) || 0
   const outros = niveis.filter((n) => n.id !== nivel?.id)
   const erros: string[] = []
   if (!f.nome.trim()) erros.push('Dê um nome ao nível.')
   if (outros.some((n) => n.nome.trim().toLowerCase() === f.nome.trim().toLowerCase())) erros.push('Já existe um nível com esse nome.')
   if (!primeiro && f.minFechadas === '') erros.push('Informe quantos contratos são necessários.')
   if (outros.some((n) => n.minFechadas === min)) erros.push(`Já existe um nível que começa em ${min} contratos.`)
-  if (!f.mesmoMes && !Number(f.prazoDias)) erros.push('Informe o prazo de pagamento em dias.')
+  if (!valor) erros.push('Informe quanto o nível paga a cada R$ 100 mil.')
 
   const previa: Nivel = {
     id: nivel?.id ?? 'previa',
@@ -87,10 +85,7 @@ export function ModalNivel({
     cor: f.cor,
     ilustracao: f.ilustracao,
     minFechadas: min,
-    valorFixo: Number(f.valorFixo) || 0,
-    valorPor100k: Number(f.valorPor100k) || 0,
-    mesmoMes: f.mesmoMes,
-    prazoDias: Number(f.prazoDias) || 0,
+    valorPor100k: valor,
     premios: f.premios,
   }
 
@@ -119,7 +114,7 @@ export function ModalNivel({
       rodape={
         confirmar ? (
           <div className="flex w-full flex-wrap items-center gap-2">
-            <p className="mr-auto text-[13px] text-soft">Remover {nivel?.nome}? Parceiros nele voltam ao nível anterior.</p>
+            <p className="mr-auto text-[13px] text-soft">Remover {nivel?.nome}? Só dá para remover um nível que nunca foi usado.</p>
             <Botao variante="secundario" onClick={() => setConfirmar(false)}>
               Manter
             </Botao>
@@ -198,37 +193,13 @@ export function ModalNivel({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo rotulo="Contratos para chegar" obrigatorio={!primeiro || undefined} dica={primeiro ? 'Nível inicial: todo parceiro começa aqui.' : 'Contratos fechados acumulados.'}>
             <input className="campo font-mono" inputMode="numeric" disabled={primeiro} value={primeiro ? '0' : f.minFechadas} onChange={(e) => setF({ ...f, minFechadas: num(e.target.value) })} placeholder="10" />
           </Campo>
-          <Campo rotulo="Valor fixo (R$)" obrigatorio dica="Por contrato fechado.">
-            <input className="campo font-mono" inputMode="numeric" value={f.valorFixo} onChange={(e) => setF({ ...f, valorFixo: num(e.target.value) })} placeholder="400" />
-          </Campo>
           <Campo rotulo="A cada R$ 100 mil (R$)" obrigatorio dica="Proporcional ao valor da carta.">
-            <input className="campo font-mono" inputMode="numeric" value={f.valorPor100k} onChange={(e) => setF({ ...f, valorPor100k: num(e.target.value) })} placeholder="250" />
+            <input className="campo font-mono" inputMode="decimal" value={f.valorPor100k} onChange={(e) => setF({ ...f, valorPor100k: e.target.value.replace(/[^\d,]/g, '').slice(0, 9) })} placeholder="250" />
           </Campo>
-        </div>
-
-        <div>
-          <p className="mb-2 text-[13px] font-medium text-soft">Quando o parceiro recebe</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Segmentado
-              valor={f.mesmoMes ? 'mes' : 'dias'}
-              onChange={(v) => setF({ ...f, mesmoMes: v === 'mes' })}
-              opcoes={[
-                { id: 'dias', rotulo: 'Dias após fechar' },
-                { id: 'mes', rotulo: 'No mesmo mês' },
-              ]}
-            />
-            {!f.mesmoMes && (
-              <span className="flex items-center gap-2">
-                <input className="campo h-9 w-[84px] font-mono" inputMode="numeric" value={f.prazoDias} onChange={(e) => setF({ ...f, prazoDias: num(e.target.value).slice(0, 3) })} aria-label="Dias após o fechamento" />
-                <span className="text-[13px] text-dim">dias após o fechamento</span>
-              </span>
-            )}
-            {f.mesmoMes && <span className="text-[13px] text-dim">Pago até o último dia do mês do fechamento.</span>}
-          </div>
         </div>
 
         <div>
@@ -265,8 +236,7 @@ export function ModalNivel({
         </div>
 
         <p className="rounded-[9px] border border-line-soft px-3.5 py-3 text-[12.5px] text-dim">
-          Numa carta de R$ 300 mil, este nível paga <b className="font-mono font-semibold text-ink">{reais(comissao(previa, 300_000))}</b>:{' '}
-          {reais(previa.valorFixo)} fixo + 3 × {reais(previa.valorPor100k)}.
+          Numa carta de R$ 300 mil, este nível paga <b className="font-mono font-semibold text-ink">{reais(comissao(previa, 300_000))}</b>.
         </p>
 
         {tentou && erros.length > 0 && (

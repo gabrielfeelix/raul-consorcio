@@ -5,11 +5,11 @@ import Link from 'next/link'
 import { AlertCircle, CalendarClock, Check, CheckCircle2, Pencil, RotateCcw, Wallet } from 'lucide-react'
 import { Avatar, Botao, BotaoIcone, CampoData, Card, cx, Medalha, Metrica, Modal, Numero, PageHeader, Paginacao, Segmentado, Selecao, useLinhaClicavel, usePaginacao, Vazio } from '@/components/ds'
 import { useAvisar } from '@/components/ds/Avisos'
-import { useLoja, useAcesso } from '@/lib/loja'
-import type { Indicacao } from '@/lib/tipos'
-import { data, diasAte, niveisOrdenados, pagamentos, plural, reais, type Pagamento } from '@/lib/regras'
+import { ModalData } from '@/components/indicacoes/Contratos'
+import { soDia, useLoja, useAcesso } from '@/lib/loja'
+import { data, diasAte, niveisOrdenados, pagamentos, plural, primeiroNome, reais, type Pagamento } from '@/lib/regras'
 
-type Status = 'apagar' | 'pagos' | 'todos'
+type Status = 'apagar' | 'previstos' | 'pagos' | 'todos'
 type Periodo = 'tudo' | 'mes' | 'prox30' | 'ult90' | 'ano'
 
 const PERIODOS: { id: Periodo; rotulo: string }[] = [
@@ -22,7 +22,7 @@ const PERIODOS: { id: Periodo; rotulo: string }[] = [
 
 /** Data que importa para o filtro: vencimento se a pagar, data do pagamento se pago. */
 function dataRef(p: Pagamento) {
-  return p.pago ? p.indicacao.pagoEm ?? p.previsto : p.previsto
+  return p.pagoEm ?? p.previsto
 }
 
 function noPeriodo(iso: string, per: Periodo) {
@@ -36,18 +36,17 @@ function noPeriodo(iso: string, per: Periodo) {
   return dias >= -90 && dias <= 0
 }
 
-function Urgencia({ p }: { p: Pagamento }) {
-  if (p.pago)
-    return (
-      <span className="flex items-center gap-1.5 text-[12px] text-ok">
-        <Check className="h-3.5 w-3.5" /> Pago em {data(p.indicacao.pagoEm)}
-      </span>
-    )
-  const d = diasAte(p.previsto)
-  const [tom, texto] = d < 0 ? ['danger', `Atrasado ${plural(-d, 'dia', 'dias')}`] : d === 0 ? ['warn', 'Vence hoje'] : d <= 7 ? ['warn', `Vence em ${plural(d, 'dia', 'dias')}`] : ['neutro', `No prazo · em ${d} dias`]
+function Situacao({ p }: { p: Pagamento }) {
+  const [cor, texto] = p.pago
+    ? ['ok', `Pago em ${data(p.pagoEm)}`]
+    : p.situacao === 'liberado'
+      ? ['warn', `Liberado em ${data(p.etapa.liberadoEm)}`]
+      : p.situacao === 'suspenso'
+        ? ['danger', 'Suspenso: cliente em atraso']
+        : ['neutro', `Aguarda a ${p.etapa.parcelaGatilho}ª parcela do cliente`]
   return (
-    <span className={cx('flex items-center gap-1.5 text-[12px]', tom === 'danger' ? 'font-medium text-danger' : tom === 'warn' ? 'font-medium text-warn' : 'text-faint')}>
-      <span className={cx('h-1.5 w-1.5 shrink-0 rounded-full', tom === 'danger' ? 'bg-danger' : tom === 'warn' ? 'bg-warn' : 'bg-line')} />
+    <span className={cx('flex items-center gap-1.5 text-[12px]', cor === 'ok' ? 'text-ok' : cor === 'danger' ? 'font-medium text-danger' : cor === 'warn' ? 'font-medium text-warn' : 'text-faint')}>
+      <span className={cx('h-1.5 w-1.5 shrink-0 rounded-full', cor === 'ok' ? 'bg-ok' : cor === 'danger' ? 'bg-danger' : cor === 'warn' ? 'bg-warn' : 'bg-line')} />
       {texto}
     </span>
   )
@@ -55,7 +54,7 @@ function Urgencia({ p }: { p: Pagamento }) {
 
 export default function Pagamentos() {
   const podeEditar = useAcesso('pagamentos') === 'editar'
-  const { dados, moverEtapa, sessao, substituirIndicacao, reverterPagamento, editarPagamento } = useLoja()
+  const { dados, sessao, registrarPagamento } = useLoja()
   const avisar = useAvisar()
   const linha = useLinhaClicavel()
   const [status, setStatus] = useState<Status>('apagar')
@@ -64,6 +63,7 @@ export default function Pagamentos() {
   const [periodo, setPeriodo] = useState<Periodo>('tudo')
   const [editando, setEditando] = useState<Pagamento | null>(null)
   const [diaPago, setDiaPago] = useState('')
+  const [pagando, setPagando] = useState<Pagamento | null>(null)
 
   const todos = useMemo(() => pagamentos(dados), [dados])
   const niveis = niveisOrdenados(dados.niveis)
@@ -71,7 +71,7 @@ export default function Pagamentos() {
   const lista = useMemo(
     () =>
       todos
-        .filter((p) => (status === 'todos' ? true : status === 'pagos' ? p.pago : !p.pago))
+        .filter((p) => (status === 'todos' ? true : status === 'pagos' ? p.pago : status === 'apagar' ? p.situacao === 'liberado' : p.situacao === 'aguardando' || p.situacao === 'suspenso'))
         .filter((p) => parceiroF === 'todos' || p.parceiro.id === parceiroF)
         .filter((p) => nivelF === 'todos' || p.nivel.id === nivelF)
         .filter((p) => noPeriodo(dataRef(p), periodo))
@@ -83,59 +83,51 @@ export default function Pagamentos() {
 
   if (sessao?.papel !== 'raul') return null
 
-  const aPagar = todos.filter((p) => !p.pago)
-  const atrasados = aPagar.filter((p) => diasAte(p.previsto) < 0)
-  const semana = aPagar.filter((p) => diasAte(p.previsto) >= 0 && diasAte(p.previsto) <= 7)
-  const pagoAno = todos.filter((p) => p.pago && new Date(p.indicacao.pagoEm!).getFullYear() === new Date().getFullYear())
+  const aPagar = todos.filter((p) => p.situacao === 'liberado')
+  const previstos = todos.filter((p) => p.situacao === 'aguardando')
+  const suspensos = todos.filter((p) => p.situacao === 'suspenso')
+  const pagoAno = todos.filter((p) => p.pago && new Date(p.pagoEm!).getFullYear() === new Date().getFullYear())
   const soma = (l: Pagamento[]) => l.reduce((s, p) => s + p.valor, 0)
   const filtrando = parceiroF !== 'todos' || nivelF !== 'todos' || periodo !== 'tudo'
 
-  function marcarPago(p: Pagamento) {
-    const antes: Indicacao = p.indicacao
-    moverEtapa(p.indicacao.id, 'pago')
-    avisar(`Comissão de ${p.parceiro.nome.split(' ')[0]} marcada como paga`, { acao: { rotulo: 'Desfazer', fn: () => substituirIndicacao(antes) } })
-  }
-
-  function abrirEdicao(p: Pagamento) {
-    setEditando(p)
-    setDiaPago((p.indicacao.pagoEm ?? new Date().toISOString()).slice(0, 10))
-  }
-
-  function voltarParaAPagar() {
-    if (!editando) return
-    const antes = editando.indicacao
-    reverterPagamento(antes.id)
+  async function voltarParaAPagar() {
+    if (!editando || !(await registrarPagamento(editando.id, null))) return
     setEditando(null)
-    avisar(`Comissão de ${editando.parceiro.nome.split(' ')[0]} voltou para a pagar`, { acao: { rotulo: 'Desfazer', fn: () => substituirIndicacao(antes) } })
+    avisar(`Pagamento de ${primeiroNome(editando.parceiro.nome)} voltou para a pagar`)
   }
 
-  function salvarData() {
-    if (!editando || !diaPago) return
-    editarPagamento(editando.indicacao.id, new Date(`${diaPago}T12:00:00`).toISOString())
+  async function salvarData() {
+    if (!editando || !diaPago || !(await registrarPagamento(editando.id, diaPago))) return
     setEditando(null)
     avisar('Data do pagamento atualizada')
   }
 
   const acao = (p: Pagamento) =>
     !podeEditar ? null : p.pago ? (
-      <BotaoIcone rotulo="Editar pagamento" onClick={() => abrirEdicao(p)}>
+      <BotaoIcone
+        rotulo="Editar pagamento"
+        onClick={() => {
+          setEditando(p)
+          setDiaPago(soDia(p.pagoEm!))
+        }}
+      >
         <Pencil />
       </BotaoIcone>
-    ) : (
-      <Botao tamanho="sm" variante="secundario" onClick={() => marcarPago(p)}>
+    ) : p.situacao === 'liberado' ? (
+      <Botao tamanho="sm" variante="secundario" onClick={() => setPagando(p)}>
         <Check /> Marcar pago
       </Botao>
-    )
+    ) : null
 
   return (
     <>
-      <PageHeader title="Pagamentos" subtitle="Comissões dos parceiros. O vencimento é a data do fechamento mais o prazo do nível." />
+      <PageHeader title="Pagamentos" subtitle="Cada bonificação é paga em partes, liberadas quando o cliente indicado paga as parcelas." />
 
       <div className="cascata mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Metrica rotulo="A pagar" icone={<Wallet />} valor={<Numero valor={soma(aPagar)} formato={reais} />} detalhe={aPagar.length ? `${plural(aPagar.length, 'comissão agendada', 'comissões agendadas')}` : 'Nada pendente'} />
-        <Metrica rotulo="Atrasado" icone={<AlertCircle />} valor={<Numero valor={soma(atrasados)} formato={reais} />} detalhe={atrasados.length ? plural(atrasados.length, 'comissão passou do prazo', 'comissões passaram do prazo') : 'Nenhum atraso'} />
-        <Metrica rotulo="Vence em 7 dias" icone={<CalendarClock />} valor={<Numero valor={soma(semana)} formato={reais} />} detalhe={semana.length ? plural(semana.length, 'pagamento nesta semana', 'pagamentos nesta semana') : 'Nada vence nesta semana'} />
-        <Metrica rotulo="Pago no ano" icone={<CheckCircle2 />} valor={<Numero valor={soma(pagoAno)} formato={reais} />} detalhe={plural(pagoAno.length, 'comissão paga', 'comissões pagas')} />
+        <Metrica rotulo="A pagar" icone={<Wallet />} valor={<Numero valor={soma(aPagar)} formato={reais} />} detalhe={aPagar.length ? plural(aPagar.length, 'pagamento liberado', 'pagamentos liberados') : 'Nada liberado agora'} />
+        <Metrica rotulo="Suspenso" icone={<AlertCircle />} valor={<Numero valor={soma(suspensos)} formato={reais} />} detalhe={suspensos.length ? 'Cliente com parcela em atraso' : 'Nenhum suspenso'} />
+        <Metrica rotulo="Previsto" icone={<CalendarClock />} valor={<Numero valor={soma(previstos)} formato={reais} />} detalhe={previstos.length ? 'Aguardando as parcelas dos clientes' : 'Nada previsto'} />
+        <Metrica rotulo="Pago no ano" icone={<CheckCircle2 />} valor={<Numero valor={soma(pagoAno)} formato={reais} />} detalhe={plural(pagoAno.length, 'pagamento feito', 'pagamentos feitos')} />
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -144,6 +136,7 @@ export default function Pagamentos() {
           onChange={setStatus}
           opcoes={[
             { id: 'apagar', rotulo: `A pagar · ${aPagar.length}` },
+            { id: 'previstos', rotulo: 'Previstos' },
             { id: 'pagos', rotulo: 'Pagos' },
             { id: 'todos', rotulo: 'Todos' },
           ]}
@@ -176,8 +169,8 @@ export default function Pagamentos() {
         {lista.length === 0 ? (
           <Vazio
             icone={<Wallet />}
-            titulo={filtrando ? 'Nenhuma comissão com esses filtros' : status === 'apagar' ? 'Nenhuma comissão a pagar' : 'Nenhum pagamento registrado'}
-            texto={filtrando ? 'Ajuste o parceiro, o nível ou o período para ver mais.' : status === 'apagar' ? 'Quando um contrato fechar, a comissão entra aqui com valor e vencimento.' : 'As comissões marcadas como pagas aparecem aqui.'}
+            titulo={filtrando ? 'Nenhum pagamento com esses filtros' : status === 'apagar' ? 'Nada para pagar agora' : status === 'previstos' ? 'Nenhum pagamento previsto' : 'Nenhum pagamento registrado'}
+            texto={filtrando ? 'Ajuste o parceiro, o nível ou o período para ver mais.' : status === 'apagar' ? 'Quando você confirma a parcela do cliente na ficha da indicação, o pagamento é liberado aqui.' : 'Os pagamentos aparecem aqui quando um contrato é registrado.'}
             acao={
               filtrando ? (
                 <Botao
@@ -199,20 +192,23 @@ export default function Pagamentos() {
             <table className="hidden w-full text-[13.5px] md:table">
               <thead>
                 <tr className="text-left text-[12px] text-faint">
-                  <th className="w-[170px] py-3 pr-3 pl-5 font-medium">Comissão</th>
+                  <th className="w-[170px] py-3 pr-3 pl-5 font-medium">Valor</th>
                   <th className="px-3 py-3 font-medium">Parceiro</th>
                   <th className="px-3 py-3 font-medium">Indicação</th>
-                  <th className="w-[210px] px-3 py-3 font-medium">Vencimento</th>
+                  <th className="w-[250px] px-3 py-3 font-medium">Previsão</th>
                   <th className="w-[150px] py-3 pr-5 pl-3"><span className="sr-only">Ação</span></th>
                 </tr>
               </thead>
               <tbody>
                 {pag.itens.map((p) => (
-                  <tr key={p.indicacao.id} {...linha(`/indicacoes/${p.indicacao.id}`)}>
+                  <tr key={p.id} {...linha(`/indicacoes/${p.indicacao.id}`)}>
                     <td className="py-3.5 pr-3 pl-5 align-middle">
                       <span className={cx('font-mono text-[16px] font-semibold tracking-[-0.01em]', p.pago ? 'text-dim' : 'text-ink')}>{reais(p.valor)}</span>
-                      {p.indicacao.comissaoManual && (
-                        <span title={p.indicacao.comissaoManual.motivo} className="ml-2 rounded-md bg-sunken px-1.5 py-0.5 align-middle text-[11px] font-medium text-dim">
+                      <span className="ml-2 text-[12px] text-faint">
+                        {p.etapa.ordem}/{p.de}
+                      </span>
+                      {p.bonificacao.manual && (
+                        <span title={p.bonificacao.manual.motivo} className="ml-2 rounded-md bg-sunken px-1.5 py-0.5 align-middle text-[11px] font-medium text-dim">
                           manual
                         </span>
                       )}
@@ -233,11 +229,11 @@ export default function Pagamentos() {
                     </td>
                     <td className="px-3 py-3.5">
                       <span className="block truncate text-ink">{p.indicacao.nome}</span>
-                      <span className="block font-mono text-[12px] text-faint">carta de {reais(p.indicacao.valorContrato ?? 0)}</span>
+                      <span className="block font-mono text-[12px] text-faint">{p.bonificacao.origem === 'campanha' ? 'bônus de campanha, ' : ''}carta de {reais(p.contrato.valorCarta)}</span>
                     </td>
                     <td className="px-3 py-3.5">
-                      <span className="block font-medium text-ink">{data(p.pago ? p.indicacao.pagoEm : p.previsto)}</span>
-                      <Urgencia p={p} />
+                      <span className="block font-medium text-ink">{data(p.pagoEm ?? p.previsto)}</span>
+                      <Situacao p={p} />
                     </td>
                     <td className="py-3.5 pr-5 pl-3 text-right">{acao(p)}</td>
                   </tr>
@@ -248,7 +244,7 @@ export default function Pagamentos() {
             {/* Celular: cartões empilhados */}
             <ul className="md:hidden">
               {pag.itens.map((p, k) => (
-                <li key={p.indicacao.id} {...linha(`/indicacoes/${p.indicacao.id}`)} className={cx('cursor-pointer px-4 py-3.5 active:bg-sunken/70', k > 0 && 'border-t border-line-soft')}>
+                <li key={p.id} {...linha(`/indicacoes/${p.indicacao.id}`)} className={cx('cursor-pointer px-4 py-3.5 active:bg-sunken/70', k > 0 && 'border-t border-line-soft')}>
                   <div className="flex items-start gap-3">
                     <Avatar nome={p.parceiro.nome} tamanho={32} />
                     <div className="min-w-0 flex-1">
@@ -261,15 +257,15 @@ export default function Pagamentos() {
                   </div>
                   <div className="mt-2.5 flex items-center gap-2 pl-[44px]">
                     <div className="min-w-0 flex-1">
-                      <Urgencia p={p} />
-                      {!p.pago && <p className="text-[12px] text-faint">Vence {data(p.previsto)}</p>}
+                      <Situacao p={p} />
+                      {!p.pago && <p className="text-[12px] text-faint">Previsto para {data(p.previsto)}</p>}
                     </div>
                     {acao(p)}
                   </div>
                 </li>
               ))}
             </ul>
-            <Paginacao p={pag} rotulo={lista.length === 1 ? 'comissão' : 'comissões'} />
+            <Paginacao p={pag} rotulo={lista.length === 1 ? 'pagamento' : 'pagamentos'} />
           </>
         )}
       </Card>
@@ -293,18 +289,32 @@ export default function Pagamentos() {
       >
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-soft">Data do pagamento</span>
-          <CampoData valor={diaPago} onChange={setDiaPago} rotuloAria="Data do pagamento" max={new Date().toISOString().slice(0, 10)} />
+          <CampoData valor={diaPago} onChange={setDiaPago} rotuloAria="Data do pagamento" max={soDia(new Date())} />
         </label>
         <div className="mt-5 flex flex-col gap-3 rounded-[12px] bg-sunken p-4 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
             <p className="text-[13.5px] font-semibold text-ink">Marcou como pago por engano?</p>
-            <p className="text-[12.5px] text-dim">A comissão volta para a lista a pagar, com o vencimento original. O parceiro deixa de ver como recebida.</p>
+            <p className="text-[12.5px] text-dim">O pagamento volta para a lista a pagar e o parceiro deixa de ver como recebido.</p>
           </div>
           <Botao variante="secundario" onClick={voltarParaAPagar}>
             <RotateCcw /> Voltar para a pagar
           </Botao>
         </div>
       </Modal>
+      {pagando && (
+        <ModalData
+          titulo={`Pagar ${reais(pagando.valor)} a ${primeiroNome(pagando.parceiro.nome)}`}
+          subtitulo="Registre depois de fazer a transferência. O parceiro é avisado."
+          rotulo="Dia do pagamento"
+          acao="Marcar como pago"
+          onFechar={() => setPagando(null)}
+          onConfirmar={async (dia) => {
+            const deu = await registrarPagamento(pagando.id, dia)
+            if (deu) avisar(`Pagamento de ${primeiroNome(pagando.parceiro.nome)} registrado`)
+            return deu
+          }}
+        />
+      )}
     </>
   )
 }

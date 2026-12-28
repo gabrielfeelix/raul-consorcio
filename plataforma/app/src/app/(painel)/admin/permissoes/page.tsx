@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { Botao, Card, cx } from '@/components/ds'
 import { useAvisar } from '@/components/ds/Avisos'
 import { useLoja } from '@/lib/loja'
-import { PERMISSOES_PADRAO } from '@/lib/exemplo'
 import { FUNCOES, TELAS } from '@/lib/regras'
 import type { Acesso, Funcao, Permissoes, Tela } from '@/lib/tipos'
 
@@ -39,8 +38,8 @@ function Escolha({ valor, onChange, rotulo }: { valor: Acesso; onChange: (v: Ace
 export default function PermissoesPage() {
   const { dados, salvarPermissoes } = useLoja()
   const avisar = useAvisar()
-  const [rascunho, setRascunho] = useState<Permissoes>(dados.permissoes ?? PERMISSOES_PADRAO)
-  const mudou = JSON.stringify(rascunho) !== JSON.stringify(dados.permissoes ?? PERMISSOES_PADRAO)
+  const [rascunho, setRascunho] = useState<Permissoes>(dados.permissoes)
+  const mudou = JSON.stringify(rascunho) !== JSON.stringify(dados.permissoes)
   const funcoes = FUNCOES.filter((f) => f.id !== 'admin') as { id: Exclude<Funcao, 'admin'>; rotulo: string; descricao: string }[]
   const contar = (f: Funcao) => dados.usuarios.filter((u) => u.funcao === f && u.ativo).length
 
@@ -54,15 +53,14 @@ export default function PermissoesPage() {
           <p className="mt-1 max-w-[70ch] text-[13px] text-dim">“Vê” mostra a tela sem os botões de mudança. “Edita” libera as ações. Telas sem acesso somem do menu da pessoa.</p>
         </div>
         <div className="flex gap-2">
-          <Botao variante="secundario" onClick={() => setRascunho(PERMISSOES_PADRAO)}>
-            Voltar ao padrão
+          <Botao variante="secundario" disabled={!mudou} onClick={() => setRascunho(dados.permissoes)}>
+            Desfazer mudanças
           </Botao>
           <Botao
             variante="marca"
             disabled={!mudou}
-            onClick={() => {
-              salvarPermissoes(rascunho)
-              avisar?.('Permissões salvas')
+            onClick={async () => {
+              if (await salvarPermissoes(rascunho)) avisar?.('Permissões salvas')
             }}
           >
             Salvar permissões

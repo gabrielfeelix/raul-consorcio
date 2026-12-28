@@ -7,7 +7,6 @@ import { Header, BarraCelular } from '@/components/layout/Header'
 import { Tour } from '@/components/Tour'
 import { useLoja, useUsuarioAtual } from '@/lib/loja'
 import { acessoDe } from '@/lib/regras'
-import { PERMISSOES_PADRAO } from '@/lib/exemplo'
 import type { Tela } from '@/lib/tipos'
 
 const TELA_DA_ROTA: Record<string, Tela> = { inicio: 'inicio', indicacoes: 'indicacoes', parceiros: 'parceiros', pagamentos: 'pagamentos', relatorios: 'relatorios', campanhas: 'campanhas', premios: 'premios', admin: 'admin' }
@@ -20,7 +19,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   const caminho = usePathname()
   const usuario = useUsuarioAtual()
   const tela = TELA_DA_ROTA[caminho.split('/')[1]]
-  const semAcesso = sessao?.papel === 'raul' && !!tela && tela !== 'inicio' && acessoDe(dados.permissoes ?? PERMISSOES_PADRAO, usuario.funcao, tela) === 'nenhum'
+  const semAcesso = sessao?.papel === 'raul' && !!tela && tela !== 'inicio' && acessoDe(dados.permissoes, usuario.funcao, tela) === 'nenhum'
 
   useEffect(() => {
     if (pronto && !sessao) router.replace('/login')

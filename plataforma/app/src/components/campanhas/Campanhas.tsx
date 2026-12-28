@@ -1,16 +1,17 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, ImageUp, Link2, Plus, Trash2 } from 'lucide-react'
-import { Botao, Campo, cx, Marcador, Modal, PainelLateral, Segmentado } from '@/components/ds'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, ChevronRight, ImageUp, Plus, Trash2 } from 'lucide-react'
+import { Botao, Campo, cx, Marcador, Modal, PainelLateral, Segmentado, Selecao } from '@/components/ds'
 import { CampoData } from '@/components/ds/controles'
 import { useAvisar } from '@/components/ds/Avisos'
 import { abrirNovaIndicacao } from '@/components/acoes/Acoes'
-import { useLoja, useParceiroAtual } from '@/lib/loja'
+import { CampoReais } from '@/components/indicacoes/ModaisLead'
+import { soDia, useLoja, useParceiroAtual } from '@/lib/loja'
 import { regrasDe } from '@/lib/regrasPrograma'
 import { TextoRegras } from '@/components/regras/Regras'
-import { data, dataCurta, niveisOrdenados, plural, progressoCampanha, regraCampanha, seloCampanha, statusCampanha } from '@/lib/regras'
-import type { Campanha, Nivel } from '@/lib/tipos'
+import { data, dataCurta, niveisOrdenados, plural, regraCampanha, seloCampanha, soDigitos, statusCampanha } from '@/lib/regras'
+import type { Campanha, Nivel, Periodicidade, PosicaoRanking } from '@/lib/tipos'
 
 type Tamanho = 'destaque' | 'normal' | 'mini'
 
@@ -29,58 +30,72 @@ export function quemParticipa(c: Campanha, niveis: Nivel[]) {
   return c.niveis.length === 0 ? 'Todos os níveis' : niveisOrdenados(niveis).filter((n) => c.niveis.includes(n.id)).map((n) => n.nome).join(', ')
 }
 
-/** A meta em casinhas: uma por contrato. Cheias = fechados no período. */
-function Casinhas({ feitos, meta, ok }: { feitos: number; meta: number; ok: boolean }) {
-  const n = Math.min(meta, 10)
+/** O mínimo para concorrer, em casinhas: uma por contrato. */
+function Casinhas({ feitos, meta }: { feitos: number; meta: number }) {
   return (
     <span className="flex gap-1.5" aria-hidden>
-      {Array.from({ length: n }, (_, k) => (
-        <span key={k} className={cx('h-2.5 flex-1 rounded-full', k < feitos ? (ok ? 'barra-verde' : 'barra-ouro') : 'hachura bg-sunken')} />
+      {Array.from({ length: Math.min(meta, 10) }, (_, k) => (
+        <span key={k} className={cx('h-2.5 flex-1 rounded-full', k < feitos ? (feitos >= meta ? 'barra-verde' : 'barra-ouro') : 'hachura bg-sunken')} />
       ))}
     </span>
   )
 }
 
-/** O que o parceiro já fez na campanha (ou, para o Raul, a regra e o período). */
+/** Classificação calculada pelo banco. Nulo enquanto carrega ou se a pessoa não pode ver. */
+function useRanking(id: string, ligado: boolean) {
+  const { lerRanking } = useLoja()
+  const [lista, setLista] = useState<PosicaoRanking[] | null>(null)
+  useEffect(() => {
+    if (!ligado) return
+    let vivo = true
+    lerRanking(id)
+      .then((r) => vivo && setLista(r))
+      .catch(() => vivo && setLista(null))
+    return () => {
+      vivo = false
+    }
+  }, [id, ligado, lerRanking])
+  return lista
+}
+
+/** Como o parceiro está na campanha (ou, para o Raul, o período e quem participa). */
 function Progresso({ c, niveis, compacto }: { c: Campanha; niveis: Nivel[]; compacto?: boolean }) {
-  const { dados } = useLoja()
   const parceiro = useParceiroAtual()
   const st = statusCampanha(c)
-  if (st === 'agendada' || !parceiro)
+  const ligado = !!parceiro && (st === 'ativa' || st === 'encerrada')
+  const ranking = useRanking(c.id, ligado)
+  const eu = ranking?.find((r) => r.eu)
+  if (!ligado || !eu)
     return (
       <p className={cx('text-dim', compacto ? 'text-[12px]' : 'text-[13px]')}>
         {dataCurta(c.inicio)} a {dataCurta(c.fim)} · {quemParticipa(c, niveis)}
       </p>
     )
-  const p = progressoCampanha(dados, c, parceiro.id)
-  const texto = p.desclassificado
-    ? 'Desclassificado: parcela em atraso no encerramento'
-    : p.inadimplente && st === 'ativa'
-      ? 'Parcela em atraso: o que fechar agora não conta para a campanha'
-      : st === 'encerrada'
-      ? p.bateu
-        ? c.tipo === 'sorteio' ? 'Você participou do sorteio' : 'Você ganhou esta campanha'
-        : `Você fechou ${p.fechados} de ${p.meta}`
-      : p.bateu
-        ? c.tipo === 'sorteio' ? `Você já está concorrendo${p.fechados > 1 ? ` com ${p.fechados} cupons` : ''}` : 'Meta batida: o prêmio é seu'
-        : c.tipo === 'sorteio' ? `Feche ${p.faltam} ${p.faltam === 1 ? 'contrato' : 'contratos'} até ${dataCurta(c.fim)} para concorrer` : `Falta${p.faltam > 1 ? 'm' : ''} ${p.faltam} ${p.faltam === 1 ? 'contrato' : 'contratos'} · até ${dataCurta(c.fim)}`
+  const n = eu.conversoes
+  const faltam = c.minConversoes - n
+  const fim = st === 'encerrada'
+  const texto =
+    eu.situacao === 'desclassificado'
+      ? 'Fora da premiação: parcela do seu consórcio em atraso'
+      : fim && eu.situacao === 'ganhador'
+        ? 'Você ganhou esta campanha'
+        : n === 0
+          ? fim
+            ? 'Você não fechou contrato neste período'
+            : `Nenhum contrato seu ainda. Vale até ${dataCurta(c.fim)}`
+          : faltam > 0
+            ? fim
+              ? `Você fechou ${n} de ${c.minConversoes}`
+              : `Falta${faltam > 1 ? 'm' : ''} ${plural(faltam, 'contrato', 'contratos')} para concorrer`
+            : fim
+              ? `Você ficou em ${eu.posicao}º, com ${plural(n, 'contrato', 'contratos')}`
+              : `Você está em ${eu.posicao}º, com ${plural(n, 'contrato', 'contratos')}`
+  const cor = eu.situacao === 'desclassificado' ? 'text-warn' : eu.situacao === 'ganhador' ? 'text-ok' : 'text-soft'
   return (
     <div>
-      {!compacto && (
-        <p className="mb-2 flex items-baseline justify-between text-[12.5px]">
-          <span className="font-medium text-dim">Seu progresso</span>
-          <span className="font-semibold text-ink tabular-nums">
-            {p.fechados} de {p.meta}
-          </span>
-        </p>
-      )}
-      <Casinhas feitos={p.fechados} meta={p.meta} ok={p.bateu} />
-      <p className={cx('mt-2 font-medium', compacto ? 'text-[12px]' : 'text-[13px]', p.desclassificado || p.inadimplente ? 'text-warn' : p.bateu ? 'text-ok' : 'text-soft')}>{texto}</p>
-      {!compacto && p.descontados > 0 && (
-        <p className="mt-1 text-[12px] text-dim">
-          {p.descontados} {p.descontados === 1 ? 'contrato fechado' : 'contratos fechados'} durante a inadimplência {p.descontados === 1 ? 'não conta' : 'não contam'} (a bonificação continua).
-        </p>
-      )}
+      {c.minConversoes > 1 && <Casinhas feitos={n} meta={c.minConversoes} />}
+      <p className={cx('mt-2 font-medium', compacto ? 'text-[12px]' : 'text-[14px]', cor)}>{texto}</p>
+      {!compacto && !!eu.descontadas && <p className="mt-1 text-[12px] text-dim">{plural(eu.descontadas, 'contrato fechado', 'contratos fechados')} durante a inadimplência não conta{eu.descontadas > 1 ? 'm' : ''} aqui. A bonificação continua.</p>}
     </div>
   )
 }
@@ -121,7 +136,7 @@ export function CartaoCampanha({ c, niveis, tamanho = 'normal', onClick, classNa
         <FotoPremio c={c} className="!absolute inset-0 -z-10 rounded-none" />
         <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/0.45)_0%,rgb(0_0_0/0)_26%,rgb(0_0_0/0.15)_46%,rgb(0_0_0/0.82)_72%,rgb(0_0_0/0.94)_100%)]" />
         <span className="flex items-center justify-between gap-2 p-5">
-          <span className="text-[11.5px] font-semibold tracking-[0.22em] text-[#f1d98f] uppercase">Campanha do mês</span>
+          <span className="text-[11.5px] font-semibold tracking-[0.22em] text-[#f1d98f] uppercase">Campanha</span>
           <SeloCampanha c={c} className="bg-black/45 backdrop-blur" />
         </span>
         <span className="mt-auto flex flex-col items-center px-6 pb-6 text-center sm:px-8 sm:pb-7">
@@ -202,19 +217,16 @@ function RegrasGerais() {
 export function DetalheCampanha({ c, niveis, aberto, onFechar }: { c: Campanha; niveis: Nivel[]; aberto: boolean; onFechar: () => void }) {
   const parceiro = useParceiroAtual()
   const st = statusCampanha(c)
-  const m = Math.max(1, c.meta || 1)
   const passos = [
     { t: 'Indique quem você conhece', d: 'Pelo botão Indicar alguém. Leva um minuto.' },
-    { t: 'O Raul conversa e fecha o contrato', d: `Valem os contratos de indicação fechados de ${dataCurta(c.inicio)} a ${dataCurta(c.fim)}.` },
-    c.tipo === 'sorteio'
-      ? { t: 'Cada contrato vira um cupom', d: m === 1 ? 'Com 1 contrato você já concorre. Quanto mais contratos, mais cupons.' : `Com ${m} contratos você entra no sorteio.` }
-      : { t: `Bateu ${m} ${m === 1 ? 'contrato' : 'contratos'}, o prêmio é seu`, d: 'O Raul entra em contato para combinar a entrega.' },
+    { t: 'O Raul conversa e fecha o contrato', d: `Valem as pessoas indicadas por você que contratarem de ${dataCurta(c.inicio)} a ${dataCurta(c.fim)}.` },
+    { t: c.ganhadores === 1 ? 'Quem mais converter ganha' : `Os ${c.ganhadores} que mais converterem ganham`, d: c.minConversoes > 1 ? `É preciso ter pelo menos ${c.minConversoes} contratos no período.` : 'No fim do período, o Raul entra em contato com quem ganhou.' },
   ]
   const duvidas = [
-    { p: 'Indicações antigas contam?', r: 'Conta a data em que o contrato fecha. Se você indicou antes e o contrato fechar dentro do período, vale.' },
+    { p: 'Indicações antigas contam?', r: 'Vale a data em que a pessoa contrata. Se você indicou antes e ela contratar dentro do período, conta.' },
     { p: 'E se o contrato fechar depois do fim?', r: `Não entra nesta campanha. O período vai até ${data(c.fim)}.` },
     { p: 'Quem pode participar?', r: c.niveis.length === 0 ? 'Todos os parceiros, de qualquer nível.' : `Parceiros do nível ${quemParticipa(c, niveis)}.` },
-    { p: 'A campanha muda minha comissão?', r: 'Não. A comissão do contrato continua a do seu nível; o prêmio da campanha vem além dela.' },
+    { p: 'A campanha muda minha bonificação?', r: 'Não. A bonificação do contrato continua a do seu nível; o prêmio da campanha vem além dela.' },
   ]
   return (
     <Modal
@@ -287,33 +299,25 @@ export function DetalheCampanha({ c, niveis, aberto, onFechar }: { c: Campanha; 
   )
 }
 
-/* ---------------- Imagem: envio ou link ---------------- */
+/* ---------------- Foto do prêmio ---------------- */
 
-/** Reduz a foto enviada para no máximo 1400px em JPEG, para caber no navegador (no banco, vai para o storage). */
-function reduzir(arquivo: File): Promise<string> {
-  return new Promise((ok, erro) => {
-    const leitor = new FileReader()
-    leitor.onerror = () => erro(new Error('Não consegui ler a imagem'))
-    leitor.onload = () => {
-      const img = new Image()
-      img.onerror = () => erro(new Error('Arquivo não é uma imagem'))
-      img.onload = () => {
-        const k = Math.min(1, 1400 / Math.max(img.width, img.height))
-        const cv = document.createElement('canvas')
-        cv.width = Math.round(img.width * k)
-        cv.height = Math.round(img.height * k)
-        cv.getContext('2d')!.drawImage(img, 0, 0, cv.width, cv.height)
-        ok(cv.toDataURL('image/jpeg', 0.8))
-      }
-      img.src = leitor.result as string
-    }
-    leitor.readAsDataURL(arquivo)
+/** Reduz a foto para no máximo 1600px em JPEG antes de enviar. */
+async function reduzir(arquivo: File): Promise<File> {
+  const img = await createImageBitmap(arquivo).catch(() => {
+    throw new Error('Não consegui ler essa imagem. Use JPG, PNG ou WebP.')
   })
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height))
+  const cv = document.createElement('canvas')
+  cv.width = Math.round(img.width * k)
+  cv.height = Math.round(img.height * k)
+  cv.getContext('2d')!.drawImage(img, 0, 0, cv.width, cv.height)
+  const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok, 'image/jpeg', 0.85))
+  if (!blob) throw new Error('Não consegui preparar essa imagem.')
+  return new File([blob], 'premio.jpg', { type: 'image/jpeg' })
 }
 
-function CampoImagem({ valor, onChange }: { valor: string; onChange: (v: string) => void }) {
+function CampoImagem({ valor, onChange }: { valor: string; onChange: (f: File) => void }) {
   const entrada = useRef<HTMLInputElement>(null)
-  const [porLink, setPorLink] = useState(false)
   const [arrastando, setArrastando] = useState(false)
   const [erro, setErro] = useState('')
   const receber = async (f?: File | null) => {
@@ -336,7 +340,7 @@ function CampoImagem({ valor, onChange }: { valor: string; onChange: (v: string)
         onDrop={(e) => {
           e.preventDefault()
           setArrastando(false)
-          receber(e.dataTransfer.files?.[0])
+          void receber(e.dataTransfer.files?.[0])
         }}
         className={cx('relative flex h-[168px] items-center justify-center overflow-hidden rounded-[14px] bg-sunken transition-colors', arrastando && 'bg-sunken-2')}
       >
@@ -347,9 +351,6 @@ function CampoImagem({ valor, onChange }: { valor: string; onChange: (v: string)
             <span className="absolute right-2 bottom-2 flex gap-1.5">
               <Botao tamanho="sm" variante="secundario" className="bg-black/60 text-white backdrop-blur hover:bg-black/75" onClick={() => entrada.current?.click()}>
                 <ImageUp /> Trocar
-              </Botao>
-              <Botao tamanho="sm" variante="secundario" className="bg-black/60 text-white backdrop-blur hover:bg-black/75" aria-label="Remover foto" onClick={() => onChange('')}>
-                <Trash2 />
               </Botao>
             </span>
           </>
@@ -362,52 +363,112 @@ function CampoImagem({ valor, onChange }: { valor: string; onChange: (v: string)
             <span className="text-[12px] text-dim">Clique ou arraste aqui. JPG ou PNG, de preferência na horizontal.</span>
           </button>
         )}
-        <input ref={entrada} type="file" accept="image/*" className="hidden" onChange={(e) => receber(e.target.files?.[0])} />
+        <input ref={entrada} type="file" accept="image/*" className="hidden" onChange={(e) => void receber(e.target.files?.[0])} />
       </div>
-      <div className="mt-2 flex items-center justify-between gap-3">
-        {erro ? <p className="text-[12.5px] text-danger">{erro}</p> : <span />}
-        <button type="button" onClick={() => setPorLink(!porLink)} className="flex items-center gap-1.5 text-[12.5px] font-medium text-dim hover:text-ink">
-          <Link2 className="h-3.5 w-3.5" /> {porLink ? 'Fechar' : 'Usar um link de imagem'}
-        </button>
-      </div>
-      {porLink && <input className="campo mt-2" placeholder="https://…" value={valor.startsWith('data:') ? '' : valor} onChange={(e) => onChange(e.target.value.trim())} />}
+      {erro && <p className="mt-2 text-[12.5px] text-danger">{erro}</p>}
     </div>
   )
 }
 
 /* ---------------- Criar / editar campanha ---------------- */
 
-const hojeISO = () => new Date().toISOString().slice(0, 10)
 const emDias = (d: number) => {
   const x = new Date()
   x.setDate(x.getDate() + d)
-  return x.toISOString().slice(0, 10)
+  return soDia(x)
+}
+
+const PERIODICIDADES: { id: Periodicidade; rotulo: string }[] = [
+  { id: 'avulsa', rotulo: 'Uma vez só' },
+  { id: 'bimestral', rotulo: 'A cada 2 meses' },
+  { id: 'trimestral', rotulo: 'A cada 3 meses' },
+  { id: 'semestral', rotulo: 'A cada 6 meses' },
+  { id: 'anual', rotulo: 'Todo ano' },
+]
+
+const SITUACAO: Record<PosicaoRanking['situacao'], string> = { ganhador: 'Ganhando', classificado: '', abaixo_do_minimo: 'Abaixo do mínimo', desclassificado: 'Em atraso, fora' }
+
+/** Classificação completa, para o Raul. */
+function RankingRaul({ c }: { c: Campanha }) {
+  const lista = useRanking(c.id, statusCampanha(c) !== 'agendada')?.filter((r) => r.conversoes > 0 || r.situacao === 'ganhador')
+  if (!lista) return null
+  return (
+    <div>
+      <p className="mb-2 text-[13px] font-medium text-soft">{c.apuradaEm ? 'Resultado' : 'Classificação hoje'}</p>
+      {lista.length === 0 ? (
+        <p className="rounded-[12px] bg-sunken px-4 py-3 text-[13px] text-dim">Ninguém fechou contrato neste período ainda.</p>
+      ) : (
+        <ol className="flex flex-col rounded-[12px] bg-sunken px-4 py-2">
+          {lista.map((r) => (
+            <li key={r.parceiroId ?? r.posicao} className="flex items-center gap-3 py-2 text-[13.5px]">
+              <span className="w-6 font-mono text-dim">{r.posicao}º</span>
+              <span className="min-w-0 flex-1 truncate font-semibold">{r.nome}</span>
+              <span className={cx('text-[12px]', r.situacao === 'ganhador' ? 'text-ok' : 'text-dim')}>{c.apuradaEm && r.situacao === 'ganhador' ? 'Ganhou' : SITUACAO[r.situacao]}</span>
+              <span className="font-mono">{r.conversoes}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  )
 }
 
 /** Formulário completo, em painel lateral, com a prévia do cartão como o parceiro vai ver. */
 export function PainelCampanha({ campanha, aberto, onFechar }: { campanha?: Campanha; aberto: boolean; onFechar: () => void }) {
-  const { dados, salvarCampanha, removerCampanha } = useLoja()
+  const { dados, salvarCampanha, publicarCampanha, removerCampanha } = useLoja()
   const avisar = useAvisar()
+  // depois de salvar a primeira vez, os próximos salvamentos são na mesma campanha
+  const [id, setId] = useState(campanha?.id)
   const [nome, setNome] = useState(campanha?.nome ?? '')
   const [premio, setPremio] = useState(campanha?.premio ?? '')
   const [descricao, setDescricao] = useState(campanha?.descricao ?? '')
   const [imagem, setImagem] = useState(campanha?.imagem ?? '')
-  const [inicio, setInicio] = useState(campanha?.inicio.slice(0, 10) ?? hojeISO())
-  const [fim, setFim] = useState(campanha?.fim.slice(0, 10) ?? emDias(30))
+  const [arquivo, setArquivo] = useState<File>()
+  const [inicio, setInicio] = useState(campanha ? soDia(campanha.inicio) : emDias(0))
+  const [fim, setFim] = useState(campanha ? soDia(campanha.fim) : emDias(30))
   const [niveis, setNiveis] = useState<string[]>(campanha?.niveis ?? [])
-  const [meta, setMeta] = useState(campanha?.meta ?? 2)
-  const [tipo, setTipo] = useState<Campanha['tipo']>(campanha?.tipo ?? 'ganha')
+  const [ganhadores, setGanhadores] = useState(campanha?.ganhadores ?? 1)
+  const [minConversoes, setMinConversoes] = useState(campanha?.minConversoes ?? 1)
+  const [tipoPremio, setTipoPremio] = useState<Campanha['tipoPremio']>(campanha?.tipoPremio ?? 'item')
+  const [valorPremio, setValorPremio] = useState(campanha?.valorPremio ? Math.round(campanha.valorPremio).toLocaleString('pt-BR') : '')
+  const [periodicidade, setPeriodicidade] = useState<Periodicidade>(campanha?.periodicidade ?? 'avulsa')
+  const [renovar, setRenovar] = useState(campanha?.renovar ?? false)
   const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
+  const publicada = !!campanha?.publicadaEm
 
-  const previa: Campanha = { id: campanha?.id ?? 'previa', nome: nome || 'Nome da campanha', premio: premio || 'Prêmio', descricao, imagem, meta, tipo, inicio: `${inicio}T00:00:00`, fim: `${fim}T23:59:00`, niveis, criadaEm: campanha?.criadaEm ?? new Date().toISOString() }
+  const campos = {
+    nome: nome.trim(),
+    premio: premio.trim(),
+    descricao: descricao.trim(),
+    niveis,
+    ganhadores,
+    minConversoes,
+    tipoPremio,
+    valorPremio: tipoPremio === 'item' ? Number(soDigitos(valorPremio)) || undefined : undefined,
+    periodicidade,
+    renovar: periodicidade !== 'avulsa' && renovar,
+    inicio,
+    fim,
+  }
+  const previa: Campanha = { ...campos, id: 'previa', nome: campos.nome || 'Nome da campanha', premio: campos.premio || 'Prêmio', imagem, inicio: `${inicio}T00:00:00`, fim: `${fim}T23:59:59`, publicadaEm: campanha?.publicadaEm ?? new Date().toISOString() }
 
-  function salvar() {
-    if (!premio.trim() || !nome.trim()) return setErro('Dê um nome e diga qual é o prêmio.')
-    if (!imagem) return setErro('Envie a foto do prêmio: é ela que chama a atenção do parceiro.')
-    if (fim < inicio) return setErro('O fim tem que ser depois do início.')
-    salvarCampanha({ id: campanha?.id, nome: nome.trim(), premio: premio.trim(), descricao: descricao.trim(), imagem, meta: Math.max(1, meta), tipo, inicio: `${inicio}T00:00:00`, fim: `${fim}T23:59:00`, niveis })
-    avisar?.(campanha ? 'Campanha atualizada' : 'Campanha publicada: os parceiros foram avisados')
+  async function salvar(publicar: boolean) {
+    if (!campos.premio || !campos.nome) return setErro('Dê um nome e diga qual é o prêmio.')
+    if ((publicar || publicada) && !imagem) return setErro('Envie a foto do prêmio antes de publicar.')
+    if (!inicio || !fim || fim < inicio) return setErro('O fim tem que ser depois do início.')
+    setErro('')
+    setSalvando(true)
+    const salva = await salvarCampanha({ ...campos, id, arquivo })
+    if (salva) {
+      setId(salva)
+      setArquivo(undefined)
+    }
+    const deu = !!salva && (!publicar || (await publicarCampanha(salva)))
+    setSalvando(false)
+    if (!deu) return
+    avisar(publicar ? 'Campanha publicada' : publicada ? 'Campanha atualizada' : 'Rascunho salvo')
     onFechar()
   }
 
@@ -417,7 +478,7 @@ export function PainelCampanha({ campanha, aberto, onFechar }: { campanha?: Camp
       onFechar={onFechar}
       largura={560}
       titulo={campanha ? 'Editar campanha' : 'Nova campanha'}
-      subtitulo="Os parceiros dos níveis escolhidos veem a campanha no início e recebem um aviso."
+      subtitulo="Os parceiros só veem depois que você publicar."
       rodape={
         <>
           {campanha && (
@@ -425,18 +486,27 @@ export function PainelCampanha({ campanha, aberto, onFechar }: { campanha?: Camp
               <Trash2 /> Excluir
             </Botao>
           )}
-          <Botao variante="secundario" onClick={onFechar}>
-            Cancelar
-          </Botao>
-          <Botao variante="marca" onClick={salvar}>
-            {campanha ? 'Salvar' : 'Publicar campanha'}
+          {!publicada && (
+            <Botao variante="secundario" disabled={salvando} onClick={() => void salvar(false)}>
+              Salvar rascunho
+            </Botao>
+          )}
+          <Botao variante="marca" disabled={salvando} onClick={() => void salvar(!publicada)}>
+            {salvando ? 'Salvando…' : publicada ? 'Salvar' : 'Publicar'}
           </Botao>
         </>
       }
     >
       <div className="flex flex-col gap-5">
+        {campanha && publicada && <RankingRaul c={campanha} />}
         <Campo rotulo="Foto do prêmio" grupo obrigatorio>
-          <CampoImagem valor={imagem} onChange={setImagem} />
+          <CampoImagem
+            valor={imagem}
+            onChange={(f) => {
+              setArquivo(f)
+              setImagem(URL.createObjectURL(f))
+            }}
+          />
         </Campo>
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo rotulo="Prêmio" obrigatorio>
@@ -446,20 +516,28 @@ export function PainelCampanha({ campanha, aberto, onFechar }: { campanha?: Camp
             <input className="campo" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Dezembro premiado" />
           </Campo>
         </div>
-        <div className="grid gap-4 sm:grid-cols-[150px_1fr]">
-          <Campo rotulo="Meta (contratos)" dica="Fechados dentro do período.">
-            <input className="campo" type="number" min={1} max={20} value={meta} onChange={(e) => setMeta(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} />
+        <Campo rotulo="Tipo de prêmio" grupo dica={tipoPremio === 'bonificacao_em_dobro' ? 'No fim da campanha, quem ganhar recebe mais uma bonificação nas vendas que ainda têm saldo a receber.' : undefined}>
+          <Segmentado
+            opcoes={[
+              { id: 'item' as const, rotulo: 'Um prêmio' },
+              { id: 'bonificacao_em_dobro' as const, rotulo: 'Bonificação em dobro' },
+            ]}
+            valor={tipoPremio}
+            onChange={setTipoPremio}
+          />
+        </Campo>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <Campo rotulo="Quantos ganham">
+            <input className="campo" type="number" min={1} max={100} value={ganhadores} onChange={(e) => setGanhadores(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} />
           </Campo>
-          <Campo rotulo="Ao bater a meta" grupo>
-            <Segmentado
-              opcoes={[
-                { id: 'ganha' as const, rotulo: 'Ganha o prêmio' },
-                { id: 'sorteio' as const, rotulo: 'Concorre no sorteio' },
-              ]}
-              valor={tipo}
-              onChange={setTipo}
-            />
+          <Campo rotulo="Mínimo de contratos">
+            <input className="campo" type="number" min={1} max={999} value={minConversoes} onChange={(e) => setMinConversoes(Math.max(1, Math.min(999, Number(e.target.value) || 1)))} />
           </Campo>
+          {tipoPremio === 'item' && (
+            <Campo rotulo="Valor do prêmio" dica="Só a equipe usa.">
+              <CampoReais valor={valorPremio} onChange={setValorPremio} placeholder="600" />
+            </Campo>
+          )}
         </div>
         <Campo rotulo="Detalhes">
           <textarea className="campo min-h-[76px] py-2" value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: vale para contratos de indicação fechados até 31/12." />
@@ -471,6 +549,16 @@ export function PainelCampanha({ campanha, aberto, onFechar }: { campanha?: Camp
           <Campo rotulo="Termina em" grupo>
             <CampoData valor={fim} onChange={setFim} rotuloAria="Fim da campanha" />
           </Campo>
+        </div>
+        <div className="flex flex-col gap-3">
+          <Campo rotulo="Repete" grupo>
+            <Selecao opcoes={PERIODICIDADES} valor={periodicidade} onChange={setPeriodicidade} rotuloAria="Repetição da campanha" />
+          </Campo>
+          {periodicidade !== 'avulsa' && (
+            <Marcador marcado={renovar} onChange={setRenovar}>
+              Quando terminar, abrir a próxima edição sozinha
+            </Marcador>
+          )}
         </div>
         <Campo rotulo="Vale para" grupo dica="Nenhum marcado: vale para todos os níveis.">
           <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -500,10 +588,11 @@ export function PainelCampanha({ campanha, aberto, onFechar }: { campanha?: Camp
             </Botao>
             <Botao
               variante="perigo"
-              onClick={() => {
-                if (campanha) removerCampanha(campanha.id)
+              onClick={async () => {
+                const deu = !!campanha && (await removerCampanha(campanha.id))
                 setConfirmando(false)
-                avisar?.('Campanha excluída')
+                if (!deu) return
+                avisar('Campanha excluída')
                 onFechar()
               }}
             >
@@ -518,7 +607,7 @@ export function PainelCampanha({ campanha, aberto, onFechar }: { campanha?: Camp
   )
 }
 
-export function ModalSugestao({ parceiroId, aberto, onFechar }: { parceiroId: string; aberto: boolean; onFechar: () => void }) {
+export function ModalSugestao({ aberto, onFechar }: { aberto: boolean; onFechar: () => void }) {
   const { enviarSugestao } = useLoja()
   const avisar = useAvisar()
   const [texto, setTexto] = useState('')
@@ -537,10 +626,10 @@ export function ModalSugestao({ parceiroId, aberto, onFechar }: { parceiroId: st
           <Botao
             variante="marca"
             disabled={!texto.trim()}
-            onClick={() => {
-              enviarSugestao(parceiroId, texto.trim())
+            onClick={async () => {
+              if (!(await enviarSugestao(texto.trim()))) return
               setTexto('')
-              avisar?.('Sugestão enviada para o Raul')
+              avisar('Sugestão enviada para o Raul')
               onFechar()
             }}
           >

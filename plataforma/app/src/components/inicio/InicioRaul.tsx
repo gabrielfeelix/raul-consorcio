@@ -7,7 +7,7 @@ import { AlertTriangle, ArrowUpRight, Banknote, CheckCircle2, ChevronRight, Cloc
 import { abrirNovaIndicacao, abrirNovoParceiro } from '@/components/acoes/Acoes'
 import { estaParada } from '@/components/indicacoes/Quadro'
 import { Avatar, Botao, BotaoLink, Card, CardHeader, cx, Dica, DicaGrafico, Marcador, Medalha, Metrica, Modal, Numero, PageHeader, Pilula, Progresso, Segmentado } from '@/components/ds'
-import { useLoja, useUsuarioAtual } from '@/lib/loja'
+import { useAcesso, useLoja, useUsuarioAtual } from '@/lib/loja'
 import {
   dataCurta,
   dentro,
@@ -36,7 +36,7 @@ const BLOCOS: { id: Bloco; rotulo: string; descricao: string }[] = [
   { id: 'grafico', rotulo: 'Gráfico de indicações', descricao: 'Indicações por dia ou mês' },
   { id: 'funil', rotulo: 'Onde estão as indicações', descricao: 'Quantas estão em cada etapa hoje' },
   { id: 'atencao', rotulo: 'Precisa de atenção', descricao: 'Indicações paradas há mais de 48 horas' },
-  { id: 'pagamentos', rotulo: 'Próximos pagamentos', descricao: 'Comissões a pagar nos próximos 30 dias' },
+  { id: 'pagamentos', rotulo: 'Próximos pagamentos', descricao: 'Bonificações a pagar nos próximos 30 dias' },
   { id: 'subindo', rotulo: 'Perto de subir de nível', descricao: 'Parceiros a até 2 contratos do próximo nível' },
   { id: 'ranking', rotulo: 'Quem mais indicou', descricao: 'Ranking de parceiros no período' },
 ]
@@ -79,6 +79,8 @@ function saudacao() {
 }
 
 export function InicioRaul() {
+  const podeIndicar = useAcesso('indicacoes') === 'editar'
+  const podeCadastrar = useAcesso('parceiros') === 'editar'
   const { dados } = useLoja()
   const usuario = useUsuarioAtual()
   const [periodo, setPeriodo] = useState<Periodo>('30d')
@@ -100,7 +102,8 @@ export function InicioRaul() {
     const volume = fechadas.reduce((s, i) => s + (i.valorContrato ?? 0), 0)
     const volumeAnt = fechadasAnt.reduce((s, i) => s + (i.valorContrato ?? 0), 0)
     const pags = pagamentos(dados)
-    const aPagar = pags.filter((p) => !p.pago)
+    // o que já pode ser pago primeiro, depois o previsto
+    const aPagar = pags.filter((p) => p.situacao === 'liberado' || p.situacao === 'aguardando').sort((a, b) => Number(b.situacao === 'liberado') - Number(a.situacao === 'liberado') || a.previsto.localeCompare(b.previsto))
     const aPagar30 = aPagar.filter((p) => diasAte(p.previsto) <= 30)
 
     // gráfico: dia em 7d, blocos de 3 dias em 30d, semana em 90d, mês no ano (30 barras duplas viram palitos)
@@ -154,7 +157,7 @@ export function InicioRaul() {
 
     const paradas = ind.filter(estaParada).sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))
     const atencao = paradas.slice(0, 5)
-    const atrasados = aPagar.filter((p) => diasAte(p.previsto) < 0)
+    const liberados = aPagar.filter((p) => p.situacao === 'liberado')
 
     const quaseSubindo = dados.parceiros
       .map((p) => ({ p, n: nivelDoParceiro(dados, p.id) }))
@@ -172,7 +175,7 @@ export function InicioRaul() {
     const conversao = doPeriodo.length ? (doPeriodo.filter(fechouContrato).length / doPeriodo.length) * 100 : 0
     const ticket = fechadas.length ? volume / fechadas.length : 0
 
-    return { doPeriodo, doAnterior, fechadas, fechadasAnt, parceirosAtivos, parceirosAnt, volume, volumeAnt, aPagar, aPagar30, baldes, funil, atencao, paradas, atrasados, quaseSubindo, ranking, doSite, conversao, ticket }
+    return { doPeriodo, doAnterior, fechadas, fechadasAnt, parceirosAtivos, parceirosAnt, volume, volumeAnt, aPagar, aPagar30, baldes, funil, atencao, paradas, liberados, quaseSubindo, ranking, doSite, conversao, ticket }
   }, [dados, periodo])
 
   const maxFunil = Math.max(...m.funil.map((f) => f.total), 1)
@@ -198,15 +201,19 @@ export function InicioRaul() {
 
       <div role="toolbar" aria-label="Ações" className="-mt-1 mb-5 flex flex-wrap items-center gap-2">
         <span className="mr-1 hidden text-[12px] font-medium text-faint sm:inline">Ações</span>
-        <Botao variante="marca" onClick={() => abrirNovaIndicacao()}>
-          <Plus /> Nova indicação
-        </Botao>
-        <Botao variante="secundario" onClick={abrirNovoParceiro}>
-          <UserPlus /> Novo parceiro
-        </Botao>
+        {podeIndicar && (
+          <Botao variante="marca" onClick={() => abrirNovaIndicacao()}>
+            <Plus /> Nova indicação
+          </Botao>
+        )}
+        {podeCadastrar && (
+          <Botao variante="secundario" onClick={abrirNovoParceiro}>
+            <UserPlus /> Novo parceiro
+          </Botao>
+        )}
         <BotaoLink variante="secundario" href="/pagamentos">
-          Comissões a pagar
-          <span className={cx('font-semibold tabular-nums', m.atrasados.length ? 'text-danger' : 'text-dim')}>{m.aPagar.length}</span>
+          Bonificações a pagar
+          <span className={cx('font-semibold tabular-nums', m.liberados.length ? 'text-warn' : 'text-dim')}>{m.liberados.length}</span>
         </BotaoLink>
         <BotaoLink variante="secundario" href="/indicacoes?filtro=parados">
           Leads parados
@@ -314,21 +321,20 @@ export function InicioRaul() {
           <CardHeader title="Próximos pagamentos" extra={reais(m.aPagar30.reduce((s, p) => s + p.valor, 0)) + ' em 30 dias'} action={{ label: 'Ver todos', href: '/pagamentos' }} />
           <ul className="pb-2">
             {m.aPagar.slice(0, 5).map((p) => {
-              const d = diasAte(p.previsto)
               return (
-                <li key={p.indicacao.id} className="mx-2 flex items-center gap-3 rounded-[12px] px-3 py-2.5">
+                <li key={p.id} className="mx-2 flex items-center gap-3 rounded-[12px] px-3 py-2.5">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] font-medium">{p.parceiro.nome}</span>
                     <span className="block truncate text-[12px] text-dim">Indicou {p.indicacao.nome.split(' ')[0]} · {p.nivel.nome}</span>
                   </span>
                   <span className="text-right">
                     <span className="block font-mono text-[13px] font-semibold">{reais(p.valor)}</span>
-                    <span className={cx('block text-[11.5px]', d < 0 ? 'font-semibold text-danger' : d <= 7 ? 'text-warn' : 'text-faint')}>{d < 0 ? `atrasado ${-d}d` : d === 0 ? 'hoje' : dataCurta(p.previsto)}</span>
+                    <span className={cx('block text-[11.5px]', p.situacao === 'liberado' ? 'font-semibold text-warn' : 'text-faint')}>{p.situacao === 'liberado' ? 'liberado' : dataCurta(p.previsto)}</span>
                   </span>
                 </li>
               )
             })}
-            {m.aPagar.length === 0 && <p className="px-5 pb-6 text-[13px] text-dim">Nenhuma comissão pendente.</p>}
+            {m.aPagar.length === 0 && <p className="px-5 pb-6 text-[13px] text-dim">Nenhum pagamento pendente.</p>}
           </ul>
         </Card>
 )}

@@ -26,11 +26,11 @@ export const DESCRICAO_PARCEIRO: Partial<Record<Etapa, string>> = {
   nova: 'O Raul recebeu sua indicação',
   contato: 'Primeira conversa com a pessoa',
   negociacao: 'Montando a proposta certa',
-  fechado: 'Sua comissão foi agendada',
+  fechado: 'Sua bonificação foi agendada',
   pago: 'O dinheiro caiu na sua conta',
 }
 
-/** Passo a passo que o parceiro vê: Recebida → Raul fez contato → Negociação → Contrato fechado → Comissão recebida. */
+/** Passo a passo que o parceiro vê: Recebida → Raul fez contato → Negociação → Contrato fechado → Bonificação recebida. */
 export function PassosParceiro({ etapa, className, rotulos = false, descricoes = false }: { etapa: Etapa; className?: string; rotulos?: boolean; descricoes?: boolean }) {
   const pos = etapa === 'sem_resposta' ? 1 : etapa === 'perdido' ? -1 : TRILHA_PARCEIRO.indexOf(etapa)
   return (

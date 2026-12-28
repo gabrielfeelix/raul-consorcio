@@ -14,7 +14,7 @@ function aPartir(n: Nivel) {
   return n.minFechadas === 0 ? 'Nível inicial' : `A partir de ${n.minFechadas} contrato${n.minFechadas === 1 ? '' : 's'} fechado${n.minFechadas === 1 ? '' : 's'}`
 }
 
-/** Níveis, comissões e prazos. Usado em "Níveis e prêmios" (ver) e na Administração (editar). */
+/** Níveis, bonificações e prazos. Usado em "Níveis e prêmios" (ver) e na Administração (editar). */
 export function ConfigNiveis({ podeEditar, titulo = true }: { podeEditar: boolean; titulo?: boolean }) {
   const { dados, salvarNiveis } = useLoja()
   const admin = podeEditar
@@ -28,15 +28,15 @@ export function ConfigNiveis({ podeEditar, titulo = true }: { podeEditar: boolea
   const contagem = (id: string) => dados.parceiros.filter((p) => nivelDoParceiro(dados, p.id).atual.id === id).length
   const topo = niveis[niveis.length - 1]
 
-  function salvar(n: Nivel) {
+  async function salvar(n: Nivel) {
     const existe = dados.niveis.some((x) => x.id === n.id)
-    salvarNiveis(existe ? dados.niveis.map((x) => (x.id === n.id ? n : x)) : [...dados.niveis, n])
+    if (!(await salvarNiveis(existe ? dados.niveis.map((x) => (x.id === n.id ? n : x)) : [...dados.niveis, n]))) return
     setEditando(undefined)
     avisar(existe ? 'Nível salvo' : `Nível ${n.nome} criado`)
   }
-  function remover(id: string) {
+  async function remover(id: string) {
     const n = dados.niveis.find((x) => x.id === id)
-    salvarNiveis(dados.niveis.filter((x) => x.id !== id))
+    if (!(await salvarNiveis(dados.niveis.filter((x) => x.id !== id)))) return
     setEditando(undefined)
     avisar(`Nível ${n?.nome ?? ''} removido`)
   }
@@ -67,13 +67,13 @@ export function ConfigNiveis({ podeEditar, titulo = true }: { podeEditar: boolea
   return (
     <>
       {titulo ? (
-        <PageHeader title="Níveis e prêmios" subtitle="O que cada nível paga, em quanto tempo e quais prêmios dá. Os parceiros veem estas regras na área deles." actions={acoes} />
+        <PageHeader title="Níveis e prêmios" subtitle="O que cada nível paga e quais prêmios dá. Os parceiros veem estas regras na área deles." actions={acoes} />
       ) : (
         <div className="mb-4 flex flex-wrap items-center justify-end gap-2">{acoes}</div>
       )}
 
       {vista === 'cartoes' ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
           {niveis.map((n) => {
             const qtd = contagem(n.id)
             return (
@@ -86,16 +86,8 @@ export function ConfigNiveis({ podeEditar, titulo = true }: { podeEditar: boolea
                 <p className="text-[12.5px] text-dim">{aPartir(n)}</p>
                 <dl className="mt-4 flex flex-col gap-2.5 rounded-[12px] bg-sunken p-3.5 text-[13px]">
                   <div className="flex justify-between gap-3">
-                    <dt className="text-dim">Fixo por contrato</dt>
-                    <dd className="font-mono font-semibold">{reais(n.valorFixo)}</dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
                     <dt className="text-dim">A cada R$ 100 mil</dt>
                     <dd className="font-mono font-semibold">{reais(n.valorPor100k)}</dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-dim">Pagamento</dt>
-                    <dd className="text-right font-medium">{n.mesmoMes ? 'No mesmo mês' : `${n.prazoDias} dias após fechar`}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-dim">Parceiros</dt>
@@ -122,14 +114,12 @@ export function ConfigNiveis({ podeEditar, titulo = true }: { podeEditar: boolea
         </div>
       ) : (
         <Card className="overflow-x-auto pt-4">
-          <table className="w-full min-w-[860px] text-[13.5px]">
+          <table className="w-full min-w-[720px] text-[13.5px]">
             <thead>
               <tr className="text-left text-[12px] text-faint">
                 <th className="px-5 py-3 font-medium">Nível</th>
                 <th className="px-3 py-3 text-right font-medium">Contratos</th>
-                <th className="px-3 py-3 text-right font-medium">Fixo</th>
                 <th className="px-3 py-3 text-right font-medium">A cada R$ 100 mil</th>
-                <th className="px-3 py-3 font-medium">Pagamento</th>
                 <th className="px-3 py-3 font-medium">Prêmios</th>
                 <th className="px-3 py-3 text-right font-medium">Parceiros</th>
                 <th className="px-5 py-3" />
@@ -145,9 +135,7 @@ export function ConfigNiveis({ podeEditar, titulo = true }: { podeEditar: boolea
                     </span>
                   </td>
                   <td className="px-3 py-3 text-right font-mono">{n.minFechadas === 0 ? 'início' : `${n.minFechadas}+`}</td>
-                  <td className="px-3 py-3 text-right font-mono">{reais(n.valorFixo)}</td>
                   <td className="px-3 py-3 text-right font-mono">{reais(n.valorPor100k)}</td>
-                  <td className="px-3 py-3 text-soft">{n.mesmoMes ? 'No mesmo mês' : `${n.prazoDias} dias após fechar`}</td>
                   <td className="max-w-[260px] px-3 py-3 text-soft">{n.premios.length ? n.premios.join(', ') : <span className="text-faint">—</span>}</td>
                   <td className="px-3 py-3 text-right font-mono font-semibold">{contagem(n.id)}</td>
                   <td className="px-5 py-3 text-right">
@@ -161,7 +149,7 @@ export function ConfigNiveis({ podeEditar, titulo = true }: { podeEditar: boolea
       )}
 
       <Card className="mt-3">
-        <CardHeader title="Simular comissão" extra="mesma carta em cada nível" />
+        <CardHeader title="Simular bonificação" extra="mesma carta em cada nível" />
         <div className="flex flex-col gap-4 px-4 pb-5 sm:px-5 lg:flex-row lg:items-center">
           <label className="flex shrink-0 flex-col gap-1.5">
             <span className="text-[12.5px] font-medium text-soft">Valor da carta</span>
@@ -170,7 +158,7 @@ export function ConfigNiveis({ podeEditar, titulo = true }: { podeEditar: boolea
               <input className="campo w-full pl-9 font-mono lg:w-[180px]" inputMode="numeric" value={carta ? carta.toLocaleString('pt-BR') : ''} onChange={(e) => setCarta(Number(soDigitos(e.target.value).slice(0, 9)) || 0)} placeholder="300.000" />
             </span>
           </label>
-          <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
             {niveis.map((n) => (
               <div key={n.id} className="flex items-center gap-2.5 rounded-[12px] bg-sunken px-3 py-2.5">
                 <InsigniaNivel nivel={n} niveis={niveis} tamanho={26} />
@@ -183,7 +171,7 @@ export function ConfigNiveis({ podeEditar, titulo = true }: { podeEditar: boolea
           </div>
         </div>
         <p className="px-4 pb-5 text-[12.5px] text-dim sm:px-6">
-          Comissão = valor fixo + (valor da carta ÷ R$ 100 mil) × valor a cada R$ 100 mil. O nível fica registrado no dia do fechamento: mudanças aqui valem para os próximos contratos.
+          Bonificação = (valor da carta ÷ R$ 100 mil) × valor do nível. O nível fica registrado no dia do contrato: mudanças aqui valem para os próximos contratos.
         </p>
       </Card>
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRightLeft, Banknote, CheckCircle2, Eye, EyeOff, MessageCircle, PhoneMissed, Send, StickyNote, Users } from 'lucide-react'
+import { ArrowRightLeft, Banknote, CalendarCheck, CheckCircle2, CircleX, Eye, EyeOff, MessageCircle, PhoneMissed, Send, StickyNote, Users } from 'lucide-react'
 import { cx } from '@/components/ds'
 import type { Evento } from '@/lib/tipos'
 
@@ -11,13 +11,15 @@ const ICONES = {
   sem_resposta: PhoneMissed,
   nota: StickyNote,
   fechado: CheckCircle2,
+  parcela: CalendarCheck,
   pago: Banknote,
+  cancelado: CircleX,
 } as const
 
 const CANAL: Record<string, string> = { whatsapp: 'WhatsApp', ligacao: 'Ligação', email: 'E-mail', presencial: 'Presencial' }
 
 /** `espacado`: mais ar entre os passos e texto maior (visão do parceiro, pedido do Raul). */
-export function LinhaDoTempo({ eventos, editavel, onAlternar, espacado, limite }: { eventos: Evento[]; editavel?: boolean; onAlternar?: (id: string) => void; espacado?: boolean; limite?: number }) {
+export function LinhaDoTempo({ eventos, editavel, onAlternar, espacado, limite }: { eventos: Evento[]; editavel?: boolean; onAlternar?: (e: Evento) => void; espacado?: boolean; limite?: number }) {
   const lista = [...eventos].filter((e) => new Date(e.em) <= new Date()).sort((a, b) => b.em.localeCompare(a.em)).slice(0, limite ?? Infinity)
   return (
     <ol className="relative">
@@ -46,7 +48,7 @@ export function LinhaDoTempo({ eventos, editavel, onAlternar, espacado, limite }
             </div>
             {editavel && onAlternar && e.tipo !== 'criada' && (
               <button
-                onClick={() => onAlternar(e.id)}
+                onClick={() => onAlternar(e)}
                 title={e.visivelParceiro ? 'Parceiro vê. Clique para esconder.' : 'Só você vê. Clique para mostrar ao parceiro.'}
                 className={cx('clicavel flex h-7 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-sunken', e.visivelParceiro ? 'text-soft' : 'text-faint opacity-60')}
               >

@@ -19,7 +19,7 @@ function Resumo({ ind }: { ind: Indicacao }) {
   const { dados } = useLoja()
   const prev = previsaoParaIndicacao(dados, ind)
   const fechou = ind.etapa === 'fechado' || ind.etapa === 'pago'
-  const acima = ind.etapa === 'pago' || ind.etapa === 'perdido' ? [] : comissaoNosProximos(dados, ind).slice(0, 1)
+  const acima = ind.etapa === 'pago' || ind.etapa === 'perdido' || !ind.credito ? [] : comissaoNosProximos(dados, ind).slice(0, 1)
   return (
     <div key={ind.id} className="entra-pagina flex flex-col items-center text-center">
       <Avatar nome={ind.nome} tamanho={52} />
@@ -37,7 +37,7 @@ function Resumo({ ind }: { ind: Indicacao }) {
             <>
               <p className="text-[12.5px] text-dim">{ind.etapa === 'pago' ? `Recebido em ${dataCurta(ind.pagoEm)}` : 'Se fechar, você recebe'}</p>
               <p className="mt-1 font-title text-[28px] leading-none font-semibold tabular-nums">{reais(prev.valor)}</p>
-              {!fechou && <p className="mt-2 text-[12px] text-faint">{prev.nivel.mesmoMes ? 'Pago no mesmo mês do fechamento' : `Pago ${prev.nivel.prazoDias} dias depois do fechamento`}</p>}
+              {!fechou && <p className="mt-2 text-[12px] text-faint">{`${reais(prev.nivel.valorPor100k)} a cada R$ 100 mil de carta`}</p>}
             </>
           )}
           {acima[0] && (

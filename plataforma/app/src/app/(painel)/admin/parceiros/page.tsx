@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Copy, Eye, EyeOff, Pencil, Search, Send } from 'lucide-react'
+import { Eye, EyeOff, Pencil, Search } from 'lucide-react'
 import { Avatar, Botao, Campo, Card, Marcador, Medalha, PainelLateral, PontoStatus, Segmentado, Tabela, type Coluna, type TomStatus } from '@/components/ds'
 import { useAvisar } from '@/components/ds/Avisos'
 import { useLoja } from '@/lib/loja'
-import { haQuanto, nivelDoParceiro, statusCampanha, toleranciaDias } from '@/lib/regras'
-import { CampoData } from '@/components/ds/controles'
+import { haQuanto, nivelDoParceiro } from '@/lib/regras'
+import { ConviteAcoes } from '@/components/parceiros/Convite'
 import type { Parceiro } from '@/lib/tipos'
 
 type Situacao = 'ativo' | 'convite' | 'bloqueado'
@@ -23,44 +23,27 @@ const ROTULO: Record<Situacao, { texto: string; tom: TomStatus }> = {
 
 /** Dados de acesso de um parceiro: e-mail de login, senha, bloqueio e convite. */
 function PainelAcesso({ parceiro, aberto, onFechar }: { parceiro: Parceiro; aberto: boolean; onFechar: () => void }) {
-  const { dados, atualizarParceiro, reenviarConvite } = useLoja()
+  const { dados, atualizarParceiro, mudarAcesso } = useLoja()
   const avisar = useAvisar()
   const [email, setEmail] = useState(parceiro.email)
   const [senha, setSenha] = useState('')
   const [ver, setVer] = useState(false)
   const [bloqueado, setBloqueado] = useState(!!parceiro.bloqueado)
   const [erro, setErro] = useState('')
-  // consórcio e campanhas (regras do Raul, 14/12/2026)
-  const [consorcio, setConsorcio] = useState<'ativo' | 'cancelado' | 'quitado'>(parceiro.consorcio ?? 'ativo')
-  const [encerradoEm, setEncerradoEm] = useState(parceiro.consorcioEncerradoEm?.slice(0, 10) ?? '')
-  const [vencida, setVencida] = useState(parceiro.parcelaVencidaDesde?.slice(0, 10) ?? '')
-  const [inadimplencias, setInadimplencias] = useState(parceiro.inadimplencias ?? [])
-  const [liberadas, setLiberadas] = useState<string[]>(parceiro.campanhasLiberadas ?? [])
-  const ehCliente = !!parceiro.clienteDesde
-  const emAndamento = (dados.campanhas ?? []).filter((c) => statusCampanha(c) !== 'encerrada')
-  const diasAtraso = vencida ? Math.max(0, Math.round((Date.now() - new Date(vencida).getTime()) / 86_400_000)) : 0
-  const tol = toleranciaDias(dados)
+  const [salvando, setSalvando] = useState(false)
   const atual = dados.parceiros.find((p) => p.id === parceiro.id) ?? parceiro
-  const link = typeof window !== 'undefined' ? `${window.location.origin}/convite/${atual.convite}` : `/convite/${atual.convite}`
-  const ultimoConvite = (dados.emails ?? []).find((e) => e.parceiroId === parceiro.id && e.assunto.startsWith('Convite'))
 
-  function salvar() {
+  async function salvar() {
     const e = email.trim().toLowerCase()
     if (!/^\S+@\S+\.\S+$/.test(e)) return setErro('Confira o e-mail.')
-    if (dados.parceiros.some((p) => p.email === e && p.id !== parceiro.id)) return setErro('Outro parceiro já usa esse e-mail.')
-    if (senha && senha.length < 6) return setErro('A senha precisa de pelo menos 6 caracteres.')
-    if (ehCliente && consorcio !== 'ativo' && !encerradoEm) return setErro(`Informe a data ${consorcio === 'quitado' ? 'da quitação' : 'do cancelamento'}.`)
-    atualizarParceiro(parceiro.id, {
-      email: e,
-      bloqueado,
-      ...(senha ? { senha } : {}),
-      consorcio: ehCliente ? consorcio : undefined,
-      consorcioEncerradoEm: ehCliente && consorcio !== 'ativo' ? encerradoEm : undefined,
-      parcelaVencidaDesde: ehCliente && consorcio === 'ativo' && vencida ? vencida : undefined,
-      inadimplencias,
-      campanhasLiberadas: liberadas,
-    })
-    avisar?.('Acesso atualizado')
+    if (senha && senha.length < 8) return setErro('A senha precisa de pelo menos 8 caracteres.')
+    setErro('')
+    setSalvando(true)
+    const deu = (e === parceiro.email && !senha) || (await mudarAcesso(parceiro.id, { email: e, senha: senha || undefined }))
+    const deu2 = deu && (bloqueado === !!parceiro.bloqueado || (await atualizarParceiro(parceiro.id, { bloqueado })))
+    setSalvando(false)
+    if (!deu2) return
+    avisar('Acesso atualizado')
     onFechar()
   }
 
@@ -75,8 +58,8 @@ function PainelAcesso({ parceiro, aberto, onFechar }: { parceiro: Parceiro; aber
           <Botao variante="secundario" onClick={onFechar}>
             Cancelar
           </Botao>
-          <Botao variante="marca" onClick={salvar}>
-            Salvar
+          <Botao variante="marca" onClick={salvar} disabled={salvando}>
+            {salvando ? 'Salvando…' : 'Salvar'}
           </Botao>
         </>
       }
@@ -93,7 +76,8 @@ function PainelAcesso({ parceiro, aberto, onFechar }: { parceiro: Parceiro; aber
         <Campo rotulo="Login (e-mail)" obrigatorio>
           <input className="campo" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Campo>
-        <Campo rotulo="Nova senha" dica={atual.status === 'ativo' ? 'Deixe em branco para manter a senha atual.' : 'O parceiro ainda não criou a senha. Você pode definir uma aqui ou reenviar o convite.'}>
+        {atual.status === 'ativo' && (
+        <Campo rotulo="Nova senha" dica="Deixe em branco para manter a senha atual.">
           <span className="relative">
             <input className="campo pr-10 font-mono" type={ver ? 'text' : 'password'} value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="••••••••" />
             <button type="button" onClick={() => setVer(!ver)} aria-label={ver ? 'Esconder senha' : 'Mostrar senha'} className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-faint hover:text-ink">
@@ -101,96 +85,17 @@ function PainelAcesso({ parceiro, aberto, onFechar }: { parceiro: Parceiro; aber
             </button>
           </span>
         </Campo>
-        <div className="rounded-[14px] bg-sunken p-4">
-          <p className="text-[13px] font-semibold text-ink">Convite</p>
-          <p className="mt-1 text-[12.5px] text-dim">{ultimoConvite ? `Último envio ${haQuanto(ultimoConvite.em)}.` : 'O link abaixo cria o acesso do parceiro.'} Reenviar gera um link novo e invalida o anterior.</p>
-          <p className="mt-3 truncate rounded-[10px] bg-panel px-3 py-2 font-mono text-[12px] text-soft">{link}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Botao
-              tamanho="sm"
-              variante="secundario"
-              className="bg-panel"
-              onClick={() => {
-                navigator.clipboard?.writeText(link)
-                avisar?.('Link copiado')
-              }}
-            >
-              <Copy /> Copiar link
-            </Botao>
-            <Botao
-              tamanho="sm"
-              variante="secundario"
-              className="bg-panel"
-              onClick={() => {
-                reenviarConvite(parceiro.id)
-                avisar?.(`Convite reenviado para ${email}`)
-              }}
-            >
-              <Send /> Reenviar convite
-            </Botao>
-          </div>
-        </div>
-        {ehCliente ? (
-          <div className="flex flex-col gap-4 rounded-[14px] bg-sunken p-4">
-            <div>
-              <p className="text-[13px] font-semibold text-ink">Consórcio do parceiro</p>
-              <p className="mt-1 text-[12.5px] text-dim">Cancelado: vira indicador e sai das campanhas. Quitado: termina as campanhas em que já estava, sem entrar em novas.</p>
-            </div>
-            <Segmentado
-              opcoes={[
-                { id: 'ativo', rotulo: 'Ativo' },
-                { id: 'quitado', rotulo: 'Quitado' },
-                { id: 'cancelado', rotulo: 'Cancelado' },
-              ]}
-              valor={consorcio}
-              onChange={setConsorcio}
-            />
-            {consorcio !== 'ativo' && (
-              <Campo rotulo={consorcio === 'quitado' ? 'Data da quitação' : 'Data do cancelamento'} obrigatorio>
-                <CampoData valor={encerradoEm} onChange={setEncerradoEm} rotuloAria="Data" />
-              </Campo>
-            )}
-            {consorcio === 'ativo' && (
-              <Campo rotulo="Parcela em atraso desde" dica={vencida ? (diasAtraso > tol ? `${diasAtraso} dias de atraso: passou da tolerância de ${tol} dias. As indicações deste período não contam nas campanhas.` : `${diasAtraso} dias de atraso, dentro da tolerância de ${tol} dias.`) : 'Vazio = em dia. Marque o vencimento da parcela atrasada.'}>
-                <span className="flex items-center gap-2">
-                  <CampoData valor={vencida} onChange={setVencida} rotuloAria="Vencimento da parcela em atraso" className="flex-1" />
-                  {vencida && (
-                    <Botao
-                      tamanho="sm"
-                      variante="secundario"
-                      className="bg-panel"
-                      onClick={() => {
-                        // regularizou: o período fica guardado para não contar retroativamente
-                        setInadimplencias([...inadimplencias, { de: vencida, ate: new Date().toISOString().slice(0, 10) }])
-                        setVencida('')
-                      }}
-                    >
-                      Regularizar
-                    </Botao>
-                  )}
-                </span>
-              </Campo>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3 rounded-[14px] bg-sunken p-4">
-            <div>
-              <p className="text-[13px] font-semibold text-ink">Campanhas liberadas (exceção)</p>
-              <p className="mt-1 text-[12.5px] text-dim">Indicador não vê campanhas. Durante uma negociação, você pode liberar uma campanha em andamento só para ele.</p>
-            </div>
-            {emAndamento.length === 0 && <p className="text-[12.5px] text-faint">Nenhuma campanha em andamento.</p>}
-            {emAndamento.map((c) => (
-              <Marcador key={c.id} marcado={liberadas.includes(c.id)} onChange={(v) => setLiberadas(v ? [...liberadas, c.id] : liberadas.filter((x) => x !== c.id))}>
-                <span className="block font-semibold text-ink">{c.premio}</span>
-                <span className="block text-[12.5px] text-dim">{c.nome}</span>
-              </Marcador>
-            ))}
+        )}
+        {atual.status === 'convidado' && (
+          <div className="rounded-[14px] bg-sunken p-4">
+            <p className="mb-3 text-[13px] font-semibold text-ink">Convite</p>
+            <ConviteAcoes p={atual} />
           </div>
         )}
         <div className="rounded-[14px] p-4 ring-1 ring-line ring-inset">
           <Marcador marcado={bloqueado} onChange={setBloqueado}>
             <span className="block font-semibold text-ink">Bloquear acesso</span>
-            <span className="block text-[12.5px] text-dim">O parceiro não entra mais. As indicações e comissões dele continuam valendo.</span>
+            <span className="block text-[12.5px] text-dim">O parceiro não entra mais. As indicações e bonificações dele continuam valendo.</span>
           </Marcador>
         </div>
         {erro && <p className="text-[13px] font-medium text-danger">{erro}</p>}
@@ -243,7 +148,7 @@ export default function AdminParceiros() {
         <h2 className="font-title text-[18px] font-semibold">
           Acesso dos parceiros <span className="ml-1 text-faint">{dados.parceiros.length}</span>
         </h2>
-        <p className="mt-1 text-[13px] text-dim">Troque o e-mail de login ou a senha, reenvie o convite e bloqueie quem não deve mais entrar. Os dados de cadastro ficam em Parceiros.</p>
+        <p className="mt-1 text-[13px] text-dim">Troque o e-mail de login ou a senha, gere o link do convite e bloqueie quem não deve mais entrar. Os dados de cadastro ficam em Parceiros.</p>
       </div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmentado

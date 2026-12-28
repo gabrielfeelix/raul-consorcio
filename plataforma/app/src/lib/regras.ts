@@ -1,12 +1,12 @@
-import type { Acesso, Campanha, Dados, Etapa, Funcao, Indicacao, Nivel, Parceiro, Permissoes, Tela, TipoBem } from './tipos'
+import type { Acesso, Bonificacao, Campanha, Contrato, Dados, Etapa, EtapaPaga, Funcao, Indicacao, Nivel, Parceiro, Permissoes, SituacaoPagamento, Tela, TipoBem } from './tipos'
 
 export const ETAPAS: { id: Etapa; rotulo: string; rotuloParceiro: string; descricao: string }[] = [
   { id: 'nova', rotulo: 'Novas', rotuloParceiro: 'Recebida', descricao: 'Chegou e ainda não teve contato' },
   { id: 'contato', rotulo: 'Em contato', rotuloParceiro: 'Raul fez contato', descricao: 'Primeira conversa em andamento' },
   { id: 'sem_resposta', rotulo: 'Sem resposta', rotuloParceiro: 'Aguardando resposta', descricao: 'Tentou contato e a pessoa não respondeu' },
   { id: 'negociacao', rotulo: 'Em negociação', rotuloParceiro: 'Em negociação', descricao: 'Montando a proposta' },
-  { id: 'fechado', rotulo: 'Contrato fechado', rotuloParceiro: 'Contrato fechado', descricao: 'Comissão agendada' },
-  { id: 'pago', rotulo: 'Comissão paga', rotuloParceiro: 'Comissão recebida', descricao: 'Parceiro já recebeu' },
+  { id: 'fechado', rotulo: 'Contrato fechado', rotuloParceiro: 'Contrato fechado', descricao: 'Bonificação agendada' },
+  { id: 'pago', rotulo: 'Bonificação paga', rotuloParceiro: 'Bonificação recebida', descricao: 'Parceiro já recebeu' },
   { id: 'perdido', rotulo: 'Perdido', rotuloParceiro: 'Não avançou', descricao: 'Desistiu ou não era o momento' },
 ]
 
@@ -32,8 +32,14 @@ export function niveisOrdenados(niveis: Nivel[]) {
   return [...niveis].sort((a, b) => a.minFechadas - b.minFechadas)
 }
 
+/** Pessoas indicadas que contrataram. */
 export function fechadasDoParceiro(dados: Dados, parceiroId: string) {
   return dados.indicacoes.filter((i) => i.parceiroId === parceiroId && fechouContrato(i)).length
+}
+
+/** Conversões que valem para o nível: as reais mais as creditadas numa concessão. */
+export function pontosNivel(dados: Dados, parceiroId: string) {
+  return fechadasDoParceiro(dados, parceiroId) + (dados.parceiros.find((p) => p.id === parceiroId)?.conversoesCreditadas ?? 0)
 }
 
 export function nivelPorFechadas(niveis: Nivel[], fechadas: number): Nivel {
@@ -69,86 +75,18 @@ export function ehParceiroCliente(p?: Parceiro | null): boolean {
   return Boolean(p.clienteDesde) && p.consorcio !== 'cancelado'
 }
 
-/* ---------------- Inadimplência e campanhas (regras do Raul, 14/12/2026) ---------------- */
-
-const dia = (d: string | Date) => {
-  const x = new Date(d)
-  x.setHours(0, 0, 0, 0)
-  return x
-}
-
-/** Tolerância de atraso em dias (Administração → Regras; padrão 31). */
-export function toleranciaDias(dados: Dados) {
-  return dados.regras?.inadimplencia?.toleranciaDias ?? 31
-}
-
-/**
- * Períodos em que as indicações do parceiro não contam para as campanhas: atrasos que passaram da tolerância,
- * os já regularizados e o atual. Valem do vencimento até a regularização (o atual, até hoje e adiante).
- */
-export function periodosInadimplente(dados: Dados, p: Parceiro, hoje: Date = new Date()) {
-  const tol = toleranciaDias(dados)
-  const out: { de: Date; ate: Date | null }[] = []
-  for (const x of p.inadimplencias ?? []) {
-    const de = dia(x.de)
-    const ate = dia(x.ate)
-    if ((ate.getTime() - de.getTime()) / 86_400_000 > tol) out.push({ de, ate })
-  }
-  if (p.parcelaVencidaDesde) {
-    const de = dia(p.parcelaVencidaDesde)
-    if ((dia(hoje).getTime() - de.getTime()) / 86_400_000 > tol) out.push({ de, ate: null })
-  }
-  return out
-}
-
-/**
- * Quais campanhas o parceiro vê e disputa:
- * - indicador: nenhuma, salvo as liberadas pelo admin;
- * - cancelou: nenhuma (além das liberadas);
- * - quitou: só as que começaram enquanto era cliente;
- * - virou cliente: as que começam depois da contratação (não entra nas que já estavam em andamento).
- * O nível também filtra (campanha para níveis específicos).
- */
-export function campanhasVisiveis(dados: Dados, p: Parceiro) {
-  const nivelId = nivelDoParceiro(dados, p.id).atual.id
-  const liberadas = new Set(p.campanhasLiberadas ?? [])
-  return campanhasDoParceiro(dados.campanhas ?? [], nivelId).concat((dados.campanhas ?? []).filter((c) => liberadas.has(c.id) && !(c.niveis.length === 0 || c.niveis.includes(nivelId)))).filter((c) => {
-    if (liberadas.has(c.id)) return true
-    if (!p.clienteDesde || p.consorcio === 'cancelado') return false
-    if (dia(c.inicio) < dia(p.clienteDesde)) return false
-    if (p.consorcio === 'quitado' && p.consorcioEncerradoEm && dia(c.inicio) > dia(p.consorcioEncerradoEm)) return false
-    return true
-  })
-}
-
-/** Inadimplente há mais que a tolerância no encerramento da campanha: desclassificado, mesmo regularizando depois. */
-export function desclassificado(dados: Dados, c: Campanha, p: Parceiro, hoje: Date = new Date()) {
-  if (dados.regras?.inadimplencia?.direitos?.premiacoes?.depois === true) return false
-  const fim = dia(c.fim)
-  if (fim > dia(hoje)) return false
-  const tol = toleranciaDias(dados)
-  return periodosInadimplente(dados, p, hoje).some(({ de, ate }) => (fim.getTime() - de.getTime()) / 86_400_000 > tol && (ate === null || ate >= fim))
-}
-
 export function nivelDoParceiro(dados: Dados, parceiroId: string) {
-  return progressoNivel(dados.niveis, fechadasDoParceiro(dados, parceiroId))
+  return progressoNivel(dados.niveis, pontosNivel(dados, parceiroId))
 }
 
-/** Valor base para comissão: valor do contrato fechado, senão o crédito informado. */
+/** Valor base para bonificação: valor do contrato fechado, senão o crédito informado. */
 export function baseComissao(i: Indicacao) {
   return i.valorContrato ?? i.credito ?? 0
 }
 
+/** Bonificação padrão do nível, sem o adicional de recorrência. */
 export function comissao(nivel: Nivel, valorCarta: number) {
-  return Math.round(nivel.valorFixo + (valorCarta / 100_000) * nivel.valorPor100k)
-}
-
-export function dataPagamento(nivel: Nivel, fechadoEm: string) {
-  const d = new Date(fechadoEm)
-  if (nivel.mesmoMes) return new Date(d.getFullYear(), d.getMonth() + 1, 0, 12).toISOString()
-  const p = new Date(d)
-  p.setDate(p.getDate() + nivel.prazoDias)
-  return p.toISOString()
+  return Math.round((valorCarta / 100_000) * nivel.valorPor100k * 100) / 100
 }
 
 export function nivelDaIndicacao(dados: Dados, i: Indicacao): Nivel | undefined {
@@ -160,45 +98,66 @@ export function nivelDaIndicacao(dados: Dados, i: Indicacao): Nivel | undefined 
   return nivelDoParceiro(dados, i.parceiroId).atual
 }
 
+/** Uma etapa de pagamento de uma bonificação (cada contrato paga em mais de uma vez). */
 export interface Pagamento {
+  id: string
   indicacao: Indicacao
   parceiro: Parceiro
+  contrato: Contrato
+  bonificacao: Bonificacao
+  etapa: EtapaPaga
+  /** Em quantas vezes esta bonificação é paga. */
+  de: number
   nivel: Nivel
   valor: number
   previsto: string
+  pagoEm?: string
   pago: boolean
+  situacao: SituacaoPagamento
 }
 
+/** Tudo que foi ou vai ser pago. O que caiu junto com um contrato cancelado fica de fora. */
 export function pagamentos(dados: Dados): Pagamento[] {
+  const parceiros = new Map(dados.parceiros.map((p) => [p.id, p]))
+  const niveis = new Map(dados.niveis.map((n) => [n.id, n]))
   const lista: Pagamento[] = []
-  for (const i of dados.indicacoes) {
-    if (!fechouContrato(i) || !i.fechadoEm || !i.parceiroId) continue
-    const parceiro = dados.parceiros.find((p) => p.id === i.parceiroId)
-    const nivel = nivelDaIndicacao(dados, i)
-    if (!parceiro || !nivel) continue
-    lista.push({
-      indicacao: i,
-      parceiro,
-      nivel,
-      valor: i.comissaoManual?.valor ?? comissao(nivel, baseComissao(i)),
-      previsto: dataPagamento(nivel, i.fechadoEm),
-      pago: i.etapa === 'pago',
-    })
+  for (const indicacao of dados.indicacoes) {
+    const parceiro = indicacao.parceiroId ? parceiros.get(indicacao.parceiroId) : undefined
+    if (!parceiro) continue
+    for (const contrato of indicacao.contratos)
+      for (const bonificacao of contrato.bonificacoes) {
+        const nivel = niveis.get(bonificacao.nivelId)
+        if (!nivel) continue
+        for (const etapa of bonificacao.pagamentos) {
+          if (etapa.situacao === 'cancelado') continue
+          lista.push({ id: etapa.id, indicacao, parceiro, contrato, bonificacao, etapa, de: bonificacao.pagamentos.length, nivel, valor: etapa.valor, previsto: etapa.previstoEm, pagoEm: etapa.pagoEm, pago: etapa.situacao === 'pago', situacao: etapa.situacao })
+        }
+      }
   }
   return lista.sort((a, b) => a.previsto.localeCompare(b.previsto))
 }
 
+export const SITUACAO_PAGAMENTO: Record<SituacaoPagamento, { rotulo: string; tom: 'ok' | 'warn' | 'danger' | 'neutro' }> = {
+  aguardando: { rotulo: 'Aguardando a parcela', tom: 'neutro' },
+  liberado: { rotulo: 'Liberado', tom: 'warn' },
+  suspenso: { rotulo: 'Suspenso', tom: 'danger' },
+  pago: { rotulo: 'Pago', tom: 'ok' },
+  cancelado: { rotulo: 'Cancelado', tom: 'neutro' },
+}
+
+/** Quanto a indicação vale para o parceiro: o valor do banco se já tem contrato, senão a estimativa pelo nível atual. */
 export function previsaoParaIndicacao(dados: Dados, i: Indicacao) {
   const nivel = nivelDaIndicacao(dados, i)
   if (!nivel) return undefined
-  const base = baseComissao(i)
-  const calculada = base ? comissao(nivel, base) : nivel.valorFixo
+  const bonificacoes = i.contratos.flatMap((c) => c.bonificacoes)
+  if (!bonificacoes.length) return { nivel, valor: comissao(nivel, baseComissao(i)), manual: false, previsto: undefined, etapas: [] as EtapaPaga[] }
+  const etapas = bonificacoes.flatMap((b) => b.pagamentos).filter((e) => e.situacao !== 'cancelado').sort((a, b) => a.previstoEm.localeCompare(b.previstoEm))
   return {
     nivel,
-    calculada,
-    manual: i.comissaoManual,
-    valor: i.comissaoManual?.valor ?? calculada,
-    previsto: i.fechadoEm ? dataPagamento(nivel, i.fechadoEm) : undefined,
+    valor: etapas.reduce((s, e) => s + e.valor, 0),
+    manual: bonificacoes.some((b) => b.manual),
+    previsto: etapas.find((e) => e.situacao !== 'pago')?.previstoEm,
+    etapas,
   }
 }
 
@@ -240,7 +199,9 @@ export function dentro(iso: string | undefined, de: Date, ate: Date = new Date()
 /* ---------------- Formatação ---------------- */
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
-export const reais = (v: number) => brl.format(v)
+const brlCentavos = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+/** Centavos só aparecem quando existem. */
+export const reais = (v: number) => (Math.round(v * 100) % 100 === 0 ? brl : brlCentavos).format(v)
 
 export function reaisCurto(v: number) {
   if (v >= 1_000_000) return `R$ ${(v / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`
@@ -323,9 +284,10 @@ export function ilustracaoDoNivel(niveis: Nivel[], nivel: Nivel) {
 
 /* ---------------- Campanhas ---------------- */
 
-export type StatusCampanha = 'ativa' | 'agendada' | 'encerrada'
+export type StatusCampanha = 'rascunho' | 'ativa' | 'agendada' | 'encerrada'
 
 export function statusCampanha(c: Campanha, agora = new Date()): StatusCampanha {
+  if (!c.publicadaEm) return 'rascunho'
   if (new Date(c.fim) < agora) return 'encerrada'
   if (new Date(c.inicio) > agora) return 'agendada'
   return 'ativa'
@@ -334,13 +296,13 @@ export function statusCampanha(c: Campanha, agora = new Date()): StatusCampanha 
 /** Campanhas que valem para o nível (vazio = todos), sem as encerradas, ativas primeiro. */
 export function campanhasDoNivel(campanhas: Campanha[], nivelId: string, agora = new Date()) {
   return campanhas
-    .filter((c) => statusCampanha(c, agora) !== 'encerrada' && (c.niveis.length === 0 || c.niveis.includes(nivelId)))
+    .filter((c) => !['encerrada', 'rascunho'].includes(statusCampanha(c, agora)) && (c.niveis.length === 0 || c.niveis.includes(nivelId)))
     .sort((a, b) => a.inicio.localeCompare(b.inicio))
 }
 
 /* ---------------- "Se você estivesse no próximo nível" ---------------- */
 
-/** Comissão desta indicação se o parceiro estivesse nos níveis acima do nível usado nela. */
+/** Bonificação desta indicação se o parceiro estivesse nos níveis acima do nível usado nela. */
 export function comissaoNosProximos(dados: Dados, i: Indicacao) {
   const nivel = nivelDaIndicacao(dados, i)
   if (!nivel || !i.parceiroId) return []
@@ -349,21 +311,20 @@ export function comissaoNosProximos(dados: Dados, i: Indicacao) {
   const base = baseComissao(i)
   return niveisOrdenados(dados.niveis)
     .filter((n) => n.minFechadas > piso)
-    .map((n) => ({ nivel: n, valor: base ? comissao(n, base) : n.valorFixo }))
+    .map((n) => ({ nivel: n, valor: comissao(n, base) }))
 }
-
-/** WhatsApp do Raul para os parceiros falarem com ele. O mesmo número do site. */
-export const WHATS_RAUL = '44991373569'
 
 /** Publicada nos últimos 7 dias. */
 export function campanhaNova(c: Campanha, agora = new Date()) {
-  const d = -diasAte(c.criadaEm, agora)
+  if (!c.publicadaEm) return false
+  const d = -diasAte(c.publicadaEm, agora)
   return d >= 0 && d <= 7 && statusCampanha(c, agora) !== 'encerrada'
 }
 
 /** Selo curto do cartão: "Nova", "Termina em 5 dias", "Começa em 26 dias", "Encerrada". */
 export function seloCampanha(c: Campanha, agora = new Date()): { texto: string; tom: 'ok' | 'aviso' | 'neutro' | 'nova' } {
   const st = statusCampanha(c, agora)
+  if (st === 'rascunho') return { texto: 'Rascunho', tom: 'neutro' }
   if (st === 'encerrada') return { texto: 'Encerrada', tom: 'neutro' }
   if (st === 'agendada') {
     const d = diasAte(c.inicio, agora)
@@ -384,7 +345,7 @@ export function ordenarParaDestaque(campanhas: Campanha[], agora = new Date()) {
     if (st === 'agendada') return 2
     return 3
   }
-  return [...campanhas].sort((a, b) => peso(a) - peso(b) || (peso(a) === 0 ? a.fim.localeCompare(b.fim) : b.criadaEm.localeCompare(a.criadaEm)))
+  return [...campanhas].sort((a, b) => peso(a) - peso(b) || (peso(a) === 0 ? a.fim.localeCompare(b.fim) : (b.publicadaEm ?? '').localeCompare(a.publicadaEm ?? '')))
 }
 
 /** Campanhas que o parceiro vê (do nível dele ou de todos), incluindo encerradas. */
@@ -398,17 +359,17 @@ export const TELAS: { id: Tela; rotulo: string; ver: string; editar: string }[] 
   { id: 'inicio', rotulo: 'Início', ver: 'Vê o painel com os números do mês', editar: 'Escolhe os blocos do painel' },
   { id: 'indicacoes', rotulo: 'Indicações', ver: 'Vê o quadro e a ficha de cada indicação', editar: 'Move de etapa, registra conversas e fechamentos' },
   { id: 'parceiros', rotulo: 'Parceiros', ver: 'Vê a lista e a ficha dos parceiros', editar: 'Convida parceiros e edita os dados deles' },
-  { id: 'pagamentos', rotulo: 'Pagamentos', ver: 'Vê as comissões a pagar e pagas', editar: 'Marca como paga e ajusta valores' },
+  { id: 'pagamentos', rotulo: 'Pagamentos', ver: 'Vê as bonificações a pagar e pagas', editar: 'Marca como paga e ajusta valores' },
   { id: 'relatorios', rotulo: 'Relatórios', ver: 'Vê os relatórios e exporta planilhas', editar: 'Vê os relatórios e exporta planilhas' },
   { id: 'campanhas', rotulo: 'Campanhas', ver: 'Vê as campanhas e as sugestões', editar: 'Cria, edita e exclui campanhas' },
-  { id: 'premios', rotulo: 'Níveis e prêmios', ver: 'Vê os níveis e as comissões', editar: 'Edita níveis, comissões e prazos' },
+  { id: 'premios', rotulo: 'Níveis e prêmios', ver: 'Vê os níveis e as bonificações', editar: 'Edita níveis, bonificações e prazos' },
   { id: 'admin', rotulo: 'Administração', ver: 'Vê usuários e acessos', editar: 'Cria usuários, troca senhas e permissões' },
 ]
 
 export const FUNCOES: { id: Funcao; rotulo: string; descricao: string }[] = [
   { id: 'admin', rotulo: 'Administrador', descricao: 'Vê e edita tudo, inclusive a Administração' },
   { id: 'equipe', rotulo: 'Equipe', descricao: 'Acompanha parceiros e trabalha as indicações' },
-  { id: 'financeiro', rotulo: 'Financeiro', descricao: 'Cuida dos pagamentos de comissão' },
+  { id: 'financeiro', rotulo: 'Financeiro', descricao: 'Cuida dos pagamentos de bonificação' },
 ]
 
 export function acessoDe(permissoes: Permissoes | undefined, funcao: Funcao, tela: Tela): Acesso {
@@ -416,24 +377,9 @@ export function acessoDe(permissoes: Permissoes | undefined, funcao: Funcao, tel
   return permissoes?.[funcao]?.[tela] ?? 'nenhum'
 }
 
-/** Contratos do parceiro fechados dentro do período da campanha, e quanto falta para a meta. */
-export function progressoCampanha(dados: Dados, c: Campanha, parceiroId: string) {
-  const p = dados.parceiros.find((x) => x.id === parceiroId)
-  // com mais dias de atraso que a tolerância, o que fecha durante a inadimplência não conta (a bonificação continua)
-  const contaNaInadimplencia = dados.regras?.inadimplencia?.direitos?.contarCampanhas?.depois === true
-  const periodos = p && !contaNaInadimplencia ? periodosInadimplente(dados, p) : []
-  const naoConta = (em?: string) => !!em && periodos.some(({ de, ate }) => dia(em) >= de && (ate === null || dia(em) <= ate))
-  const doPeriodo = dados.indicacoes.filter((i) => i.parceiroId === parceiroId && fechouContrato(i) && dentro(i.fechadoEm, new Date(c.inicio), new Date(c.fim)))
-  const fechados = doPeriodo.filter((i) => !naoConta(i.fechadoEm)).length
-  const descontados = doPeriodo.length - fechados
-  const meta = Math.max(1, c.meta || 1)
-  const fora = p ? desclassificado(dados, c, p) : false
-  return { fechados, meta, faltam: Math.max(0, meta - fechados), bateu: !fora && fechados >= meta, descontados, desclassificado: fora, inadimplente: periodos.some((x) => x.ate === null) }
-}
+const POSICOES = (n: number) => (n === 1 ? 'Quem mais converter ganha' : `Os ${n} que mais converterem ganham`)
 
-/** A regra em uma frase: "Feche 2 contratos e ganhe" / "Cada contrato vale um cupom". */
+/** A regra em uma frase: "Os 3 que mais converterem ganham, a partir de 6 conversões". */
 export function regraCampanha(c: Campanha) {
-  const m = Math.max(1, c.meta || 1)
-  if (c.tipo === 'sorteio') return m === 1 ? 'Cada contrato fechado vale um cupom no sorteio' : `Feche ${m} contratos e concorra`
-  return m === 1 ? 'Feche 1 contrato e ganhe' : `Feche ${m} contratos e ganhe`
+  return POSICOES(c.ganhadores) + (c.minConversoes > 1 ? `, a partir de ${c.minConversoes} conversões` : '')
 }

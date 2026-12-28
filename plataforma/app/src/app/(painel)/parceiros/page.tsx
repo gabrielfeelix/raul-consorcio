@@ -52,7 +52,7 @@ export default function Parceiros() {
         }
       />
 
-      <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {porNivel.map(({ n, qtd }) => (
           <button
             key={n.id}
@@ -101,7 +101,7 @@ export default function Parceiros() {
                 <tr key={p.id} {...linha(`/parceiros/${p.id}`)}>
                   <td className="px-4 py-3 sm:px-5">
                     <span className="flex items-center gap-3">
-                      <Avatar nome={p.nome} tamanho={34} />
+                      <Avatar nome={p.nome} foto={p.foto} tamanho={34} />
                       <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-semibold">
                           {p.nome} {p.status === 'convidado' && <Pilula tom="aviso">Convite pendente</Pilula>}

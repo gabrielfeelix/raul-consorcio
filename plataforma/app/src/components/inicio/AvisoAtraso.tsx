@@ -21,7 +21,7 @@ export function AvisoAtraso({ parceiro, className }: { parceiro: Parceiro; class
     <section role="alert" className={cx('aviso-atraso mb-5 flex flex-col items-center gap-1.5 rounded-[18px] px-5 py-5 text-center', className)}>
       <h2 className="flex items-center justify-center gap-2.5 text-[16px] leading-snug font-bold sm:text-[18px]">
         <AlertTriangle className="h-5 w-5 shrink-0 text-warn" aria-hidden />
-        Parcela do seu consórcio em atraso há {a.dias} {a.dias === 1 ? 'dia' : 'dias'}
+        {a.dias < 1 ? 'A parcela do seu consórcio venceu hoje' : `Parcela do seu consórcio em atraso há ${a.dias} ${a.dias === 1 ? 'dia' : 'dias'}`}
       </h2>
       <p className="max-w-[66ch] text-[14px] leading-relaxed text-ink sm:text-[14.5px]">
         {a.situacao === 'tolerancia'

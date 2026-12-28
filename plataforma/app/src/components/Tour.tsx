@@ -41,11 +41,11 @@ export function Tour() {
     {
       alvo: 'card-nivel',
       titulo: 'Seu nível',
-      texto: `Você começa no ${niveis[0]?.nome} e sobe a cada contrato fechado: ${niveis.map((n) => n.nome).join(' → ')}. Quanto mais alto, maior a comissão e mais rápido você recebe.`,
+      texto: `Você começa no ${niveis[0]?.nome} e sobe a cada contrato fechado: ${niveis.map((n) => n.nome).join(' → ')}. Quanto mais alto, maior a bonificação e mais rápido você recebe.`,
     },
-    { alvo: 'card-receber', titulo: 'Quando e quanto você recebe', texto: 'Quando o contrato fecha, a comissão aparece aqui com valor e data. A data é o dia do fechamento mais o prazo do seu nível.' },
+    { alvo: 'card-receber', titulo: 'Quando e quanto você recebe', texto: 'Quando o contrato fecha, a bonificação aparece aqui com o valor e a previsão. Ela é liberada conforme a pessoa indicada paga as parcelas.' },
     { alvo: 'lista-indicacoes', titulo: 'Acompanhe cada indicação', texto: 'O Raul atualiza as etapas e você acompanha: se ele já fez contato, se a pessoa respondeu, se está em negociação ou se fechou.' },
-    { alvo: 'notificacoes', titulo: 'Atualizações', texto: 'Cada avanço das suas indicações aparece aqui. Você também recebe um e-mail a cada mudança relevante.' },
+    { alvo: 'notificacoes', titulo: 'Atualizações', texto: 'Cada avanço das suas indicações aparece aqui.' },
     { alvo: 'nav-premios', titulo: 'Níveis e prêmios', texto: 'Todos os níveis, o que cada um paga e os prêmios. Você pode rever este onboarding a qualquer momento pelo menu com o seu nome.' },
   ]
   const passo = passos[i]
@@ -89,7 +89,7 @@ export function Tour() {
 
   function fechar() {
     setAtivo(false)
-    if (parceiro) marcarTourVisto(parceiro.id)
+    if (parceiro) void marcarTourVisto()
   }
 
   if (apresentando)
@@ -98,7 +98,7 @@ export function Tour() {
         aberto
         onFechar={() => {
           setApresentando(false)
-          if (parceiro && !parceiro.viuTour) marcarTourVisto(parceiro.id)
+          if (parceiro && !parceiro.viuTour) void marcarTourVisto()
         }}
         onTerminar={() => setAtivo(true)}
       />

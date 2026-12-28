@@ -5,8 +5,9 @@ import { Eye, PencilLine, RotateCcw } from 'lucide-react'
 import { Botao, Card, Segmentado } from '@/components/ds'
 import { useAvisar } from '@/components/ds/Avisos'
 import { TabelaInadimplencia, TextoRegras } from '@/components/regras/Regras'
+import { RegrasPagamento } from '@/components/regras/RegrasPagamento'
 import { useLoja } from '@/lib/loja'
-import { REGRAS_PADRAO, regrasDe } from '@/lib/regrasPrograma'
+import { regrasDe } from '@/lib/regrasPrograma'
 import type { RegrasPrograma } from '@/lib/tipos'
 
 /**
@@ -19,8 +20,10 @@ export default function RegrasPage() {
   const avisar = useAvisar()
   const [r, setR] = useState<RegrasPrograma>(() => regrasDe(dados))
   const [modo, setModo] = useState<'editar' | 'ver'>('editar')
-  useEffect(() => setR(regrasDe(dados)), [dados])
-  const mudou = JSON.stringify(r) !== JSON.stringify(regrasDe(dados))
+  // só troca o rascunho quando as regras salvas mudam, não a cada atualização dos outros dados
+  const salvas = JSON.stringify(regrasDe(dados))
+  useEffect(() => setR(JSON.parse(salvas)), [salvas])
+  const mudou = JSON.stringify(r) !== salvas
   const inad = r.inadimplencia
 
   const caixaTexto = (campo: 'programa' | 'campanhas', titulo: string, dica: string) => (
@@ -64,12 +67,14 @@ export default function RegrasPage() {
         {caixaTexto('campanhas', 'Regras das campanhas', 'Aparece para o parceiro cliente na tela de Campanhas e em cada campanha.')}
       </div>
 
+      <RegrasPagamento />
+
       <Card className="p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-title text-[17px] font-semibold">Inadimplência do parceiro cliente</h2>
             <p className="mt-0.5 max-w-[64ch] text-[13px] text-dim">
-              Conta a partir do vencimento da parcela em atraso, marcado em Acesso dos parceiros. Clique num sinal para trocar o que vale em cada fase.
+              Conta a partir do vencimento da parcela em atraso, marcado na ficha do parceiro. Clique num sinal para trocar o que vale em cada fase.
             </p>
           </div>
           <label className="flex items-center gap-2 text-[13px] font-medium text-soft">
@@ -94,8 +99,8 @@ export default function RegrasPage() {
       </Card>
 
       <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-end gap-2 rounded-[16px] vidro p-3">
-        <Botao variante="fantasma" onClick={() => setR(REGRAS_PADRAO)}>
-          <RotateCcw /> Voltar ao texto do Raul de 14/12
+        <Botao variante="fantasma" disabled={!mudou} onClick={() => setR(regrasDe(dados))}>
+          <RotateCcw /> Desfazer mudanças
         </Botao>
         {modo === 'ver' ? (
           <Botao variante="secundario" onClick={() => setModo('editar')}>
@@ -109,9 +114,8 @@ export default function RegrasPage() {
         <Botao
           variante="marca"
           disabled={!mudou}
-          onClick={() => {
-            salvarRegras(r)
-            avisar?.('Regras salvas. Os parceiros já veem a versão nova.')
+          onClick={async () => {
+            if (await salvarRegras(r)) avisar?.('Regras salvas. Os parceiros já veem a versão nova.')
           }}
         >
           Salvar regras

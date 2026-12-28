@@ -1,9 +1,9 @@
 'use client'
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
-import { CheckCircle2, Mail } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Mail } from 'lucide-react'
 
-type Opcoes = { acao?: { rotulo: string; fn: () => void }; tipo?: 'ok' | 'email' }
+type Opcoes = { acao?: { rotulo: string; fn: () => void }; tipo?: 'ok' | 'email' | 'erro' }
 type Aviso = { id: number; texto: string } & Opcoes
 const Ctx = createContext<(texto: string, opcoes?: Opcoes) => void>(() => {})
 
@@ -14,7 +14,7 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
     (texto: string, opcoes?: Opcoes) => {
       const id = Date.now() + Math.random()
       setAvisos((a) => [...a.slice(-2), { id, texto, ...opcoes }])
-      setTimeout(() => tirar(id), opcoes?.acao ? 6500 : 3400)
+      setTimeout(() => tirar(id), opcoes?.acao || opcoes?.tipo === 'erro' ? 6500 : 3400)
     },
     [tirar],
   )
@@ -24,7 +24,7 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
       <div aria-live="polite" className="pointer-events-none fixed inset-x-3 bottom-24 z-[90] flex flex-col items-center gap-2 sm:inset-x-auto sm:right-5 sm:items-end md:bottom-5">
         {avisos.map((a) => (
           <div key={a.id} className="entra-pop pointer-events-auto flex max-w-full items-center gap-2.5 rounded-[12px] border border-line bg-panel py-2.5 pr-2.5 pl-4 text-[13.5px] font-medium text-ink shadow-pop">
-            {a.tipo === 'email' ? <Mail className="h-[17px] w-[17px] shrink-0 text-dim" /> : <CheckCircle2 className="h-[18px] w-[18px] shrink-0 text-ok" />}
+            {a.tipo === 'erro' ? <AlertCircle className="h-[18px] w-[18px] shrink-0 text-danger" /> : a.tipo === 'email' ? <Mail className="h-[17px] w-[17px] shrink-0 text-dim" /> : <CheckCircle2 className="h-[18px] w-[18px] shrink-0 text-ok" />}
             <span className="min-w-0 py-0.5 pr-1.5">{a.texto}</span>
             {a.acao && (
               <button
