@@ -2,11 +2,11 @@
 import Zap from "../lp/Zap.astro";
 const qs = [
   ["Demora muito?", "Depende da estratégia. Só pelo sorteio, ninguém sabe a data. Com um lance planejado, dá para ter mais controle sobre quando receber."],
-  ["Quanto custa de verdade?", "Não tem juros. Você paga a taxa de administração, o fundo de reserva, o seguro e a correção anual. Eu mostro cada um antes de qualquer assinatura."],
-  ["Posso usar o FGTS?", "Em imóvel residencial, sim, dentro das regras da Caixa: para dar lance, completar a compra ou abater parcelas. Eu confiro o seu caso com você."],
   ["É seguro?", "O consórcio é regulado e fiscalizado pelo Banco Central, e eu trabalho só com administradoras autorizadas."],
-  ["E depois que eu receber?", "Você compra à vista e já usa o bem. As parcelas seguem até o fim do plano."],
+  ["Posso usar o FGTS?", "Em imóvel residencial, sim, dentro das regras da Caixa: para dar lance, completar a compra ou abater parcelas. Eu confiro o seu caso com você."],
   ["Serve para mim?", "Se você precisa do bem amanhã, ou se a parcela vai apertar o seu mês, provavelmente não. E eu te digo isso logo na primeira conversa."],
+  ["Quanto custa de verdade?", "Não tem juros. Você paga a taxa de administração, o fundo de reserva, o seguro e a correção anual. Eu mostro cada um antes de qualquer assinatura."],
+  ["E depois que eu receber?", "Você compra à vista e já usa o bem. As parcelas seguem até o fim do plano."],
 ];
 ---
 <section class="duv" id="duvidas">
@@ -36,6 +36,7 @@ const qs = [
     if (q.classList.contains("foi")) return;
     q.classList.add("foi"); q.setAttribute("aria-disabled", "true");
     balao(q.textContent!, true);
+    fio.scrollIntoView({ block: "nearest", behavior: calmo ? "auto" : "smooth" }); // no celular a resposta não pode ficar fora da tela
     const r = balao(""); r.classList.add("digita"); r.innerHTML = "<i></i><i></i><i></i>";
     setTimeout(() => { r.classList.remove("digita"); r.textContent = q.dataset.q!; fio.scrollTo({ top: fio.scrollHeight, behavior: calmo ? "auto" : "smooth" }); }, calmo ? 0 : 750);
   }));
@@ -72,8 +73,11 @@ const qs = [
     picture::after { background: linear-gradient(180deg, var(--noite), transparent 20%, transparent 58%, var(--noite) 98%); }
     .lado { grid-column: 1; padding: 0 var(--lado); margin-top: -70px; }
     .conversa { padding: 14px; }
-    .fio { height: 300px; }
+    .fio { height: 280px; scroll-margin: 96px 0 20px; }
     .fio :global(.b) { font-size: 16px; max-width: 90%; }
-    .chips button, .chips :global(.outra) { padding: 0 15px; font-size: 15px; }
+    .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 14px; margin-top: 14px; }
+    .chips button, .chips :global(.outra) { min-height: 54px; padding: 6px 10px; border-radius: 17px; font-size: 15px; line-height: 1.25; text-wrap: balance; }
+    .chips button { background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1.5px rgba(244, 216, 134, 0.5); }
+    .chips :global(.outra) { grid-column: 1 / -1; border-radius: 99px; font-size: 16px; }
   }
 </style>
