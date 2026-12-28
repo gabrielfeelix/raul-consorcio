@@ -41,4 +41,4 @@ As regras são a proposta dele de 18/12/2026. Valores e prazos se editam no app;
 
 ## Para o Supabase grátis não pausar
 
-`plataforma/app/vercel.json` chama `/api/manter-ativo` a cada 2 dias (dias ímpares, entre 9h e 10h de Brasília), e a rota lê a tabela `documentos` 5 vezes. Sem as três variáveis acima ela não lê nada. O Supabase pausa por pouca atividade em 7 dias e fala em "algumas requisições por dia": se chegar e-mail de aviso de pausa, trocar o agendamento para `0 12 * * *` (diário, o máximo do plano Hobby).
+`plataforma/app/vercel.json` chama `/api/manter-ativo` todo dia (entre 9h e 10h de Brasília, o máximo do plano Hobby), e a rota lê a tabela `documentos` 5 vezes. Sem as três variáveis acima ela não lê nada. O Supabase pausa por pouca atividade em 7 dias e fala em "algumas requisições por dia", sem número exato: se chegar e-mail de aviso de pausa, aumentar `LEITURAS` na rota.
