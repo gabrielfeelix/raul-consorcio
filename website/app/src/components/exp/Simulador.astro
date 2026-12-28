@@ -13,8 +13,16 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
     <div class="painel">
       <div class="passos"><button type="button" data-volta>Voltar</button><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
       <div class="f is-on" data-f>
-        <h3 tabindex="-1">O que você quer conquistar?</h3>
-        <div class="sonhos">{sonhos.map((s) => <button type="button" data-escolhe={s.id}><img src={s.mini} alt="" loading="lazy" style={`object-position:${s.pos}`} /><span>{s.nome}</span></button>)}</div>
+        <h3 tabindex="-1" id="sim-sonho">O que você quer conquistar?</h3>
+        <div class="opcoes" role="radiogroup" aria-labelledby="sim-sonho">
+          {sonhos.map((s, i) => (
+            <label class="opcao">
+              <img src={s.mini} alt="" loading="lazy" style={`object-position:${s.pos}`} />
+              <span><input type="radio" name="sim-sonho" value={s.id} checked={i === 0} data-escolhe />{s.nome}</span>
+            </label>
+          ))}
+        </div>
+        <button type="button" class="bt" data-pronto>Continuar</button>
       </div>
       <div class="f" data-f inert>
         <h3 tabindex="-1">Quanto custa, mais ou menos?</h3>
@@ -78,7 +86,7 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
     Object.assign(regua, { min: String(b.min), max: String(b.max), step: String(b.passo) }); regua.value = String(valor);
     $("[data-min]").textContent = curto(b.min); $("[data-max]").textContent = curto(b.max);
     $$("[data-foto]").forEach((f) => f.classList.toggle("is-on", f.dataset.foto === id));
-    $$("[data-escolhe]").forEach((e) => e.setAttribute("aria-pressed", String(e.dataset.escolhe === id)));
+    $$<HTMLInputElement>("[data-escolhe]").forEach((e) => { e.checked = e.value === id; });
     $$("[data-quando]").forEach((e) => e.setAttribute("aria-pressed", String(e.dataset.quando === quando)));
     $("[data-seu]").textContent = sonho.seu; ir(1, foco); pintaValor();
     $("[data-nota]").textContent = nota(sonho.bem);
@@ -95,7 +103,7 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
     const sobe = (t: number) => { const k = calmo ? 1 : Math.min(1, (t - t0) / 900), e = 1 - (1 - k) ** 4; el.textContent = brl(Math.round(c.parcela * e)); if (k < 1) quadro = requestAnimationFrame(sobe); };
     sobe(t0);
   }
-  $$("[data-escolhe]").forEach((b) => b.addEventListener("click", () => escolhe(b.dataset.escolhe!)));
+  $("[data-pronto]").addEventListener("click", () => escolhe($<HTMLInputElement>("[data-escolhe]:checked").value));
   regua.addEventListener("input", () => { valor = Number(regua.value); pintaValor(); });
   $("[data-segue]").addEventListener("click", () => ir(2));
   $$("[data-quando]").forEach((b) => b.addEventListener("click", () => {
@@ -133,15 +141,18 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
   .f.is-on { opacity: 1; visibility: visible; animation: passa 0.5s var(--ease); }
   @keyframes passa { from { opacity: 0; transform: translateX(22px); } }
   h3 { font-size: clamp(25px, 2.4vw, 36px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.12; text-wrap: balance; outline: none; }
-  /* uma foto maior e quatro menores, todas deitadas, para dar para ver o que é */
-  .sonhos { width: 100%; height: clamp(340px, 100svh - 440px, 520px); margin-top: 20px; display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; }
-  .sonhos button:first-child { grid-row: 1 / -1; }
-  .sonhos button { min-width: 0; min-height: 0; position: relative; border: 0; padding: 0; border-radius: 22px; overflow: hidden; background: #111; }
-  .sonhos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 0.7s var(--ease); }
-  .sonhos button:hover img { scale: 1.05; }
-  .sonhos button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, transparent 50%, rgba(11, 10, 9, 0.88)); }
-  .sonhos button:hover::after, .sonhos button[aria-pressed="true"]::after { box-shadow: inset 0 0 0 3px var(--ouro-1); }
-  .sonhos span { position: absolute; z-index: 1; inset: auto 0 20px; font-size: 20px; font-weight: 600; letter-spacing: -0.025em; }
+  /* cinco cartões iguais, três em cima e dois embaixo, com o rádio dentro da foto */
+  .opcoes { --a: clamp(150px, (100svh - 520px) / 2, 230px); display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%; max-width: calc(var(--a) * 4.8 + 28px); margin: 22px 0 24px; }
+  .opcao { position: relative; width: calc(var(--a) * 1.6); height: var(--a); border-radius: 20px; overflow: hidden; cursor: pointer; background: #111; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.2); transition: box-shadow 0.2s, translate 0.25s var(--ease); }
+  .opcao img { display: block; width: 100%; height: calc(100% - 32px); object-fit: cover; opacity: 0.8; transition: opacity 0.25s; }
+  .opcao span { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 16px; background: #2b2927; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; transition: background 0.2s, color 0.2s; }
+  .opcao input { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border: 2px solid rgba(255, 255, 255, 0.75); border-radius: 50%; cursor: pointer; outline: none; }
+  .opcao:hover { box-shadow: 0 0 0 2px rgba(244, 216, 134, 0.75); translate: 0 -3px; }
+  .opcao:hover img, .opcao:has(:checked) img { opacity: 1; }
+  .opcao:has(:checked) { box-shadow: 0 0 0 3px var(--ouro-1); }
+  .opcao:has(:checked) span { background: var(--ouro-1); color: var(--tinta); }
+  .opcao input:checked { border: 7px solid var(--tinta); background: var(--ouro-1); }
+  .opcao:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 5px; }
   .valor { margin: 34px 0 30px; font-size: clamp(44px, 5.4vw, 80px); font-weight: 600; letter-spacing: -0.055em; line-height: 1; font-variant-numeric: tabular-nums; }
   input[type="range"] { appearance: none; -webkit-appearance: none; width: min(560px, 100%); height: 44px; margin: 0; background: none; cursor: grab; }
   input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #cf9a35, #f4d886) 0 / var(--p, 30%) 100% no-repeat, rgba(255, 255, 255, 0.2); }
@@ -189,9 +200,11 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
     figcaption b { font-size: 26px; }
     .f { padding-top: 14px; }
     .f:not(.is-on) { display: none; }
-    .sonhos { height: auto; grid-template-columns: repeat(2, 1fr); grid-template-rows: none; grid-auto-rows: 128px; gap: 10px; }
-    .sonhos button:first-child { grid-area: span 1 / span 2; }
-    .sonhos span { bottom: 14px; font-size: 18px; }
+    .opcoes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 20px; }
+    .opcao { grid-column: span 2; width: auto; height: 132px; border-radius: 17px; }
+    .opcao:last-child { grid-column: 2 / span 2; }
+    .opcao span { height: 44px; padding: 0 12px; gap: 9px; font-size: 16px; }
+    .opcao input { width: 22px; height: 22px; }
     .acoes, .acoes > :global(*) { width: 100%; }
   }
 </style>
