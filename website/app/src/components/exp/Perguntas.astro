@@ -2,11 +2,11 @@
 import Zap from "../lp/Zap.astro";
 const qs = [
   ["Demora muito?", "Depende da estratégia. Só pelo sorteio, ninguém sabe a data. Com um lance planejado, dá para ter mais controle sobre quando receber."],
-  ["É seguro?", "O consórcio é regulado e fiscalizado pelo Banco Central, e eu trabalho só com administradoras autorizadas."],
-  ["Posso usar o FGTS?", "Em imóvel residencial, sim, dentro das regras da Caixa: para dar lance, completar a compra ou abater parcelas. Eu confiro o seu caso com você."],
-  ["Serve para mim?", "Se você precisa do bem amanhã, ou se a parcela vai apertar o seu mês, provavelmente não. E eu te digo isso logo na primeira conversa."],
   ["Quanto custa de verdade?", "Não tem juros. Você paga a taxa de administração, o fundo de reserva, o seguro e a correção anual. Eu mostro cada um antes de qualquer assinatura."],
+  ["Posso usar o FGTS?", "Em imóvel residencial, sim, dentro das regras da Caixa: para dar lance, completar a compra ou abater parcelas. Eu confiro o seu caso com você."],
+  ["É seguro?", "O consórcio é regulado e fiscalizado pelo Banco Central, e eu trabalho só com administradoras autorizadas."],
   ["E depois que eu receber?", "Você compra à vista e já usa o bem. As parcelas seguem até o fim do plano."],
+  ["Serve para mim?", "Se você precisa do bem amanhã, ou se a parcela vai apertar o seu mês, provavelmente não. E eu te digo isso logo na primeira conversa."],
 ];
 ---
 <section class="duv" id="duvidas">
@@ -63,6 +63,11 @@ const qs = [
   @keyframes pisca { from { opacity: 0.25; } }
   .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
   .chips button, .chips :global(.outra) { min-height: 46px; padding: 0 18px; border: 0; border-radius: 99px; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; background: none; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(244, 216, 134, 0.65); transition: background 0.2s, opacity 0.3s; }
+  /* no computador cada linha vai de uma borda à outra do card, com o WhatsApp sozinho embaixo */
+  @media (min-width: 901px) {
+    .chips button { flex: 1 1 auto; padding: 0 12px; }
+    .chips :global(.outra) { flex: 1 0 100%; min-height: 50px; }
+  }
   .chips button:hover { background: rgba(244, 216, 134, 0.18); }
   .chips .foi, .chips .foi:hover { opacity: 0.42; background: none; cursor: default; }
   .chips :global(.outra) { color: var(--tinta); background: var(--ouro); box-shadow: none; }
@@ -78,6 +83,12 @@ const qs = [
     .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 14px; margin-top: 14px; }
     .chips button, .chips :global(.outra) { min-height: 54px; padding: 6px 10px; border-radius: 17px; font-size: 15px; line-height: 1.25; text-wrap: balance; }
     .chips button { background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1.5px rgba(244, 216, 134, 0.5); }
-    .chips :global(.outra) { grid-column: 1 / -1; border-radius: 99px; font-size: 16px; }
+    /* só no celular: pares de tamanho parecido */
+    .chips button:nth-child(4) { order: 1; }
+    .chips button:nth-child(3) { order: 2; }
+    .chips button:nth-child(6) { order: 3; }
+    .chips button:nth-child(2) { order: 4; }
+    .chips button:nth-child(5) { order: 5; }
+    .chips :global(.outra) { order: 6; grid-column: 1 / -1; border-radius: 99px; font-size: 16px; }
   }
 </style>
