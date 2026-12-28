@@ -271,6 +271,6 @@ O Gabriel recusou as 14 anteriores ("muito ruim mesmo") e descreveu a ordem das 
 **Rodada 3 da `/lp/16/` (28/12):**
 - Sonhos em duas formas para ele escolher: `/lp/16/` (`Sonhos.astro`, uma foto só, na seção inteira) e `/lp/17/` (`SonhosB.astro`, sem foto, lista de palavras). O resto das duas páginas é igual. Depois da escolha, apagar a outra.
 - Prédio só com título e texto; saíram mês, valor pago e carta.
-- Dúvidas com a foto do Raul na horizontal (`img/exp/raul-mesa.webp`). O cenário foi ampliado pelo GPT (Codex) e o rosto é o da foto original (`lp/raul-noite.webp`).
+- Dúvidas com a foto do Raul na horizontal (`img/exp/raul-mesa.webp`). Foto refeita inteira pelo GPT Luna (`codex exec -m gpt-6-luna`) a partir de `lp/raul-noite.webp`, com mais fundo e mais detalhe. A primeira tentativa, com o rosto antigo colado por cima, foi recusada.
 - Calculadora: uma foto grande e quatro menores na escolha; resultado só com a parcela, uma frase e duas barras. A conta completa fica em "Ver a conta".
 - Corrigido: a mensagem do WhatsApp da calculadora saía com "undefined" no lugar do sonho.

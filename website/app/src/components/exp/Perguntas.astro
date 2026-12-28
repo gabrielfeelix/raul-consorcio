@@ -10,7 +10,7 @@ const qs = [
 ];
 ---
 <section class="duv" id="duvidas">
-  <picture><source media="(max-width: 900px)" srcset="/img/exp/raul-mesa-m.webp" /><img class="foto" src="/img/exp/raul-mesa.webp" alt="Raul Carvalho sorrindo, de camisa branca, sentado à mesa" width="2400" height="1600" loading="lazy" /></picture>
+  <picture><source media="(max-width: 900px)" srcset="/img/exp/raul-mesa-m.webp" /><img class="foto" src="/img/exp/raul-mesa.webp" alt="Raul Carvalho sorrindo, de camisa branca, sentado à mesa" width="2560" height="1441" loading="lazy" /></picture>
   <div class="lado">
     <h2 class="t2">Ficou com dúvida?</h2>
     <p class="lead">Toque em uma pergunta. O Raul responde.</p>
@@ -41,11 +41,11 @@ const qs = [
   }));
 </script>
 <style>
-  .duv { min-height: 100svh; overflow: hidden; background: #0a0a0c; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); align-items: center; isolation: isolate; }
+  .duv { min-height: 100svh; overflow: hidden; background: var(--noite); display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); align-items: center; isolation: isolate; }
   /* a foto ocupa a seção inteira: o Raul fica à esquerda e a conversa entra na parte escura */
   picture { position: absolute; inset: 0; z-index: -1; }
-  .foto { width: 100%; height: 100%; object-fit: cover; object-position: 0 60%; }
-  picture::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, var(--noite), transparent 18%, transparent 84%, var(--noite)); }
+  .foto { width: 100%; height: 100%; object-fit: cover; object-position: 0 50%; }
+  picture::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 45%, rgba(11, 10, 9, 0.6) 62%), linear-gradient(180deg, var(--noite), transparent 20%, transparent 80%, var(--noite)); }
   .lado { grid-column: 2; padding: 104px clamp(20px, 5vw, 90px) 40px 20px; display: grid; justify-items: center; }
   .t2 { font-size: clamp(34px, 4.3vw, 68px); }
   .lead { margin: 12px 0 26px; }
@@ -68,8 +68,8 @@ const qs = [
   @media (max-width: 900px) {
     .duv { grid-template-columns: minmax(0, 1fr); padding-bottom: 60px; }
     picture { position: relative; inset: auto; height: 440px; }
-    .foto { object-position: 50% 30%; }
-    picture::after { background: linear-gradient(180deg, #0a0a0c, transparent 20%, transparent 58%, #0a0a0c 98%); }
+    .foto { object-position: 50% 0; }
+    picture::after { background: linear-gradient(180deg, var(--noite), transparent 20%, transparent 58%, var(--noite) 98%); }
     .lado { grid-column: 1; padding: 0 var(--lado); margin-top: -70px; }
     .conversa { padding: 14px; }
     .fio { height: 300px; }
