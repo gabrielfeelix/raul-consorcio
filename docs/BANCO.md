@@ -34,6 +34,8 @@ As regras são a proposta dele de 18/12/2026. Valores e prazos se editam no app;
 
 ## Para ligar no Supabase
 
+**Feito em 28/12/2026:** projeto "RC Connect" (São Paulo, plano grátis) na conta do Raul, com as 5 migrations aplicadas e a leitura diária funcionando no projeto atual da Vercel (`freela1/raul-plataforma`). Chaves no `.env.raul` da raiz, fora do Git. **Falta:** passo 2 (login do Raul), trocar o localStorage do app pelo banco, envio de e-mails e mudar para a Vercel do Raul (repetir lá o passo 4).
+
 1. Criar o projeto (região São Paulo) e aplicar as migrations na ordem.
 2. Criar o login do Raul no Auth e a linha dele em `equipe` com função `admin`.
 3. Guardar URL, chave anon e chave service_role nas variáveis da Vercel. A service_role nunca vai para o navegador nem para o repositório.
