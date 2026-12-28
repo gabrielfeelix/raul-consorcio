@@ -11,18 +11,17 @@
 </section>
 <style>
   picture { position: absolute; inset: 0; }
-  .capa { height: 100svh; min-height: 640px; overflow: hidden; display: grid; justify-items: center; align-items: start; }
-  .capa__foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 100%; animation: chega 2.4s var(--ease) both; transform-origin: 70% 80%; }
-  .capa::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 58% 44% at 50% 34%, rgba(11, 10, 9, 0.74), transparent 75%), linear-gradient(180deg, rgba(11, 10, 9, 0.6), rgba(11, 10, 9, 0.12) 55%, transparent 74%, var(--noite) 100%); }
-  .capa__txt { position: relative; z-index: 1; padding: clamp(116px, 15.5svh, 180px) var(--lado) 0; display: grid; justify-items: center; }
+  .capa { height: 100svh; min-height: 640px; overflow: hidden; display: grid; justify-items: center; align-items: center; background: #12131a; }
+  .capa__foto { position: absolute; inset: 17svh 0 auto; width: 100%; height: 100%; object-fit: cover; object-position: 55% 40%; -webkit-mask-image: linear-gradient(180deg, transparent, #000 38%); mask-image: linear-gradient(180deg, transparent, #000 38%); animation: chega 2.4s var(--ease) both; transform-origin: 70% 80%; }
+  .capa::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 58% 44% at 50% 50%, rgba(11, 10, 9, 0.8), transparent 78%), linear-gradient(180deg, rgba(11, 10, 9, 0.5), rgba(11, 10, 9, 0.1) 55%, transparent 80%, var(--noite) 100%); }
+  .capa__txt { position: relative; z-index: 1; padding: 76px var(--lado) 0; display: grid; justify-items: center; }
   .t1 span { display: block; text-wrap: balance; }
   .t1 { text-shadow: 0 2px 40px rgba(0, 0, 0, 0.45); }
   .lead { margin-top: 24px; max-width: 34em; color: #fff; text-shadow: 0 1px 18px rgba(0, 0, 0, 0.85); }
   .capa__bts { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
   @keyframes chega { from { transform: scale(1.08); filter: brightness(0.45); } }
   @media (max-width: 760px) {
-    .capa__txt { padding-top: 112px; }
-    .capa__foto { object-position: 62% 100%; }
+    .capa__foto { object-position: 62% 60%; }
     .capa::after { background: linear-gradient(180deg, rgba(11, 10, 9, 0.78), rgba(11, 10, 9, 0.5) 50%, transparent 78%, var(--noite) 100%); }
     .lead { margin-top: 18px; }
     .capa__bts { margin-top: 26px; }

@@ -254,7 +254,8 @@ Terceira leva, pedida como "bem diferentes" da segunda (`/lp/7/`, `/lp/8/`, `/lp
 O Gabriel recusou as 14 anteriores ("muito ruim mesmo") e descreveu a ordem das seções. A nova não usa nada delas além de fotos, a conta (`scripts/lp/conta.ts`) e o link do WhatsApp.
 
 - Ideia: **luz dourada do fim do dia**. Fotos de fim de tarde, vidro translúcido por cima, texto centralizado e fundos que alternam preto, grafite e azul-noite.
-- Ordem: capa (casa acesa) → Raul → sonhos (painéis que abrem com dicas) → como funciona (prédio de 60 janelas, uma acende por mês, único efeito de rolagem) → dúvidas (o Raul responde) → calculadora em 3 toques → final (família chegando em casa).
+- Ordem: capa (casa acesa) → Raul → sonhos (painéis que abrem com dicas) → como funciona (foto real de um prédio, um apartamento acende por mês, único efeito de rolagem; recortes gerados por `website/app/scripts/luzes-predio.py`) → dúvidas (o Raul responde) → calculadora em 3 toques → final (família chegando em casa).
 - Código: `src/pages/lp/16.astro`, `src/components/exp/`, `src/styles/exp.css`, `src/data/sonhos.ts`.
 - No ar: https://raul-lp-versoes.vercel.app (a raiz abre a 16).
+- Pedidos do Gabriel no mesmo dia: texto da capa bem no meio; no computador, cada seção cabe inteira na tela, abaixo do cabeçalho; o prédio desenhado saiu (cara de IA).
 - **Falta:** aprovação do Gabriel e do Raul; confirmar taxas de carro, máquina e reforma (hipóteses), os textos das dicas e o WhatsApp; tirar o `noindex` ao publicar na oficial.

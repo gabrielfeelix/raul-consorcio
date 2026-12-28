@@ -59,6 +59,7 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
   };
   let sonho = sonhos[0], valor = BENS.casa.inicio, quando = "", fase = 0, maior = 0, quadro = 0;
 
+  document.querySelector("[data-nota]")!.textContent = nota(sonho.bem);
   const eco = (i: number, t: string) => ($(`[data-eco="${i}"]`).textContent = t);
   function ir(n: number, foco = true) {
     fase = n; maior = Math.max(maior, n); cx.dataset.fase = String(n);
@@ -113,22 +114,23 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
   addEventListener("sonho", (e) => escolhe((e as CustomEvent<string>).detail, false));
 </script>
 <style>
-  .sim { padding: clamp(90px, 13vh, 150px) var(--lado) 80px; background: linear-gradient(180deg, var(--grafite-2), var(--noite) 24%); }
-  .lead { margin-top: 16px; }
-  .caixa { position: relative; max-width: 1340px; margin: clamp(36px, 6vh, 56px) auto 0; min-height: 700px; border-radius: 40px; overflow: hidden; display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: center; padding: 32px; isolation: isolate; }
+  .sim { min-height: 100svh; padding: 100px var(--lado) 24px; background: linear-gradient(180deg, var(--grafite-2), var(--noite) 24%); }
+  .t2 { font-size: clamp(34px, 4.3vw, 68px); }
+  .lead { margin-top: 10px; }
+  .caixa { position: relative; max-width: 1340px; margin: 26px auto 0; min-height: clamp(540px, 100svh - 346px, 760px); border-radius: 40px; overflow: hidden; display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: center; padding: 20px; isolation: isolate; }
   .fotos { position: absolute; inset: 0; z-index: -1; background: var(--grafite); }
   .fotos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s; }
   .fotos img.is-on { opacity: 1; }
   .fotos::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 10, 9, 0.78), rgba(11, 10, 9, 0.2) 34%, rgba(11, 10, 9, 0.2)); }
-  .fases { list-style: none; margin: 0; padding: 0 0 0 10px; display: grid; gap: 34px; position: relative; }
-  .fases::before { content: ""; position: absolute; left: 21px; top: 24px; bottom: 24px; width: 2px; background: rgba(255, 255, 255, 0.24); }
+  .fases { list-style: none; margin: 0; padding: 0 0 0 22px; display: grid; gap: 30px; position: relative; }
+  .fases::before { content: ""; position: absolute; left: 33px; top: 24px; bottom: 24px; width: 2px; background: rgba(255, 255, 255, 0.24); }
   .fases button { display: grid; grid-template-columns: 24px 1fr; gap: 16px; align-items: center; background: none; border: 0; padding: 0; min-height: 48px; text-align: left; font-size: 19px; font-weight: 600; line-height: 1.25; }
   .fases button:disabled { cursor: default; color: rgba(255, 255, 255, 0.72); }
   .fases i { position: relative; width: 24px; height: 24px; border-radius: 50%; background: #2c2925; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4); transition: background 0.3s, box-shadow 0.3s; }
   .fases [aria-current] i { background: var(--ouro-1); box-shadow: 0 0 0 7px rgba(244, 216, 134, 0.26); }
   .fases .feito i { background: var(--ouro-2); box-shadow: none; }
   .fases small { display: block; font-size: 16px; font-weight: 500; color: var(--ouro-1); }
-  .painel { justify-self: center; width: min(760px, 100%); border-radius: 36px; padding: 44px 44px 46px; display: grid; align-items: center; min-height: 560px; }
+  .painel { justify-self: center; width: min(760px, 100%); border-radius: 36px; padding: 30px 40px 32px; display: grid; align-items: center; min-height: 500px; }
   .f { grid-area: 1 / 1; min-width: 0; display: grid; justify-items: center; opacity: 0; visibility: hidden; }
   .f.is-on { opacity: 1; visibility: visible; animation: passa 0.55s var(--ease); }
   @keyframes passa { from { opacity: 0; transform: translateX(26px); } }
@@ -154,9 +156,9 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
   .quando b { display: block; font-size: 21px; font-weight: 600; letter-spacing: -0.025em; }
   .quando span { font-size: 16px; color: var(--texto-2); }
   .f--fim h3 { font-size: clamp(20px, 1.8vw, 25px); font-weight: 500; letter-spacing: -0.025em; }
-  .parcela { margin-top: 10px; padding: 0 0.06em; font-size: clamp(58px, 7.6vw, 108px); font-weight: 700; letter-spacing: -0.06em; line-height: 1.05; font-variant-numeric: tabular-nums; background: linear-gradient(170deg, #fdf0be 10%, #ecc562 50%, #cf9a35 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .parcela { margin-top: 10px; padding: 0 0.06em; font-size: clamp(58px, 6.6vw, 96px); font-weight: 700; letter-spacing: -0.06em; line-height: 1.05; font-variant-numeric: tabular-nums; background: linear-gradient(170deg, #fdf0be 10%, #ecc562 50%, #cf9a35 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .por { font-size: 18px; }
-  .barras { width: 100%; display: grid; gap: 16px; margin: 28px 0 22px; }
+  .barras { width: 100%; display: grid; gap: 12px; margin: 20px 0 16px; }
   .barras p { display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 17px; text-align: left; }
   .barras b { font-weight: 600; }
   .barras .b { grid-column: 1 / -1; display: flex; height: 12px; border-radius: 9px; overflow: hidden; }
@@ -164,9 +166,21 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
   .b i { height: 100%; background: #d8d3cc; transition: width 0.9s var(--ease); }
   .b .b--juros { background: var(--juros); }
   .dica { max-width: 32em; font-size: 17px; line-height: 1.5; text-wrap: balance; }
-  .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
-  .nota { max-width: 860px; margin: 24px auto 0; font-size: 14px; line-height: 1.55; color: var(--texto-3); text-wrap: pretty; }
+  .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
+  .nota { max-width: 860px; margin: 16px auto 0; font-size: 14px; line-height: 1.55; color: var(--texto-3); text-wrap: pretty; }
   .nota:empty { display: none; }
+  @media (min-width: 981px) and (max-height: 860px) {
+    .sim { padding-top: 90px; }
+    .t2 { font-size: 42px; }
+    .lead { margin-top: 4px; font-size: 17px; }
+    .caixa { margin-top: 16px; min-height: 500px; padding-block: 12px; }
+    .painel { min-height: 460px; padding-block: 20px; }
+    .sonhos { margin-top: 20px; }
+    .sonhos button { height: 148px; }
+    .parcela { margin-top: 2px; font-size: 72px; }
+    .barras { gap: 8px; margin: 12px 0; }
+    .acoes { margin-top: 14px; }
+  }
   @media (max-width: 980px) {
     .caixa { grid-template-columns: minmax(0, 1fr); padding: 20px 12px 12px; border-radius: 32px; min-height: 0; align-items: start; }
     .fases { grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0; margin-bottom: 150px; }

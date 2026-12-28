@@ -18,10 +18,10 @@ import Zap from "../lp/Zap.astro";
   </div>
 </section>
 <style>
-  .raul { padding: clamp(90px, 13vh, 160px) var(--lado); background: radial-gradient(ellipse 50% 60% at 22% 55%, rgba(221, 176, 69, 0.16), transparent 70%), linear-gradient(180deg, var(--noite), var(--grafite) 22%, var(--grafite) 78%, var(--noite)); }
-  .raul__in { max-width: 1240px; margin: auto; display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 12fr); gap: clamp(40px, 7vw, 110px); align-items: center; }
-  figure { position: relative; }
-  figure img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; border-radius: var(--r); box-shadow: 0 50px 90px -40px #000; }
+  .raul { min-height: 100svh; display: grid; align-items: center; padding: 104px var(--lado) 40px; background: radial-gradient(ellipse 50% 60% at 22% 55%, rgba(221, 176, 69, 0.16), transparent 70%), linear-gradient(180deg, var(--noite), var(--grafite) 22%, var(--grafite) 78%, var(--noite)); }
+  .raul__in { width: 100%; max-width: 1240px; margin: auto; display: grid; grid-template-columns: minmax(0, 10fr) minmax(0, 12fr); gap: clamp(40px, 7vw, 110px); align-items: center; }
+  figure { position: relative; justify-self: center; }
+  figure img { width: auto; height: clamp(440px, 100svh - 180px, 740px); aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; border-radius: var(--r); box-shadow: 0 50px 90px -40px #000; }
   .bolha { position: absolute; padding: 14px 22px; border-radius: 99px; font-size: 16px; white-space: nowrap; }
   .bolha b { font-weight: 700; color: var(--ouro-1); }
   .bolha--1 { top: 9%; right: -34px; }
@@ -31,9 +31,10 @@ import Zap from "../lp/Zap.astro";
   .lead { margin: 20px 0 34px; max-width: 28em; }
   .onde { margin-top: 20px; font-size: 16px; color: var(--texto-3); }
   @media (max-width: 860px) {
-    .raul { padding: 72px var(--lado) 80px; }
+    .raul { padding: 90px var(--lado) 80px; }
     .raul__in { grid-template-columns: minmax(0, 1fr); gap: 44px; }
     figure { max-width: 440px; width: 100%; margin: auto; }
+    figure img { width: 100%; height: auto; }
     .bolha { font-size: 15px; padding: 12px 18px; }
     .bolha--1 { top: auto; bottom: 74px; right: 50%; translate: 50% 0; }
     .bolha--2 { bottom: 16px; left: 50%; translate: -50% 0; }
