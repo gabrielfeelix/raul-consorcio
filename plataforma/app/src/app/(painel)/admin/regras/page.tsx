@@ -13,7 +13,7 @@ import type { RegrasPrograma } from '@/lib/tipos'
 /**
  * Regras do programa, das campanhas e da inadimplência (pedido do Raul, 14/12/2026: "um lugar que eu possa
  * alterar, eu mesmo faço"). O que ele salva aqui é o que o parceiro lê em "Seus níveis" e em "Campanhas",
- * e a tabela de inadimplência vale para o aviso que o parceiro em atraso recebe.
+ * e a regra de inadimplência é a que o banco aplica nas campanhas. Ele escreve só o que o parceiro precisa ler.
  */
 export default function RegrasPage() {
   const { dados, salvarRegras } = useLoja()
@@ -74,26 +74,27 @@ export default function RegrasPage() {
           <div>
             <h2 className="font-title text-[17px] font-semibold">Inadimplência do parceiro cliente</h2>
             <p className="mt-0.5 max-w-[64ch] text-[13px] text-dim">
-              Conta a partir do vencimento da parcela em atraso, marcado na ficha do parceiro. Clique num sinal para trocar o que vale em cada fase.
+              Conta as parcelas sem pagar do mesmo consórcio, marcadas na ficha do parceiro. Quem chega ao limite sai das campanhas em aberto; a campanha que começar depois parte do zero.
             </p>
           </div>
           <label className="flex items-center gap-2 text-[13px] font-medium text-soft">
-            Tolerância
+            Inadimplente com
             <input
               type="number"
-              min={0}
-              max={365}
+              min={1}
+              max={12}
               className="campo h-10 w-20 text-center"
-              value={inad.toleranciaDias}
-              onChange={(e) => setR({ ...r, inadimplencia: { ...inad, toleranciaDias: Math.max(0, Math.min(365, Math.round(Number(e.target.value) || 0))) } })}
+              value={inad.parcelas}
+              onChange={(e) => setR({ ...r, inadimplencia: { ...inad, parcelas: Math.max(1, Math.min(12, Math.round(Number(e.target.value) || 1))) } })}
             />
-            dias corridos
+            {inad.parcelas === 1 ? 'parcela' : 'parcelas'}
           </label>
         </div>
-        <div className="mt-5">
+        <p className="mt-5 mb-2 text-[13px] font-medium text-dim">O que o inadimplente ainda pode fazer. Clique num sinal para trocar.</p>
+        <div>
           <TabelaInadimplencia
             regras={inad}
-            onChange={modo === 'editar' ? (d, col, v) => setR({ ...r, inadimplencia: { ...inad, direitos: { ...inad.direitos, [d]: { ...inad.direitos[d], [col]: v } } } }) : undefined}
+            onChange={modo === 'editar' ? (d, v) => setR({ ...r, inadimplencia: { ...inad, direitos: { ...inad.direitos, [d]: v } } }) : undefined}
           />
         </div>
       </Card>

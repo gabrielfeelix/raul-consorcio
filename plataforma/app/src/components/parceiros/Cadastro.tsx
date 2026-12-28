@@ -119,7 +119,8 @@ function ModalDados({ p, onFechar }: { p: Parceiro; onFechar: () => void }) {
 
 /** Ter um consórcio é o que torna o parceiro cliente. Os atrasos daqui valem para as campanhas. */
 export function CartaoConsorcios({ p }: { p: Parceiro }) {
-  const { regularizarAtraso, excluirAtraso, registrarAtraso } = useLoja()
+  const { dados, regularizarAtraso, excluirAtraso, registrarAtraso } = useLoja()
+  const limite = dados.regras.inadimplencia.parcelas
   const avisar = useAvisar()
   const pode = useAcesso('parceiros') === 'editar'
   const [editando, setEditando] = useState<Consorcio | 'novo' | null>(null)
@@ -136,20 +137,34 @@ export function CartaoConsorcios({ p }: { p: Parceiro }) {
       </div>
       {p.consorcios.length === 0 && <p className="mt-3 text-[13px] text-dim">Nenhum. Sem consórcio ele é indicador: não vê campanhas nem prêmios.</p>}
       {p.consorcios.map((c) => {
-        const aberto = c.atrasos.find((a) => !a.regularizadoEm)
+        const abertos = c.atrasos.filter((a) => !a.regularizadoEm)
         const antigos = c.atrasos.filter((a) => a.regularizadoEm)
         return (
           <div key={c.id} className="mt-3 rounded-[12px] bg-sunken p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[14px] font-semibold">{c.valorCarta ? `Carta de ${reais(c.valorCarta)}` : 'Consórcio'}</p>
-              {c.situacao !== 'ativo' ? <Pilula>{c.situacao === 'quitado' ? 'Quitado' : 'Cancelado'}</Pilula> : aberto ? <Pilula tom="aviso">Em atraso</Pilula> : <Pilula tom="ok">Em dia</Pilula>}
+              {c.situacao !== 'ativo' ? <Pilula>{c.situacao === 'quitado' ? 'Quitado' : 'Cancelado'}</Pilula> : abertos.length ? <Pilula tom="aviso">{abertos.length === 1 ? '1 parcela sem pagar' : `${abertos.length} parcelas sem pagar`}</Pilula> : <Pilula tom="ok">Em dia</Pilula>}
             </div>
             <p className="mt-1 text-[12.5px] text-dim">
               Desde {data(c.contratadoEm)}
               {c.valorParcela ? `, parcela de ${reais(c.valorParcela)}` : ''}
               {c.encerradoEm ? `. ${c.situacao === 'quitado' ? 'Quitado' : 'Cancelado'} em ${data(c.encerradoEm)}` : ''}
             </p>
-            {aberto && <p className="mt-2 text-[12.5px] font-medium text-warn">Parcela vencida em {data(aberto.vencimento)}</p>}
+            {abertos.map((a) => (
+              <div key={a.id} className="mt-2.5">
+                <p className="text-[12.5px] font-medium text-warn">Parcela vencida em {data(a.vencimento)}</p>
+                {pode && (
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                    <button className={link} onClick={() => setAtraso({ regularizar: a.id })}>
+                      Regularizar
+                    </button>
+                    <button className={link} onClick={async () => (await excluirAtraso(a.id)) && avisar('Atraso removido')}>
+                      Marquei por engano
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
             {antigos.map((a) => (
               <p key={a.id} className="mt-1.5 text-[12px] text-dim">
                 Atraso de {data(a.vencimento)} a {data(a.regularizadoEm)}
@@ -160,21 +175,10 @@ export function CartaoConsorcios({ p }: { p: Parceiro }) {
                 <button className={link} onClick={() => setEditando(c)}>
                   Editar
                 </button>
-                {aberto ? (
-                  <>
-                    <button className={link} onClick={() => setAtraso({ regularizar: aberto.id })}>
-                      Regularizar
-                    </button>
-                    <button className={link} onClick={async () => (await excluirAtraso(aberto.id)) && avisar('Atraso removido')}>
-                      Marquei por engano
-                    </button>
-                  </>
-                ) : (
-                  c.situacao === 'ativo' && (
-                    <button className={link} onClick={() => setAtraso({ consorcio: c.id })}>
-                      Marcar atraso
-                    </button>
-                  )
+                {c.situacao === 'ativo' && (
+                  <button className={link} onClick={() => setAtraso({ consorcio: c.id })}>
+                    {abertos.length ? 'Marcar outra parcela' : 'Marcar parcela sem pagar'}
+                  </button>
                 )}
               </div>
             )}
@@ -184,8 +188,8 @@ export function CartaoConsorcios({ p }: { p: Parceiro }) {
       {editando && <ModalConsorcio p={p} c={editando === 'novo' ? undefined : editando} onFechar={() => setEditando(null)} />}
       {atraso && (
         <ModalData
-          titulo={'consorcio' in atraso ? 'Parcela em atraso' : 'Regularizar parcela'}
-          subtitulo={'consorcio' in atraso ? 'O parceiro vê um aviso. Passada a tolerância, as indicações deixam de contar nas campanhas.' : 'O período de atraso fica guardado e não conta de forma retroativa.'}
+          titulo={'consorcio' in atraso ? 'Parcela sem pagar' : 'Regularizar parcela'}
+          subtitulo={'consorcio' in atraso ? `O parceiro vê um aviso. Com ${limite} parcelas sem pagar, ele sai das campanhas em aberto. As bonificações continuam.` : 'Quem já saiu de uma campanha não volta a ela, mas participa da próxima.'}
           rotulo={'consorcio' in atraso ? 'Vencimento da parcela' : 'Dia em que pagou'}
           acao="Salvar"
           onFechar={() => setAtraso(null)}

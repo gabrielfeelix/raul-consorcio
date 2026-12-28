@@ -2,11 +2,15 @@
 
 import { useMemo, useState } from 'react'
 import { Search, UserPlus, X } from 'lucide-react'
-import { Avatar, Botao, Card, cx, Medalha, PageHeader, Paginacao, Pilula, Progresso, useLinhaClicavel, usePaginacao, Vazio } from '@/components/ds'
+import { Avatar, Botao, Card, cx, Medalha, PageHeader, Paginacao, Pilula, Progresso, Segmentado, useLinhaClicavel, usePaginacao, Vazio } from '@/components/ds'
 import { abrirNovoParceiro } from '@/components/acoes/Acoes'
 import { InsigniaNivel } from '@/components/niveis/Insignia'
 import { useLoja, useAcesso } from '@/lib/loja'
 import { data, fechouContrato, formatarTelefone, niveisOrdenados, nivelDoParceiro, pagamentos, reais } from '@/lib/regras'
+import type { Parceiro } from '@/lib/tipos'
+
+type Acesso = 'todos' | 'falta' | 'enviado' | 'ativo'
+const acessoDe = (p: Parceiro): Exclude<Acesso, 'todos'> => (p.status === 'ativo' ? 'ativo' : p.conviteEm ? 'enviado' : 'falta')
 
 export default function Parceiros() {
   const podeEditar = useAcesso('parceiros') === 'editar'
@@ -14,6 +18,7 @@ export default function Parceiros() {
   const linha = useLinhaClicavel()
   const [q, setQ] = useState('')
   const [nivelF, setNivelF] = useState('todos')
+  const [acesso, setAcesso] = useState<Acesso>('todos')
 
   const niveis = niveisOrdenados(dados.niveis)
 
@@ -30,19 +35,20 @@ export default function Parceiros() {
       })
       .filter((l) => !t || l.p.nome.toLowerCase().includes(t) || l.p.telefone.includes(t) || l.p.email.toLowerCase().includes(t))
       .filter((l) => nivelF === 'todos' || l.n.atual.id === nivelF)
+      .filter((l) => acesso === 'todos' || acessoDe(l.p) === acesso)
       .sort((a, b) => b.fechadas - a.fechadas || b.total - a.total)
-  }, [dados, q, nivelF])
+  }, [dados, q, nivelF, acesso])
   const pag = usePaginacao(linhas, 20)
 
   if (sessao?.papel !== 'raul') return null
   const porNivel = niveis.map((n) => ({ n, qtd: dados.parceiros.filter((p) => nivelDoParceiro(dados, p.id).atual.id === n.id).length }))
-  const pendentes = dados.parceiros.filter((p) => p.status === 'convidado').length
+  const quantos = (a: Exclude<Acesso, 'todos'>) => dados.parceiros.filter((p) => acessoDe(p) === a).length
 
   return (
     <>
       <PageHeader
         title="Parceiros"
-        subtitle={`Clientes que indicam. ${dados.parceiros.length} parceiros${pendentes ? `, ${pendentes === 1 ? '1 convite pendente' : `${pendentes} convites pendentes`}` : ''}.`}
+        subtitle={`Quem indica para você. ${dados.parceiros.length === 1 ? '1 parceiro cadastrado' : `${dados.parceiros.length} parceiros cadastrados`}.`}
         actions={
           podeEditar && (
             <Botao variante="marca" onClick={abrirNovoParceiro}>
@@ -75,6 +81,16 @@ export default function Parceiros() {
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-faint" />
           <input className="campo pl-9" placeholder="Buscar por nome, telefone ou e-mail" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+        <Segmentado
+          opcoes={[
+            { id: 'todos', rotulo: 'Todos' },
+            { id: 'falta', rotulo: `Falta enviar o link ${quantos('falta')}` },
+            { id: 'enviado', rotulo: `Link enviado ${quantos('enviado')}` },
+            { id: 'ativo', rotulo: `Com acesso ${quantos('ativo')}` },
+          ]}
+          valor={acesso}
+          onChange={setAcesso}
+        />
         {nivelF !== 'todos' && (
           <button onClick={() => setNivelF('todos')} className="clicavel flex h-10 items-center gap-2 rounded-[9px] border border-line bg-panel px-3 text-[13.5px] font-medium text-soft hover:text-ink">
             Nível {niveis.find((n) => n.id === nivelF)?.nome} <X className="h-3.5 w-3.5" />
@@ -104,7 +120,7 @@ export default function Parceiros() {
                       <Avatar nome={p.nome} foto={p.foto} tamanho={34} />
                       <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-semibold">
-                          {p.nome} {p.status === 'convidado' && <Pilula tom="aviso">Convite pendente</Pilula>}
+                          {p.nome} {p.status === 'convidado' && <Pilula tom="aviso">{p.conviteEm ? 'Link enviado' : 'Falta enviar o link'}</Pilula>}
                         </span>
                         <span className="block truncate text-[12px] text-dim">
                           <span className="font-mono">{formatarTelefone(p.telefone)}</span>

@@ -115,7 +115,7 @@ function ConteudoFechamento({ indicacao, onFechar }: { indicacao: Indicacao; onF
         <>
           <ContaComissao nivel={nivel} carta={v} className="mt-5" />
           <p className="mt-3 text-[13px] text-soft">
-            {primeiroNome(parceiro.nome)} recebe {quando}, quando o cliente pagar. Se houver adicional de recorrência, ele entra sozinho ao confirmar.
+            {primeiroNome(parceiro.nome)} recebe {quando}, quando o cliente pagar.
           </p>
         </>
       ) : (

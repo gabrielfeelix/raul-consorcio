@@ -7,10 +7,11 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, ChevronDown, Globe, Send, UserPlus } from 'lucide-react'
-import { Avatar, Botao, Campo, cx, Marcador, Modal, Selecao } from '@/components/ds'
+import { Avatar, Botao, Campo, CampoData, cx, Marcador, Modal, Segmentado, Selecao } from '@/components/ds'
 import { useAvisar } from '@/components/ds/Avisos'
 import { ConviteAcoes } from '@/components/parceiros/Convite'
-import { useLoja, useParceiroAtual } from '@/lib/loja'
+import { CampoReais } from '@/components/indicacoes/ModaisLead'
+import { soDia, useLoja, useParceiroAtual } from '@/lib/loja'
 import type { Genero, TipoBem } from '@/lib/tipos'
 import { formatarTelefone, nivelDoParceiro, primeiroNome, soDigitos, TIPOS_BEM } from '@/lib/regras'
 
@@ -146,7 +147,7 @@ export function ModalNovaIndicacao({ parceiroInicial, onFechar }: { parceiroInic
       if (!deu) return
       if (ehRaul) {
         onFechar()
-        avisar(`Indicação de ${primeiroNome(nome)} cadastrada`, ehNovo && dono ? { acao: { rotulo: 'Gerar convite', fn: () => router.push(`/parceiros/${dono}`) } } : undefined)
+        avisar(`Indicação de ${primeiroNome(nome)} cadastrada`, ehNovo && dono ? { acao: { rotulo: 'Enviar link', fn: () => router.push(`/parceiros/${dono}`) } } : undefined)
       } else setFeito(nome.trim())
     } finally {
       setEnviando(false)
@@ -258,7 +259,7 @@ export function ModalNovaIndicacao({ parceiroInicial, onFechar }: { parceiroInic
                 <Campo rotulo="E-mail" obrigatorio dica={erro('novoEmail')}>
                   <input className="campo" type="email" value={novoParceiro.email} onChange={(e) => setNovoParceiro({ ...novoParceiro, email: e.target.value })} placeholder="parceiro@email.com" />
                 </Campo>
-                <p className="text-[12px] text-dim sm:col-span-3">Depois, gere o link do convite na ficha do parceiro para ele criar a senha.</p>
+                <p className="text-[12px] text-dim sm:col-span-3">Depois, envie o link de acesso pela ficha do parceiro.</p>
               </div>
             )}
           </Campo>
@@ -332,18 +333,22 @@ export function ModalNovaIndicacao({ parceiroInicial, onFechar }: { parceiroInic
 
 /* ---------------- Novo parceiro ---------------- */
 
+const PARCEIRO_VAZIO = { nome: '', telefone: '', email: '', cidade: '', tipo: 'cliente' as 'cliente' | 'indicador', contratadoEm: '', carta: '', parcela: '' }
+
 export function ModalNovoParceiro({ onFechar }: { onFechar: () => void }) {
-  const { dados, criarParceiro, gerarConvite } = useLoja()
+  const { dados, criarParceiro, salvarConsorcio } = useLoja()
   const router = useRouter()
   const [criadoId, setCriadoId] = useState<string | null>(null)
   const criado = dados.parceiros.find((p) => p.id === criadoId)
   const [enviando, setEnviando] = useState(false)
   const [tentou, setTentou] = useState(false)
-  const [form, setForm] = useState({ nome: '', telefone: '', email: '', cidade: '' })
+  const [form, setForm] = useState(PARCEIRO_VAZIO)
+  const cliente = form.tipo === 'cliente'
   const erros = {
     nome: !form.nome.trim() ? 'Informe o nome.' : '',
     telefone: soDigitos(form.telefone).length < 10 ? 'WhatsApp com DDD.' : '',
-    email: !/^\S+@\S+\.\S+$/.test(form.email) ? 'E-mail válido para o convite.' : '',
+    email: !/^\S+@\S+\.\S+$/.test(form.email) ? 'E-mail válido, é com ele que a pessoa entra.' : '',
+    contratadoEm: cliente && !form.contratadoEm ? 'Quando contratou o consórcio.' : '',
   }
   const erro = (k: keyof typeof erros) => (tentou && erros[k] ? <span className="text-[12px] font-medium text-danger">{erros[k]}</span> : null)
 
@@ -351,10 +356,10 @@ export function ModalNovoParceiro({ onFechar }: { onFechar: () => void }) {
     setTentou(true)
     if (Object.values(erros).some(Boolean) || enviando) return
     setEnviando(true)
-    const id = await criarParceiro(form)
+    const id = await criarParceiro({ nome: form.nome, telefone: form.telefone, email: form.email, cidade: form.cidade })
     if (id) {
+      if (cliente) await salvarConsorcio(id, { contratadoEm: form.contratadoEm, valorCarta: Number(soDigitos(form.carta)) || undefined, valorParcela: Number(soDigitos(form.parcela)) || undefined, situacao: 'ativo' })
       setCriadoId(id)
-      await gerarConvite(id)
     }
     setEnviando(false)
   }
@@ -364,8 +369,8 @@ export function ModalNovoParceiro({ onFechar }: { onFechar: () => void }) {
       aberto
       onFechar={onFechar}
       icone={criado ? <Check /> : <UserPlus />}
-      titulo={criado ? 'Parceiro cadastrado' : 'Novo parceiro'}
-      subtitulo={criado ? `Agora envie o link para ${primeiroNome(criado.nome)} criar a senha.` : 'Depois de cadastrar, você envia o link do convite para ele criar a senha.'}
+      titulo={criado ? `${primeiroNome(criado.nome)} está no programa` : 'Novo parceiro'}
+      subtitulo={criado ? 'O link de acesso fica na ficha. Envie agora ou depois da reunião.' : 'Cadastre agora e envie o link de acesso quando fizer a reunião.'}
       rodape={
         criado ? (
           <>
@@ -376,7 +381,17 @@ export function ModalNovoParceiro({ onFechar }: { onFechar: () => void }) {
                 router.push(`/parceiros/${criado.id}`)
               }}
             >
-              Abrir parceiro
+              Abrir ficha
+            </Botao>
+            <Botao
+              variante="secundario"
+              onClick={() => {
+                setCriadoId(null)
+                setTentou(false)
+                setForm({ ...PARCEIRO_VAZIO, tipo: form.tipo })
+              }}
+            >
+              <UserPlus /> Cadastrar outro
             </Botao>
             <Botao onClick={onFechar}>Concluir</Botao>
           </>
@@ -385,7 +400,7 @@ export function ModalNovoParceiro({ onFechar }: { onFechar: () => void }) {
             <Botao variante="secundario" onClick={onFechar}>
               Cancelar
             </Botao>
-            <Botao variante="marca" disabled={enviando} onClick={criar}>{enviando ? 'Cadastrando…' : 'Cadastrar e gerar convite'}</Botao>
+            <Botao variante="marca" disabled={enviando} onClick={criar}>{enviando ? 'Cadastrando…' : 'Cadastrar'}</Botao>
           </>
         )
       }
@@ -411,12 +426,32 @@ export function ModalNovoParceiro({ onFechar }: { onFechar: () => void }) {
               <input className="campo" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="cliente@email.com" />
             </Campo>
           </div>
+          <Campo grupo rotulo="Tipo" dica={cliente ? undefined : 'Não vê campanhas nem prêmios até contratar um consórcio.'}>
+            <Segmentado
+              opcoes={[
+                { id: 'cliente', rotulo: 'Já é cliente' },
+                { id: 'indicador', rotulo: 'Só indica' },
+              ]}
+              valor={form.tipo}
+              onChange={(tipo) => setForm({ ...form, tipo })}
+            />
+          </Campo>
+          {cliente && (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Campo grupo rotulo="Contratou em" obrigatorio dica={erro('contratadoEm')}>
+                <CampoData valor={form.contratadoEm} onChange={(v) => setForm({ ...form, contratadoEm: v })} max={soDia(new Date())} rotuloAria="Data do contrato" />
+              </Campo>
+              <Campo rotulo="Valor da carta">
+                <CampoReais valor={form.carta} onChange={(v) => setForm({ ...form, carta: v })} placeholder="300.000" />
+              </Campo>
+              <Campo rotulo="Parcela">
+                <CampoReais valor={form.parcela} onChange={(v) => setForm({ ...form, parcela: v })} placeholder="1.500" />
+              </Campo>
+            </div>
+          )}
           <Campo rotulo="Cidade">
             <input className="campo" value={form.cidade} onChange={(e) => setForm({ ...form, cidade: e.target.value })} placeholder="Maringá/PR" />
           </Campo>
-          <p className="rounded-[9px] bg-sunken p-3.5 text-[12.5px] leading-relaxed text-dim">
-            No primeiro acesso, o parceiro passa pelo onboarding guiado da plataforma: como indicar, como funcionam os níveis e quando recebe. O ideal é conduzir esse primeiro acesso junto com ele.
-          </p>
           <button type="submit" hidden />
         </form>
       )}

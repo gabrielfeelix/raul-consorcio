@@ -84,7 +84,7 @@ export function baseComissao(i: Indicacao) {
   return i.valorContrato ?? i.credito ?? 0
 }
 
-/** Bonificação padrão do nível, sem o adicional de recorrência. */
+/** Bonificação padrão do nível. */
 export function comissao(nivel: Nivel, valorCarta: number) {
   return Math.round((valorCarta / 100_000) * nivel.valorPor100k * 100) / 100
 }

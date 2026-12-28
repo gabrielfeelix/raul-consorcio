@@ -48,13 +48,15 @@ export interface Parceiro {
   status: 'ativo' | 'convidado'
   /** Código do convite. O banco só guarda o hash: existe apenas na sessão de quem acabou de gerar o link. */
   convite?: string
+  /** Quando o último link ainda válido foi gerado. */
+  conviteEm?: string
   consorcios: Consorcio[]
   /** Conversões creditadas numa concessão de nível: valem para o nível, nunca para campanha. */
   conversoesCreditadas: number
   // Resumo dos consórcios, calculado ao carregar (lib/carregar.ts).
   clienteDesde?: string
-  parcelaVencidaDesde?: string
-  inadimplencias?: { de: string; ate: string }[]
+  /** Parcelas sem pagar no consórcio que tem mais delas, da mais antiga para a mais nova. */
+  parcelasEmAberto: string[]
   consorcio?: 'ativo' | 'cancelado' | 'quitado'
   consorcioEncerradoEm?: string
   /** Campanhas liberadas pelo admin como exceção (indicador em negociação, por exemplo). */
@@ -193,7 +195,6 @@ export interface PosicaoRanking {
   nome: string
   conversoes: number
   situacao: 'ganhador' | 'classificado' | 'abaixo_do_minimo' | 'desclassificado'
-  descontadas?: number
   eu: boolean
   parceiroId?: string
 }
@@ -242,22 +243,22 @@ export interface Dados {
   /** Regras do programa, das campanhas e da inadimplência, escritas pelo Raul na Administração. */
   regras: RegrasPrograma
   configuracoes: Configuracoes
-  recorrencia: { minConversoes: number; adicionalPct: number }[]
   etapasPagamento: { ordem: number; percentual: number; parcelaGatilho: number }[]
   notificacoes: Notificacao[]
 }
 
 /** Direitos do parceiro cliente que a inadimplência pode suspender. */
-export type Direito = 'verCampanhas' | 'verRanking' | 'indicar' | 'bonificacoes' | 'contarCampanhas' | 'premiacoes' | 'manterNivel'
+export type Direito = 'verCampanhas' | 'verRanking' | 'indicar' | 'bonificacoes' | 'premiacoes' | 'manterNivel'
 
 export interface RegrasPrograma {
   /** Texto livre: "## " vira título, "- " vira item de lista. */
   programa: string
   campanhas: string
   inadimplencia: {
-    toleranciaDias: number
-    /** Para cada direito: vale dentro da tolerância e vale depois dela. */
-    direitos: Record<Direito, { tolerancia: boolean; depois: boolean }>
+    /** Com quantas parcelas sem pagar o parceiro passa a ser inadimplente. Abaixo disso, nada muda. */
+    parcelas: number
+    /** O que continua valendo para o inadimplente. */
+    direitos: Record<Direito, boolean>
   }
 }
 

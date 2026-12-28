@@ -9,6 +9,7 @@ Migrations em `plataforma/supabase/migrations`, na ordem do nome. Testes: `cd pl
 | `…300_operacoes` | Funções que o app chama (contrato, parcela, pagamento, convite, campanha), avisos, rotina diária, auditoria |
 | `…400_seguranca` | RLS, permissões por tela, fotos e tempo real |
 | `…500_regras_iniciais` | Níveis, recorrência, benefícios, textos e campanhas em rascunho. Sem parceiro de exemplo |
+| `20261228…_inadimplencia_por_parcelas` | Pedido do Raul em 28/12: inadimplência por parcelas, recorrência desligada, textos só com o que o parceiro precisa ler |
 
 ## Como funciona
 
@@ -25,12 +26,17 @@ As regras são a proposta dele de 18/12/2026. Valores e prazos se editam no app;
 
 1. Contrato cancelado: a conversão continua contando para nível e campanha; só o saldo não pago some.
 2. Pessoa com várias cotas: conta uma vez. Cota fechada no mesmo dia da primeira usa o mesmo nível; cota posterior usa o nível do momento.
-3. Bimestre é o do calendário (jan–fev, mar–abr…). O adicional vale para as vendas do bimestre seguinte.
+3. Adicional de recorrência: o Raul tirou em 28/12/2026. A conta continua no banco e dá zero sem linhas em `recorrencia_faixas`; o app não mostra mais.
 4. Pagamento em Dobro: soma uma bonificação padrão inteira, sem recorrência, em cada venda com saldo aberto no encerramento, paga nas etapas que faltam.
 5. Resort: mínimo de 6 **conversões** (a primeira mensagem falava em indicações realizadas).
 6. Benefício com adimplência: 2 atrasos ou mais desde a última apuração perdem o próximo, e a conta zera.
 7. Subir a exigência de um nível não rebaixa quem já estava nele.
 8. Quem cancelou o consórcio sai das campanhas; quem quitou termina as que já tinham começado.
+9. Inadimplência (regra do Raul de 28/12/2026): 1 parcela sem pagar não muda nada; com 2 (`configuracoes.parcelas_inadimplencia`) o parceiro continua recebendo bonificação e sai das campanhas em aberto. Decisões nossas:
+   - pagar depois não devolve a vaga na campanha de que ele já saiu;
+   - a campanha seguinte começa limpa, e ele só sai dela se deixar de pagar outra parcela ainda devendo a anterior;
+   - as parcelas contam por consórcio: uma sem pagar em cada cota não soma duas;
+   - a equipe marca cada parcela na ficha do parceiro, o sistema não descobre sozinho.
 
 ## Para ligar no Supabase
 

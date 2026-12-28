@@ -12,7 +12,7 @@ import { useAcesso, useLoja } from '@/lib/loja'
 import { baseComissao, comissao, data, dataCurta, fechouContrato, formatarTelefone, haQuanto, linkWhatsApp, niveisOrdenados, nivelDoParceiro, pagamentos, primeiroNome, reais, reaisCurto, TIPOS_BEM } from '@/lib/regras'
 import { ehParceiroCliente as _epc } from '@/lib/regras'
 import { BotaoConcederNivel, BotaoEditarParceiro, CampanhasLiberadas, CartaoConsorcios } from '@/components/parceiros/Cadastro'
-import { ConviteAcoes } from '@/components/parceiros/Convite'
+import { BotaoEnviarAcesso, ConviteAcoes } from '@/components/parceiros/Convite'
 import { BOTAO_WHATS, IconeWhatsApp } from '@/components/ds/WhatsApp'
 
 type Filtro = 'todas' | 'andamento' | 'fechadas'
@@ -55,7 +55,7 @@ export default function ParceiroDetalhe({ params }: { params: Promise<{ id: stri
         title={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Avatar nome={p.nome} foto={p.foto} tamanho={40} /> {p.nome}
-            {p.status === 'convidado' && <Pilula tom="aviso">Convite pendente</Pilula>}
+            {p.status === 'convidado' && <Pilula tom="aviso">{p.conviteEm ? 'Link enviado' : 'Falta enviar o link'}</Pilula>}
           </span>
         }
         subtitle={[p.cidade, `parceiro desde ${data(p.desde)}`].filter(Boolean).join(' · ')}
@@ -64,8 +64,9 @@ export default function ParceiroDetalhe({ params }: { params: Promise<{ id: stri
             <a href={linkWhatsApp(p.telefone)} target="_blank" rel="noreferrer" className={cx(BOTAO_WHATS, 'h-9')}>
               <IconeWhatsApp /> WhatsApp
             </a>
+            {podeEditar && !p.bloqueado && <BotaoEnviarAcesso p={p} />}
             {podeIndicar && (
-              <Botao variante="marca" onClick={() => abrirNovaIndicacao(p.id)}>
+              <Botao variante={p.status === 'ativo' ? 'marca' : 'secundario'} onClick={() => abrirNovaIndicacao(p.id)}>
                 <Plus /> Indicação em nome de {primeiroNome(p.nome)}
               </Botao>
             )}
@@ -239,7 +240,7 @@ export default function ParceiroDetalhe({ params }: { params: Promise<{ id: stri
               {p.consorcio === 'cancelado' && <Pilula>Consórcio cancelado</Pilula>}
               {(() => {
                 const a = situacaoPagamento(dados, p)
-                return a.situacao === 'adimplente' ? null : <Pilula tom="aviso">{a.situacao === 'inadimplente' ? `Inadimplente · ${a.dias} dias` : `Em atraso · ${a.dias} dias`}</Pilula>
+                return a.situacao === 'adimplente' ? null : <Pilula tom="aviso">{`${a.situacao === 'inadimplente' ? 'Inadimplente' : 'Em atraso'} · ${a.abertas} ${a.abertas === 1 ? 'parcela' : 'parcelas'}`}</Pilula>
               })()}
               <span className="text-[12px] text-faint">{p.clienteDesde ? `Cliente desde ${data(p.clienteDesde)}` : p.campanhasLiberadas.length ? 'Ainda não comprou: vê só as campanhas liberadas' : 'Ainda não comprou: sem campanhas e prêmios'}</span>
             </div>

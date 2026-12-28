@@ -73,7 +73,6 @@ interface Loja {
   salvarNiveis: (niveis: Nivel[]) => Promise<boolean>
   salvarPermissoes: (p: Permissoes) => Promise<boolean>
   salvarRegras: (r: RegrasPrograma) => Promise<boolean>
-  salvarRecorrencia: (f: Dados['recorrencia']) => Promise<boolean>
   salvarEtapasPagamento: (e: { percentual: number; parcelaGatilho: number }[]) => Promise<boolean>
   salvarUsuario: (u: { id?: string; nome: string; email: string; funcao: Funcao; ativo: boolean; senha?: string }) => Promise<boolean>
   removerUsuario: (id: string) => Promise<boolean>
@@ -325,6 +324,7 @@ export function LojaProvider({ children }: { children: ReactNode }) {
           return false
         }
         setConvites((c) => ({ ...c, [id]: data as string }))
+        void recarregar()
         return true
       },
       salvarConsorcio: (parceiroId, c) => {
@@ -379,7 +379,7 @@ export function LojaProvider({ children }: { children: ReactNode }) {
       async lerRanking(id) {
         const { data, error } = await supabase.rpc('ranking_campanha', { p_campanha: id })
         if (error) throw error
-        return ((data ?? []) as { posicao: number; nome: string; conversoes: number; situacao: PosicaoRanking['situacao']; descontadas: number | null; eu: boolean; parceiro_id: string | null }[]).map((r) => ({ ...r, descontadas: r.descontadas ?? undefined, parceiroId: r.parceiro_id ?? undefined }))
+        return ((data ?? []) as { posicao: number; nome: string; conversoes: number; situacao: PosicaoRanking['situacao']; eu: boolean; parceiro_id: string | null }[]).map((r) => ({ ...r, parceiroId: r.parceiro_id ?? undefined }))
       },
       marcarSugestoesLidas: () => ok(() => supabase.from('sugestoes_campanha').update({ lida_em: new Date().toISOString() }).is('lida_em', null)),
 
@@ -417,16 +417,15 @@ export function LojaProvider({ children }: { children: ReactNode }) {
             const { error } = await supabase.rpc('publicar_documento', { p_tipo: tipo, p_texto: r[tipo] })
             if (error) throw error
           }
-          const a = await supabase.from('configuracoes').update({ tolerancia_inadimplencia_dias: r.inadimplencia.toleranciaDias, atualizado_em: new Date().toISOString() }).eq('id', true).select('id')
+          const a = await supabase.from('configuracoes').update({ parcelas_inadimplencia: r.inadimplencia.parcelas, atualizado_em: new Date().toISOString() }).eq('id', true).select('id')
           if (a.error) throw a.error
           if (!a.data.length) throw { code: '42501' }
           const b = await supabase.from('direitos_inadimplencia').upsert(
-            (Object.keys(DIREITO_DO_BANCO) as (keyof typeof DIREITO_DO_BANCO)[]).map((d) => ({ direito: DIREITO_DO_BANCO[d], vale_na_tolerancia: r.inadimplencia.direitos[d].tolerancia, vale_depois: r.inadimplencia.direitos[d].depois })),
+            (Object.keys(DIREITO_DO_BANCO) as (keyof typeof DIREITO_DO_BANCO)[]).map((d) => ({ direito: DIREITO_DO_BANCO[d], vale_depois: r.inadimplencia.direitos[d] })),
           )
           if (b.error) throw b.error
           return true
         }).then(Boolean),
-      salvarRecorrencia: (f) => rpc('salvar_recorrencia', { p_faixas: f.map((x) => ({ min_conversoes: x.minConversoes, adicional_pct: x.adicionalPct })) }),
       salvarEtapasPagamento: (e) => rpc('salvar_etapas_pagamento', { p_etapas: e.map((x) => ({ percentual: x.percentual, parcela_gatilho: x.parcelaGatilho })) }),
       salvarUsuario: (u) => fazer(async () => (await servidor(u.id ? 'PATCH' : 'POST', '/api/equipe', u), true)).then(Boolean),
       removerUsuario: (id) => fazer(async () => (await servidor('DELETE', '/api/equipe', { id }), true)).then(Boolean),

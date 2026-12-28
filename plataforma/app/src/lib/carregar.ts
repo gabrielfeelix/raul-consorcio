@@ -11,7 +11,6 @@ export const DIREITO_DO_BANCO: Record<Direito, string> = {
   verRanking: 'ver_ranking',
   indicar: 'indicar',
   bonificacoes: 'bonificacoes',
-  contarCampanhas: 'contar_campanhas',
   premiacoes: 'premiacoes',
   manterNivel: 'manter_nivel',
 }
@@ -29,7 +28,6 @@ export const permissoesVazias = (): Permissoes => {
 }
 
 export function dadosVazios(): Dados {
-  const vale = { tolerancia: true, depois: true }
   return {
     niveis: [],
     parceiros: [],
@@ -39,9 +37,8 @@ export function dadosVazios(): Dados {
     sugestoes: [],
     usuarios: [],
     permissoes: permissoesVazias(),
-    regras: { programa: '', campanhas: '', inadimplencia: { toleranciaDias: 31, direitos: { verCampanhas: vale, verRanking: vale, indicar: vale, bonificacoes: vale, contarCampanhas: vale, premiacoes: vale, manterNivel: vale } } },
+    regras: { programa: '', campanhas: '', inadimplencia: { parcelas: 2, direitos: { verCampanhas: true, verRanking: true, indicar: true, bonificacoes: true, premiacoes: true, manterNivel: true } } },
     configuracoes: { whatsapp: '', emailAvisos: '' },
-    recorrencia: [],
     etapasPagamento: [],
     notificacoes: [],
   }
@@ -80,7 +77,7 @@ function lerParceiro(p: Linha, fotos: Map<string, string>): Parceiro {
     }))
     .sort((a, b) => a.contratadoEm.localeCompare(b.contratadoEm))
   const situacao = consorcios.some((c) => c.situacao === 'ativo') ? 'ativo' : consorcios.some((c) => c.situacao === 'quitado') ? 'quitado' : consorcios.length ? 'cancelado' : undefined
-  const atrasos = consorcios.filter((c) => c.situacao === 'ativo').flatMap((c) => c.atrasos)
+  const abertas = consorcios.filter((c) => c.situacao === 'ativo').map((c) => c.atrasos.filter((a) => !a.regularizadoEm).map((a) => a.vencimento))
   return {
     id: p.id,
     nome: p.nome,
@@ -90,11 +87,11 @@ function lerParceiro(p: Linha, fotos: Map<string, string>): Parceiro {
     nascimento: dia(p.nascimento),
     desde: p.criado_em,
     status: p.usuario_id ? 'ativo' : 'convidado',
+    conviteEm: (p.convites as Linha[]).find((c) => !c.usado_em && !c.revogado_em && Date.parse(c.expira_em) > Date.now())?.criado_em,
     consorcios,
     conversoesCreditadas: (p.niveis_concedidos as Linha[]).reduce((s, x) => s + x.conversoes_creditadas, 0),
     clienteDesde: (consorcios.find((c) => c.situacao !== 'cancelado') ?? consorcios[0])?.contratadoEm,
-    parcelaVencidaDesde: atrasos.find((a) => !a.regularizadoEm)?.vencimento,
-    inadimplencias: consorcios.flatMap((c) => c.atrasos).filter((a) => a.regularizadoEm).map((a) => ({ de: a.vencimento, ate: a.regularizadoEm! })),
+    parcelasEmAberto: abertas.sort((a, b) => b.length - a.length)[0] ?? [],
     consorcio: situacao,
     consorcioEncerradoEm: situacao && situacao !== 'ativo' ? consorcios.filter((c) => c.situacao === situacao).map((c) => c.encerradoEm!).sort().at(-1) : undefined,
     campanhasLiberadas: (p.campanha_liberacoes as Linha[]).map((x) => x.campanha_id),
@@ -194,9 +191,9 @@ export async function lerSessao(usuarioId: string): Promise<Sessao | null> {
 
 export async function carregar(): Promise<Dados> {
   const base = dadosVazios()
-  const [niveis, parceiros, indicacoes, pags, campanhas, sugestoes, equipe, permissoes, config, direitos, documentos, recorrencia, etapas, notificacoes, emails] = await Promise.all([
+  const [niveis, parceiros, indicacoes, pags, campanhas, sugestoes, equipe, permissoes, config, direitos, documentos, etapas, notificacoes, emails] = await Promise.all([
     tudo('niveis', '*', ['min_conversoes']),
-    tudo('parceiros', '*, consorcios(*, atrasos(*)), niveis_concedidos(conversoes_creditadas), campanha_liberacoes(campanha_id)', ['nome', 'id']),
+    tudo('parceiros', '*, consorcios(*, atrasos(*)), niveis_concedidos(conversoes_creditadas), campanha_liberacoes(campanha_id), convites(criado_em, expira_em, usado_em, revogado_em)', ['nome', 'id']),
     tudo('indicacoes', '*, indicacao_eventos(*), contratos(*, contrato_parcelas(*), bonificacoes(*))', ['id']),
     tudo('pagamentos_situacao', '*', ['id']),
     tudo('campanhas', '*, campanha_niveis(nivel_id)', ['inicio', 'id']),
@@ -206,7 +203,6 @@ export async function carregar(): Promise<Dados> {
     tudo('configuracoes', '*', ['id']),
     tudo('direitos_inadimplencia', '*', ['direito']),
     tudo('documentos', 'tipo, versao, texto', ['tipo', 'versao']),
-    tudo('recorrencia_faixas', '*', ['min_conversoes']),
     tudo('etapas_pagamento', '*', ['ordem']),
     recentes('notificacoes', '*', 40),
     recentes('emails', 'id, para, assunto, criado_em, enviado_em, parceiro_id, indicacao_id', 200),
@@ -229,12 +225,12 @@ export async function carregar(): Promise<Dados> {
   for (const x of permissoes) base.permissoes[x.funcao as Exclude<Funcao, 'admin'>][x.tela as Tela] = x.acesso
   for (const [nosso, deles] of Object.entries(DIREITO_DO_BANCO) as [Direito, string][]) {
     const d = direitos.find((x) => x.direito === deles)
-    if (d) base.regras.inadimplencia.direitos[nosso] = { tolerancia: d.vale_na_tolerancia, depois: d.vale_depois }
+    if (d) base.regras.inadimplencia.direitos[nosso] = d.vale_depois
   }
   // em ordem de versão: fica a última de cada tipo
   for (const d of documentos) if (d.tipo === 'programa' || d.tipo === 'campanhas') base.regras[d.tipo as 'programa' | 'campanhas'] = d.texto
   if (config[0]) {
-    base.regras.inadimplencia.toleranciaDias = config[0].tolerancia_inadimplencia_dias
+    base.regras.inadimplencia.parcelas = config[0].parcelas_inadimplencia
     base.configuracoes = { whatsapp: config[0].whatsapp, emailAvisos: config[0].email_avisos }
   }
 
@@ -246,7 +242,6 @@ export async function carregar(): Promise<Dados> {
     campanhas: campanhas.map(lerCampanha),
     sugestoes: sugestoes.map((s) => ({ id: s.id, parceiroId: s.parceiro_id, texto: s.texto, em: s.criado_em, lida: !!s.lida_em })),
     usuarios: equipe.map((u) => ({ id: u.id, nome: u.nome, email: u.email, funcao: u.funcao, ativo: u.ativo })),
-    recorrencia: recorrencia.map((r) => ({ minConversoes: r.min_conversoes, adicionalPct: Number(r.adicional_pct) })),
     etapasPagamento: etapas.map((e) => ({ ordem: e.ordem, percentual: Number(e.percentual), parcelaGatilho: e.parcela_gatilho })),
     notificacoes: notificacoes.map((n) => ({ id: n.id, titulo: n.titulo, corpo: n.corpo, href: n.href, em: n.criado_em, lida: !!n.lida_em })),
     emails: emails.map((e) => ({ id: e.id, em: e.criado_em, para: e.para, assunto: e.assunto, enviadoEm: ou(e.enviado_em), parceiroId: ou(e.parceiro_id), indicacaoId: ou(e.indicacao_id) })),

@@ -82,7 +82,9 @@ test('várias cotas da mesma pessoa: uma conversão, crédito todo na bonificaç
   assert.equal(Number(a.bonif.valor) + Number(b.bonif.valor), 750)
 })
 
-test('recorrência: conversões de um bimestre valem no seguinte', async () => {
+test('recorrência: desligada por padrão; com faixas, conversões de um bimestre valem no seguinte', async () => {
+  assert.equal(await um(`select count(*)::int from recorrencia_faixas`), 0)
+  await como(RAUL, `select salvar_recorrencia('[{"min_conversoes":2,"adicional_pct":20}]')`)
   const p = await parceiro('Recorrente')
   const ini = await um(`select app.inicio_bimestre(app.hoje())::text`)
   const haDias = await um(`select app.hoje() - $1::date + 5`, [ini])
@@ -91,6 +93,7 @@ test('recorrência: conversões de um bimestre valem no seguinte', async () => {
   assert.equal(Number(v.bonif.adicional_pct), 20)
   assert.equal(Number(v.bonif.valor), 180)
   for (const [d, e] of [['2027-02-28', '2027-01-01'], ['2027-03-01', '2027-03-01'], ['2027-12-31', '2027-11-01']]) assert.equal(await um(`select app.inicio_bimestre($1)::text`, [d]), e)
+  await como(RAUL, `select salvar_recorrencia('[]')`)
 })
 
 test('pagamento: metade na 2ª parcela, metade na 4ª, suspende e cancela', async () => {
@@ -165,11 +168,11 @@ test('ranking: elegibilidade, desempate, inadimplência, dobro e renovação', a
   await como(LORENA, `select publicar_campanha($1)`, [camp.id])
   await sql(`update campanhas set fim = $2 where id = $1`, [camp.id, fim])
   await como(LORENA, `insert into campanha_liberacoes (campanha_id, parceiro_id) values ($1, $2)`, [camp.id, lib])
-  // empate a × b: b tem atraso no período; c converteu dentro da inadimplência; d está fora da premiação
+  // empate a × b: b tem 1 atraso no período; c deixou 1 parcela sem pagar e segue; d chegou a 2 sem pagar, regularizou e mesmo assim está fora
   const va = await vender(a, 100000, 30); await vender(a, 100000, 5); await vender(b, 100000, 30); await vender(b, 100000, 20)
-  for (const [q, v, r] of [[b, 25, 20], [c, 58, 5], [d, 50, null]])
+  for (const [q, v, r] of [[b, 25, 20], [c, 58, null], [d, 50, 5], [d, 20, 4]])
     await como(LORENA, `insert into atrasos (consorcio_id, vencimento, regularizado_em) select id, $2, $3 from consorcios where parceiro_id = $1`, [q, await dia(-v), r && (await dia(-r))])
-  await vender(c, 100000, 40); await vender(c, 100000, 2)
+  await vender(c, 100000, 40)
   for (const k of [30, 20, 10]) await vender(d, 100000, k)
   for (const x of [novo, ind, canc]) await vender(x, 100000, 5)
   await vender(lib, 100000, 5); await vender(quit, 100000, 5)
@@ -187,6 +190,29 @@ test('ranking: elegibilidade, desempate, inadimplência, dobro e renovação', a
   const [nova] = await sql(`select inicio::text, publicada_em, apurada_em from campanhas where edicao_anterior_id = $1`, [camp.id])
   assert.equal(nova.inicio, await dia(0)); assert.ok(nova.publicada_em && !nova.apurada_em)
   await falha(como(LORENA, `select apurar_campanha($1)`, [camp.id]), /já foi apurada/)
+})
+
+test('inadimplência: 1 parcela não muda nada, 2 tiram das campanhas em aberto, e a próxima começa limpa', async () => {
+  const p = await parceiro('Duas Parcelas', null, 400)
+  const atraso = async (v, r) => como(LORENA, `insert into atrasos (consorcio_id, vencimento, regularizado_em) select id, $2, $3 from consorcios where parceiro_id = $1`, [p, await dia(-v), r == null ? null : await dia(-r)])
+  const fora = async (ini, ate) => um(`select app.fora_por_inadimplencia($1, $2, $3)`, [p, await dia(-ini), await dia(-ate)])
+  const inad = async (d) => um(`select app.inadimplente_em($1, $2)`, [p, await dia(-d)])
+  await atraso(100, 60)
+  assert.deepEqual([await fora(120, 0), await inad(90)], [false, false])
+  await atraso(70)
+  // de 70 a 60 dias atrás havia duas em aberto
+  assert.deepEqual([await inad(65), await inad(0)], [true, false])
+  assert.deepEqual([await fora(120, 0), await fora(80, 0), await fora(69, 0), await fora(120, 75)], [true, true, false, false])
+  // campanha nova: só sai se deixar de pagar outra com a anterior ainda em aberto
+  await atraso(40)
+  assert.deepEqual([await fora(69, 0), await fora(39, 0), await inad(0)], [true, false, true])
+  assert.equal(await um(`select app.tem_direito($1, 'bonificacoes')`, [p]), true)
+  assert.equal(await um(`select app.tem_direito($1, 'premiacoes')`, [p]), false)
+  // uma parcela em cada consórcio não soma
+  const q = await parceiro('Duas Cotas', null, 400)
+  await como(LORENA, `insert into consorcios (parceiro_id, contratado_em) values ($1, $2)`, [q, await dia(-300)])
+  await como(LORENA, `insert into atrasos (consorcio_id, vencimento) select id, $2 from consorcios where parceiro_id = $1`, [q, await dia(-10)])
+  assert.equal(await um(`select app.inadimplente_em($1, app.hoje())`, [q]), false)
 })
 
 test('experiências: 2 atrasos perdem o próximo benefício e a conta zera', async () => {
@@ -262,7 +288,7 @@ test('permissões: equipe conforme a matriz, e sobra um admin', async () => {
   await falha(como(RAUL, `select salvar_etapas_pagamento('[{"percentual":60,"parcela_gatilho":1}]')`), /100%/)
   await como(RAUL, `select salvar_etapas_pagamento('[{"percentual":50,"parcela_gatilho":4},{"percentual":50,"parcela_gatilho":2}]')`)
   await como(RAUL, `select publicar_documento('campanhas', 'novo')`)
-  assert.equal(await um(`select max(versao) from documentos where tipo = 'campanhas'`), 2)
+  assert.equal(await um(`select max(versao) from documentos where tipo = 'campanhas'`), 3)
   assert.equal((await como(LORENA, `update equipe set funcao = 'admin' returning 1`)).length, 0)
   await falha(como(RAUL, `update equipe set ativo = false where id = $1`, [RAUL]), /administrador/)
   await como(RAUL, `update equipe set ativo = false where id = $1`, [FIN])

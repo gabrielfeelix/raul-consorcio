@@ -76,7 +76,7 @@ function Progresso({ c, niveis, compacto }: { c: Campanha; niveis: Nivel[]; comp
   const fim = st === 'encerrada'
   const texto =
     eu.situacao === 'desclassificado'
-      ? 'Fora da premiação: parcela do seu consórcio em atraso'
+      ? 'Fora desta campanha: parcelas do seu consórcio sem pagar'
       : fim && eu.situacao === 'ganhador'
         ? 'Você ganhou esta campanha'
         : n === 0
@@ -95,7 +95,6 @@ function Progresso({ c, niveis, compacto }: { c: Campanha; niveis: Nivel[]; comp
     <div>
       {c.minConversoes > 1 && <Casinhas feitos={n} meta={c.minConversoes} />}
       <p className={cx('mt-2 font-medium', compacto ? 'text-[12px]' : 'text-[14px]', cor)}>{texto}</p>
-      {!compacto && !!eu.descontadas && <p className="mt-1 text-[12px] text-dim">{plural(eu.descontadas, 'contrato fechado', 'contratos fechados')} durante a inadimplência não conta{eu.descontadas > 1 ? 'm' : ''} aqui. A bonificação continua.</p>}
     </div>
   )
 }

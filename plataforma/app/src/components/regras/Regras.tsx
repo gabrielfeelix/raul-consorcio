@@ -121,44 +121,22 @@ function Sinal({ sim }: { sim: boolean }) {
   )
 }
 
-/** Tabela de inadimplência: o que vale dentro da tolerância e depois dela. Com `onChange`, cada célula vira botão. */
-export function TabelaInadimplencia({ regras, onChange }: { regras: RegrasPrograma['inadimplencia']; onChange?: (d: Direito, coluna: 'tolerancia' | 'depois', v: boolean) => void }) {
-  const t = regras.toleranciaDias
+/** O que continua valendo para quem chegou ao limite de parcelas sem pagar. Com `onChange`, cada sinal vira botão. */
+export function TabelaInadimplencia({ regras, onChange }: { regras: RegrasPrograma['inadimplencia']; onChange?: (d: Direito, v: boolean) => void }) {
   return (
-    <div className="overflow-hidden rounded-[14px] ring-1 ring-line ring-inset">
-      <table className="w-full text-[13.5px]">
-        <thead>
-          <tr className="text-[12px] text-dim">
-            <th className="px-4 py-3 text-left font-medium">Direito</th>
-            <th className="px-3 py-3 text-center font-medium">Até {t} dias de atraso</th>
-            <th className="px-3 py-3 text-center font-medium">A partir do {t + 1}º dia</th>
-          </tr>
-        </thead>
-        <tbody>
-          {DIREITOS.map((d) => (
-            <tr key={d.id} className="border-t border-line-soft">
-              <td className="px-4 py-2.5 font-medium text-ink">{d.rotulo}</td>
-              {(['tolerancia', 'depois'] as const).map((col) => (
-                <td key={col} className="px-3 py-2 text-center">
-                  {onChange ? (
-                    <button
-                      type="button"
-                      onClick={() => onChange(d.id, col, !regras.direitos[d.id][col])}
-                      aria-pressed={regras.direitos[d.id][col]}
-                      aria-label={`${d.rotulo}, ${col === 'tolerancia' ? `até ${t} dias` : `a partir do ${t + 1}º dia`}`}
-                      className={cx('clicavel rounded-full hover:ring-2 hover:ring-brand/40')}
-                    >
-                      <Sinal sim={regras.direitos[d.id][col]} />
-                    </button>
-                  ) : (
-                    <Sinal sim={regras.direitos[d.id][col]} />
-                  )}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="grid gap-x-6 sm:grid-cols-2">
+      {DIREITOS.map((d) => (
+        <li key={d.id} className="flex items-center justify-between gap-3 border-t border-line-soft py-2.5 text-[13.5px] font-medium">
+          {d.rotulo}
+          {onChange ? (
+            <button type="button" onClick={() => onChange(d.id, !regras.direitos[d.id])} aria-pressed={regras.direitos[d.id]} aria-label={d.rotulo} className="clicavel rounded-full hover:ring-2 hover:ring-brand/40">
+              <Sinal sim={regras.direitos[d.id]} />
+            </button>
+          ) : (
+            <Sinal sim={regras.direitos[d.id]} />
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
