@@ -37,3 +37,8 @@ As regras são a proposta dele de 18/12/2026. Valores e prazos se editam no app;
 1. Criar o projeto (região São Paulo) e aplicar as migrations na ordem.
 2. Criar o login do Raul no Auth e a linha dele em `equipe` com função `admin`.
 3. Guardar URL, chave anon e chave service_role nas variáveis da Vercel. A service_role nunca vai para o navegador nem para o repositório.
+4. Criar `CRON_SECRET` (texto aleatório, 32+ caracteres) na Vercel, junto de `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`, e publicar de novo.
+
+## Para o Supabase grátis não pausar
+
+`plataforma/app/vercel.json` chama `/api/manter-ativo` a cada 2 dias (dias ímpares, entre 9h e 10h de Brasília), e a rota lê a tabela `documentos` 5 vezes. Sem as três variáveis acima ela não lê nada. O Supabase pausa por pouca atividade em 7 dias e fala em "algumas requisições por dia": se chegar e-mail de aviso de pausa, trocar o agendamento para `0 12 * * *` (diário, o máximo do plano Hobby).
