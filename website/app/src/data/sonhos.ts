@@ -1,20 +1,21 @@
 import type { Bem } from "../scripts/lp/conta";
-// Os cinco sonhos da página. `bem` diz qual conta usar (Investir usa a conta de imóvel).
-export type Sonho = { id: string; nome: string; um: string; bem: Bem; foto: string; cena?: string; mini: string; pos?: string; frase: string; dicas: string[]; botao: string };
+// Os cinco sonhos da página. `bem` diz qual conta usar (Investir usa a conta de imóvel). Fotos reais do Unsplash em /img/exp.
+export type Sonho = { id: string; nome: string; seu: string; doBem: string; bem: Bem; foto: string; mini: string; pos: string; frase: string; dica: string; botao: string };
+const f = (id: string) => ({ id, foto: `/img/exp/${id}.webp`, mini: `/img/exp/${id}-m.webp` });
 export const sonhos: Sonho[] = [
-  { id: "casa", nome: "Casa", um: "uma casa", bem: "casa", foto: "/img/mod/imovel.webp", cena: "/img/b-hero.webp", mini: "/img/mod/imovel.webp", pos: "50% 72%",
+  { ...f("casa"), nome: "Casa", seu: "Sua casa", doBem: "da casa", bem: "casa", pos: "50% 40%",
     frase: "Prazo longo, para a parcela caber no lugar do aluguel.",
-    dicas: ["O FGTS pode virar lance ou abater parcelas", "Serve para casa pronta, terreno ou construção", "Com a carta na mão, você negocia à vista"], botao: "Simular minha casa" },
-  { id: "carro", nome: "Carro", um: "um carro", bem: "carro", foto: "/img/rev/veiculo.webp", mini: "/img/mod/veiculo.webp",
-    frase: "Prazo curto e troca planejada, sem entrar em dívida com juros.",
-    dicas: ["Vender o carro atual pode render o seu lance", "Serve para carro novo, seminovo ou moto", "Dá para planejar a próxima troca desde já"], botao: "Simular meu carro" },
-  { id: "maquina", nome: "Máquinas", um: "uma máquina", bem: "maquina", foto: "/img/rev/pesados.webp", mini: "/img/mod/pesados.webp", pos: "50% 50%",
+    dica: "O FGTS pode virar lance ou abater parcelas, e a carta serve para casa pronta, terreno ou construção.", botao: "Simular minha casa" },
+  { ...f("carro"), nome: "Carro", seu: "Seu carro", doBem: "do carro", bem: "carro", pos: "50% 62%",
+    frase: "Prazo curto e troca planejada, sem dívida com juros.",
+    dica: "Vender o carro atual pode render o seu lance. Serve para carro novo, seminovo ou moto.", botao: "Simular meu carro" },
+  { ...f("maquina"), nome: "Caminhão", seu: "Seu caminhão", doBem: "do caminhão", bem: "maquina", pos: "50% 62%",
     frase: "O equipamento entra sem prender o caixa do negócio.",
-    dicas: ["Parcela previsível, que entra no planejamento", "Lance na época em que o dinheiro da safra entra", "Serve para caminhão, trator e implemento"], botao: "Simular minha máquina" },
-  { id: "reforma", nome: "Reforma", um: "uma reforma", bem: "reforma", foto: "/img/mod/servicos.webp", mini: "/img/mod/servicos.webp", pos: "50% 62%",
+    dica: "Parcela previsível, com lance na época em que o dinheiro entra. Serve também para trator e implemento.", botao: "Simular meu caminhão" },
+  { ...f("reforma"), nome: "Reforma", seu: "Sua reforma", doBem: "da reforma", bem: "reforma", pos: "50% 55%",
     frase: "Carta menor e plano curto, no lugar do parcelado do cartão.",
-    dicas: ["Obra com o valor inteiro na mão, sem parar no meio", "Bom para o que você já sabe que vai fazer", "Também serve para estudo, saúde ou viagem"], botao: "Simular minha reforma" },
-  { id: "investir", nome: "Investir", um: "um imóvel para investir", bem: "casa", foto: "/img/rev/investimento.webp", mini: "/img/mod/investimento.webp", pos: "60% 50%",
+    dica: "Você faz a obra com o valor inteiro na mão. Também serve para estudo, saúde ou viagem.", botao: "Simular minha reforma" },
+  { ...f("investir"), nome: "Investir", seu: "Seu imóvel para investir", doBem: "do imóvel", bem: "casa", pos: "50% 50%",
     frase: "Sem pressa para receber, dá para escolher a melhor hora.",
-    dicas: ["Comprar para alugar e usar o aluguel na parcela", "Mais de uma carta, em momentos diferentes", "O patrimônio cresce junto com o plano"], botao: "Simular meu investimento" },
+    dica: "Você pode comprar, alugar e usar o aluguel para ajudar na parcela.", botao: "Simular meu investimento" },
 ];

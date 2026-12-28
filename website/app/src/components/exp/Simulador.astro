@@ -6,16 +6,18 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
 ---
 <section class="sim" id="simular">
   <h2 class="t2">Quanto custa o seu sonho por mês?</h2>
-  <p class="lead">Três toques e você vê a parcela. Sem cadastro.</p>
   <div class="caixa" data-sim data-fase="0">
-    <div class="fotos" aria-hidden="true">{sonhos.map((s, i) => <img class:list={[i === 0 && "is-on"]} data-foto={s.id} src={s.cena ?? s.foto} alt="" loading="lazy" style={s.pos && `object-position:${s.pos}`} />)}</div>
     <ol class="fases">
       {fases.map((f, i) => <li><button type="button" data-ir={i} disabled={i > 0} aria-current={i === 0 ? "step" : undefined}><i></i><span>{f}<small data-eco={i}></small></span></button></li>)}
     </ol>
-    <div class="painel vidro vidro--escuro">
+    <figure class="vitrine" aria-hidden="true">
+      {sonhos.map((s) => <img data-foto={s.id} src={s.foto} alt="" loading="lazy" style={`object-position:${s.pos}`} />)}
+      <figcaption><span data-seu></span><b data-valor-foto></b></figcaption>
+    </figure>
+    <div class="painel">
       <div class="f is-on" data-f>
         <h3 tabindex="-1">O que você quer conquistar?</h3>
-        <div class="sonhos">{sonhos.map((s) => <button type="button" data-escolhe={s.id}><img src={s.mini} alt="" loading="lazy" /><span>{s.nome}</span></button>)}</div>
+        <div class="sonhos">{sonhos.map((s) => <button type="button" data-escolhe={s.id}><img src={s.mini} alt="" loading="lazy" style={`object-position:${s.pos}`} /><span>{s.nome}</span></button>)}</div>
       </div>
       <div class="f" data-f inert>
         <h3 tabindex="-1">Quanto custa, mais ou menos?</h3>
@@ -29,13 +31,18 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
         <div class="quando">{quando.map(([id, t, d]) => <button type="button" data-quando={id}><b>{t}</b><span>{d}</span></button>)}</div>
       </div>
       <div class="f f--fim" data-f inert>
-        <h3 tabindex="-1" data-titulo></h3>
+        <h3 tabindex="-1">No consórcio, a parcela fica perto de</h3>
         <p class="parcela" data-parcela></p>
-        <p class="por" data-por></p>
-        <div class="barras">
-          <p><span>No consórcio</span><b data-total></b><i class="b b--ouro" data-b1></i></p>
-          <p><span>No financiamento</span><b data-banco></b><i class="b"><i data-b2></i><i class="b--juros" data-b3></i></i></p>
-        </div>
+        <table>
+          <thead><tr><td></td><th scope="col">Consórcio</th><th scope="col">Financiamento</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Por mês</th><td data-c="parcela"></td><td data-b="parcela"></td></tr>
+            <tr><th scope="row">Entrada</th><td>Não precisa</td><td data-b="entrada"></td></tr>
+            <tr><th scope="row">Tempo pagando</th><td data-c="tempo"></td><td data-b="tempo"></td></tr>
+            <tr><th scope="row">Quando recebe</th><td>No sorteio ou no lance</td><td>Na hora, se aprovado</td></tr>
+            <tr class="extra"><th scope="row" data-extra></th><td data-c="extra"></td><td data-b="extra"></td></tr>
+          </tbody>
+        </table>
         <p class="dica" data-dica></p>
         <div class="acoes"><Zap texto="Quero saber mais" data-final="" /><button type="button" class="bt bt--vidro" data-de-novo>Refazer</button></div>
       </div>
@@ -73,6 +80,7 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
     regua.style.setProperty("--p", `${((valor - b.min) / (b.max - b.min)) * 100}%`);
     regua.setAttribute("aria-valuetext", brl(valor));
     $("[data-valor]").textContent = brl(valor);
+    $("[data-valor-foto]").textContent = curto(valor);
     if (maior > 0) eco(1, curto(valor));
   }
   function escolhe(id: string, foco = true) {
@@ -84,16 +92,17 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
     $$("[data-foto]").forEach((f) => f.classList.toggle("is-on", f.dataset.foto === id));
     $$("[data-escolhe]").forEach((e) => e.setAttribute("aria-pressed", String(e.dataset.escolhe === id)));
     $$("[data-quando]").forEach((e) => e.setAttribute("aria-pressed", String(e.dataset.quando === quando)));
-    eco(0, sonho.nome); ir(1, foco); pintaValor();
+    $("[data-seu]").textContent = sonho.seu; eco(0, sonho.nome); ir(1, foco); pintaValor();
     document.querySelector("[data-nota]")!.textContent = nota(sonho.bem);
   }
   function resultado() {
     const c = conta(sonho.bem, valor), b = BENS[sonho.bem];
-    $("[data-titulo]").textContent = `Para ${sonho.um} de ${curto(valor)}`;
-    $("[data-por]").textContent = `por mês, em até ${tempo(b.prazo)}, sem entrada`;
-    $("[data-total]").textContent = curto(c.total); $("[data-banco]").textContent = curto(c.banco);
-    const max = Math.max(c.total, c.banco), pct = (v: number) => `${(v / max) * 100}%`;
-    $("[data-b1]").style.width = pct(c.total); $("[data-b2]").style.width = pct(valor); $("[data-b3]").style.width = pct(c.banco - valor);
+    const poe = (k: string, v: string) => ($(`[data-${k}]`).textContent = v);
+    poe('c="parcela"', brl(c.parcela)); poe('b="parcela"', brl(c.parcelaBanco));
+    poe('b="entrada"', c.entrada ? curto(c.entrada) : "Não precisa");
+    poe('c="tempo"', `até ${tempo(b.prazo)}`); poe('b="tempo"', tempo(b.mesesBanco));
+    poe("extra", `A mais que o valor ${sonho.doBem}`);
+    poe('c="extra"', curto(c.total - valor)); poe('b="extra"', curto(c.banco - valor));
     $("[data-dica]").textContent = dicas[quando][1];
     $<HTMLAnchorElement>("[data-final]").href = linkZap(`Oi Raul! Simulei no site ${sonho.um} de ${brl(valor)}. A parcela ficou perto de ${brl(c.parcela)}. Prazo que eu imagino: ${dicas[quando][0].toLowerCase()}. Queria saber mais.`);
     const el = $("[data-parcela]"), t0 = performance.now();
@@ -114,86 +123,98 @@ const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"
   addEventListener("sonho", (e) => escolhe((e as CustomEvent<string>).detail, false));
 </script>
 <style>
-  .sim { min-height: 100svh; padding: 100px var(--lado) 24px; background: linear-gradient(180deg, var(--grafite-2), var(--noite) 24%); }
+  .sim { min-height: 100svh; padding: 104px var(--lado) 28px; background: linear-gradient(180deg, #1a1a1c, var(--noite) 24%); display: grid; align-content: center; }
   .t2 { font-size: clamp(34px, 4.3vw, 68px); }
-  .lead { margin-top: 10px; }
-  .caixa { position: relative; max-width: 1340px; margin: 26px auto 0; min-height: clamp(540px, 100svh - 346px, 760px); border-radius: 40px; overflow: hidden; display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: center; padding: 20px; isolation: isolate; }
-  .fotos { position: absolute; inset: 0; z-index: -1; background: var(--grafite); }
-  .fotos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s; }
-  .fotos img.is-on { opacity: 1; }
-  .fotos::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 10, 9, 0.78), rgba(11, 10, 9, 0.2) 34%, rgba(11, 10, 9, 0.2)); }
-  .fases { list-style: none; margin: 0; padding: 0 0 0 22px; display: grid; gap: 30px; position: relative; }
-  .fases::before { content: ""; position: absolute; left: 33px; top: 24px; bottom: 24px; width: 2px; background: rgba(255, 255, 255, 0.24); }
-  .fases button { display: grid; grid-template-columns: 24px 1fr; gap: 16px; align-items: center; background: none; border: 0; padding: 0; min-height: 48px; text-align: left; font-size: 19px; font-weight: 600; line-height: 1.25; }
-  .fases button:disabled { cursor: default; color: rgba(255, 255, 255, 0.72); }
-  .fases i { position: relative; width: 24px; height: 24px; border-radius: 50%; background: #2c2925; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4); transition: background 0.3s, box-shadow 0.3s; }
-  .fases [aria-current] i { background: var(--ouro-1); box-shadow: 0 0 0 7px rgba(244, 216, 134, 0.26); }
+  .caixa { position: relative; width: 100%; max-width: 1340px; margin: 28px auto 0; min-height: clamp(540px, 100svh - 330px, 700px); border-radius: 36px; display: grid; grid-template-columns: 170px minmax(0, 4fr) minmax(0, 7fr); gap: 34px; align-items: stretch; padding: 22px 22px 22px 34px; background: #1c1b1a; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+  .fases { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px; position: relative; align-self: center; }
+  .fases::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: 24px; width: 2px; background: rgba(255, 255, 255, 0.18); }
+  .fases button { display: grid; grid-template-columns: 24px 1fr; gap: 14px; align-items: center; background: none; border: 0; padding: 0; min-height: 48px; text-align: left; font-size: 18px; font-weight: 600; line-height: 1.25; }
+  .fases button:disabled { cursor: default; color: rgba(255, 255, 255, 0.6); }
+  .fases i { position: relative; width: 24px; height: 24px; border-radius: 50%; background: #2c2925; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.36); transition: background 0.3s, box-shadow 0.3s; }
+  .fases [aria-current] i { background: var(--ouro-1); box-shadow: 0 0 0 7px rgba(244, 216, 134, 0.2); }
   .fases .feito i { background: var(--ouro-2); box-shadow: none; }
-  .fases small { display: block; font-size: 16px; font-weight: 500; color: var(--ouro-1); }
-  .painel { justify-self: center; width: min(760px, 100%); border-radius: 36px; padding: 30px 40px 32px; display: grid; align-items: center; min-height: 500px; }
+  .fases small { display: block; font-size: 15px; font-weight: 500; color: var(--ouro-1); }
+  /* a foto do sonho acompanha a pessoa até o resultado */
+  .vitrine { position: relative; border-radius: 24px; overflow: hidden; min-height: 100%; }
+  .vitrine img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.7s; }
+  .vitrine img.is-on { opacity: 1; }
+  .vitrine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(11, 10, 9, 0.82)); }
+  figcaption { position: absolute; z-index: 1; inset: auto 0 24px; display: grid; gap: 2px; font-size: 18px; padding: 0 16px; }
+  figcaption b { font-size: 34px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; }
+  [data-fase="0"] .vitrine { display: none; }
+  [data-fase="0"] .painel { grid-column: 2 / -1; }
+  .painel { display: grid; align-items: center; }
   .f { grid-area: 1 / 1; min-width: 0; display: grid; justify-items: center; opacity: 0; visibility: hidden; }
-  .f.is-on { opacity: 1; visibility: visible; animation: passa 0.55s var(--ease); }
-  @keyframes passa { from { opacity: 0; transform: translateX(26px); } }
-  h3 { font-size: clamp(26px, 2.6vw, 38px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.12; text-wrap: balance; outline: none; }
-  .sonhos { width: 100%; margin-top: 30px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
-  .sonhos button { grid-column: span 2; position: relative; height: 172px; border: 0; padding: 0; border-radius: 22px; overflow: hidden; background: #111; }
-  .sonhos button:nth-child(n + 4) { grid-column: span 3; }
-  .sonhos img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 66%; transition: scale 0.7s var(--ease); }
-  .sonhos button:hover img { scale: 1.06; }
-  .sonhos button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, transparent 35%, rgba(11, 10, 9, 0.85)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
-  .sonhos button:hover::after, .sonhos button[aria-pressed="true"]::after { box-shadow: inset 0 0 0 2px var(--ouro-1); }
-  .sonhos span { position: absolute; z-index: 1; inset: auto 0 16px; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
-  .valor { margin: 34px 0 30px; font-size: clamp(44px, 6vw, 84px); font-weight: 600; letter-spacing: -0.055em; line-height: 1; font-variant-numeric: tabular-nums; }
-  input[type="range"] { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: grab; }
+  .f.is-on { opacity: 1; visibility: visible; animation: passa 0.5s var(--ease); }
+  @keyframes passa { from { opacity: 0; transform: translateX(22px); } }
+  h3 { font-size: clamp(25px, 2.4vw, 36px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.12; text-wrap: balance; outline: none; }
+  .sonhos { width: 100%; margin-top: 30px; display: flex; gap: 12px; }
+  .sonhos button { flex: 1; min-width: 0; position: relative; height: clamp(280px, 100svh - 560px, 400px); border: 0; padding: 0; border-radius: 22px; overflow: hidden; background: #111; }
+  .sonhos img { width: 100%; height: 100%; object-fit: cover; transition: scale 0.7s var(--ease); }
+  .sonhos button:hover img { scale: 1.05; }
+  .sonhos button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, transparent 50%, rgba(11, 10, 9, 0.88)); }
+  .sonhos button:hover::after, .sonhos button[aria-pressed="true"]::after { box-shadow: inset 0 0 0 3px var(--ouro-1); }
+  .sonhos span { position: absolute; z-index: 1; inset: auto 0 20px; font-size: 20px; font-weight: 600; letter-spacing: -0.025em; }
+  .valor { margin: 34px 0 30px; font-size: clamp(44px, 5.4vw, 80px); font-weight: 600; letter-spacing: -0.055em; line-height: 1; font-variant-numeric: tabular-nums; }
+  input[type="range"] { appearance: none; -webkit-appearance: none; width: min(560px, 100%); height: 44px; margin: 0; background: none; cursor: grab; }
   input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #cf9a35, #f4d886) 0 / var(--p, 30%) 100% no-repeat, rgba(255, 255, 255, 0.2); }
   input[type="range"]::-moz-range-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #cf9a35, #f4d886) 0 / var(--p, 30%) 100% no-repeat, rgba(255, 255, 255, 0.2); }
   input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 38px; height: 38px; margin-top: -14px; border-radius: 50%; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
   input[type="range"]::-moz-range-thumb { width: 38px; height: 38px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
-  .pontas { width: 100%; display: flex; justify-content: space-between; margin: 6px 0 36px; font-size: 16px; color: var(--texto-2); }
-  .quando { width: 100%; display: grid; gap: 12px; margin-top: 32px; }
-  .quando button { min-height: 96px; border: 0; border-radius: 24px; padding: 16px 20px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); transition: background 0.25s, box-shadow 0.25s; }
-  .quando button:hover, .quando button[aria-pressed="true"] { background: rgba(244, 216, 134, 0.16); box-shadow: inset 0 0 0 2px var(--ouro-1); }
+  .pontas { width: min(560px, 100%); display: flex; justify-content: space-between; margin: 6px 0 36px; font-size: 16px; color: var(--texto-2); }
+  .quando { width: min(560px, 100%); display: grid; gap: 12px; margin-top: 30px; }
+  .quando button { min-height: 92px; border: 0; border-radius: 22px; padding: 14px 20px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); transition: background 0.25s, box-shadow 0.25s; }
+  .quando button:hover, .quando button[aria-pressed="true"] { background: rgba(244, 216, 134, 0.13); box-shadow: inset 0 0 0 2px var(--ouro-1); }
   .quando b { display: block; font-size: 21px; font-weight: 600; letter-spacing: -0.025em; }
   .quando span { font-size: 16px; color: var(--texto-2); }
-  .f--fim h3 { font-size: clamp(20px, 1.8vw, 25px); font-weight: 500; letter-spacing: -0.025em; }
-  .parcela { margin-top: 10px; padding: 0 0.06em; font-size: clamp(58px, 6.6vw, 96px); font-weight: 700; letter-spacing: -0.06em; line-height: 1.05; font-variant-numeric: tabular-nums; background: linear-gradient(170deg, #fdf0be 10%, #ecc562 50%, #cf9a35 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .por { font-size: 18px; }
-  .barras { width: 100%; display: grid; gap: 12px; margin: 20px 0 16px; }
-  .barras p { display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 17px; text-align: left; }
-  .barras b { font-weight: 600; }
-  .barras .b { grid-column: 1 / -1; display: flex; height: 12px; border-radius: 9px; overflow: hidden; }
-  .barras .b--ouro { background: var(--ouro); transition: width 0.9s var(--ease); }
-  .b i { height: 100%; background: #d8d3cc; transition: width 0.9s var(--ease); }
-  .b .b--juros { background: var(--juros); }
-  .dica { max-width: 32em; font-size: 17px; line-height: 1.5; text-wrap: balance; }
-  .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
-  .nota { max-width: 860px; margin: 16px auto 0; font-size: 14px; line-height: 1.55; color: var(--texto-3); text-wrap: pretty; }
-  .nota:empty { display: none; }
+  .f--fim h3 { font-size: clamp(18px, 1.5vw, 22px); font-weight: 500; letter-spacing: -0.025em; }
+  .parcela { padding: 0 0.06em; font-size: clamp(56px, 5.8vw, 86px); font-weight: 700; letter-spacing: -0.06em; line-height: 1.12; font-variant-numeric: tabular-nums; background: linear-gradient(170deg, #fdf0be 10%, #ecc562 50%, #cf9a35 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  table { width: 100%; margin: 14px 0 16px; border-collapse: separate; border-spacing: 0; font-size: 17px; line-height: 1.3; table-layout: fixed; }
+  th, td { padding: 10px 8px; font-weight: 500; }
+  tbody th, tbody td { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+  tbody th { color: var(--texto-2); }
+  thead th { font-size: 18px; font-weight: 600; }
+  tr > :nth-child(2) { background: rgba(244, 216, 134, 0.1); font-weight: 600; }
+  thead tr > :nth-child(2) { border-radius: 18px 18px 0 0; color: var(--ouro-1); }
+  tbody tr:last-child > :nth-child(2) { border-radius: 0 0 18px 18px; }
+  .extra td { font-size: 23px; font-weight: 700; letter-spacing: -0.035em; }
+  .extra td:nth-child(2) { color: var(--ouro-1); }
+  .extra td:last-child { color: var(--juros); }
+  .dica { max-width: 36em; font-size: 17px; line-height: 1.45; text-wrap: balance; }
+  .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
+  .acoes > :global(*) { min-height: 52px; }
+  .nota { max-width: 900px; margin: 14px auto 0; font-size: 14px; line-height: 1.5; color: var(--texto-3); text-wrap: pretty; }
   @media (min-width: 981px) and (max-height: 860px) {
-    .sim { padding-top: 90px; }
-    .t2 { font-size: 42px; }
-    .lead { margin-top: 4px; font-size: 17px; }
-    .caixa { margin-top: 16px; min-height: 500px; padding-block: 12px; }
-    .painel { min-height: 460px; padding-block: 20px; }
-    .sonhos { margin-top: 20px; }
-    .sonhos button { height: 148px; }
-    .parcela { margin-top: 2px; font-size: 72px; }
-    .barras { gap: 8px; margin: 12px 0; }
-    .acoes { margin-top: 14px; }
+    .sim { padding-top: 90px; padding-bottom: 14px; }
+    .t2 { font-size: 40px; }
+    .caixa { margin-top: 14px; min-height: 0; padding-block: 16px; }
+    .parcela { font-size: 58px; line-height: 1.05; }
+    table { margin: 6px 0 8px; font-size: 16px; }
+    th, td { padding: 6px 8px; }
+    .extra td { font-size: 20px; }
+    .dica { font-size: 16px; }
+    .acoes { margin-top: 10px; }
+    .nota { margin-top: 8px; font-size: 13px; }
   }
   @media (max-width: 980px) {
-    .caixa { grid-template-columns: minmax(0, 1fr); padding: 20px 12px 12px; border-radius: 32px; min-height: 0; align-items: start; }
-    .fases { grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0; margin-bottom: 150px; }
+    .sim { padding-top: 92px; }
+    .caixa { grid-template-columns: minmax(0, 1fr); padding: 20px 14px 22px; border-radius: 28px; min-height: 0; gap: 20px; }
+    [data-fase="0"] .painel { grid-column: auto; }
+    .fases { grid-template-columns: repeat(4, 1fr); gap: 0; align-self: start; }
     .fases::before { left: 12.5%; right: 12.5%; top: 11px; bottom: auto; width: auto; height: 2px; }
-    .fases button { grid-template-columns: 1fr; justify-items: center; align-content: start; gap: 8px; width: 100%; text-align: center; font-size: 14px; min-height: 66px; }
+    .fases button { grid-template-columns: 1fr; justify-items: center; align-content: start; gap: 8px; width: 100%; text-align: center; font-size: 14px; min-height: 62px; }
     .fases small { font-size: 13px; }
-    .fotos { bottom: auto; height: 460px; }
-    .fotos::after { background: linear-gradient(180deg, rgba(11, 10, 9, 0.7), rgba(11, 10, 9, 0.1) 40%, var(--grafite)); }
-    .caixa { background: var(--grafite); }
-    .painel { padding: 30px 18px; border-radius: 26px; min-height: 0; }
-    .sonhos { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 22px; }
-    .sonhos button, .sonhos button:nth-child(n + 4) { grid-column: auto; height: 124px; }
+    .vitrine { height: 220px; min-height: 0; border-radius: 20px; }
+    figcaption { bottom: 16px; }
+    .f:not(.is-on) { display: none; }
+    .sonhos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 20px; }
+    .sonhos button { height: 136px; }
     .sonhos button:last-child { grid-column: 1 / -1; }
-    .acoes, .acoes > * { width: 100%; }
+    .sonhos span { bottom: 14px; font-size: 18px; }
+    table { font-size: 15px; }
+    th, td { padding: 11px 5px; }
+    thead th { font-size: 14px; letter-spacing: -0.035em; padding-inline: 0; }
+    .extra td { font-size: 19px; }
+    .acoes, .acoes > :global(*) { width: 100%; }
   }
 </style>

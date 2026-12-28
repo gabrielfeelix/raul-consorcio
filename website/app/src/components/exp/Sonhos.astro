@@ -2,70 +2,56 @@
 import { sonhos } from "../../data/sonhos";
 ---
 <section class="sonhos" id="sonhos">
-  <div class="cab">
-    <h2 class="t2">A estratégia muda com o seu sonho</h2>
-    <p class="lead">Escolha o seu e veja por onde o plano começa.</p>
+  <h2 class="t2">A estratégia muda com o seu sonho</h2>
+  <div class="abas vidro" role="tablist" aria-label="Escolha o seu sonho">
+    {sonhos.map((s, i) => <button type="button" role="tab" id={`aba-${s.id}`} aria-controls={`sonho-${s.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}><img src={s.mini} alt="" loading="lazy" style={`object-position:${s.pos}`} />{s.nome}</button>)}
   </div>
-  <div class="galeria" data-galeria>
+  <div class="palco">
     {sonhos.map((s, i) => (
-      <article class:list={["painel", i === 0 && "is-on"]} data-painel>
-        <img src={s.foto} alt="" loading="lazy" style={s.pos && `object-position:${s.pos}`} />
-        <button type="button" class="abre" aria-expanded={i === 0 ? "true" : "false"} aria-controls={`sonho-${s.id}`}><span>{s.nome}</span></button>
-        <div class="dentro" id={`sonho-${s.id}`} inert={i !== 0}>
-          <h3>{s.nome}</h3>
-          <p class="frase">{s.frase}</p>
-          <ul class="vidro vidro--escuro">{s.dicas.map((d) => <li>{d}</li>)}</ul>
-          <a class="bt" href="#simular" data-sonho={s.id}>{s.botao}</a>
-        </div>
-      </article>
+      <div class:list={["sonho", i === 0 && "is-on"]} role="tabpanel" id={`sonho-${s.id}`} aria-labelledby={`aba-${s.id}`} inert={i !== 0}>
+        <img src={s.foto} alt="" loading="lazy" style={`object-position:${s.pos}`} />
+        <div class="txt"><h3>{s.frase}</h3><p>{s.dica}</p><a class="bt" href="#simular" data-sonho={s.id}>{s.botao}</a></div>
+      </div>
     ))}
   </div>
 </section>
 <script>
-  const paineis = [...document.querySelectorAll<HTMLElement>("[data-painel]")];
-  const abrir = (alvo: HTMLElement) => paineis.forEach((p) => {
-    const on = p === alvo;
-    p.classList.toggle("is-on", on);
-    p.querySelector(".abre")!.setAttribute("aria-expanded", String(on));
-    p.querySelector<HTMLElement>(".dentro")!.inert = !on;
+  const abas = [...document.querySelectorAll<HTMLElement>(".sonhos [role=tab]")], telas = [...document.querySelectorAll<HTMLElement>(".sonho")];
+  const abrir = (n: number, foco = false) => {
+    abas.forEach((a, i) => { a.setAttribute("aria-selected", String(i === n)); a.tabIndex = i === n ? 0 : -1; });
+    telas.forEach((t, i) => { t.classList.toggle("is-on", i === n); t.inert = i !== n; });
+    if (foco) abas[n].focus();
+  };
+  abas.forEach((a, i) => {
+    a.addEventListener("click", () => abrir(i));
+    a.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) abrir((i + d + abas.length) % abas.length, true); });
   });
-  paineis.forEach((p) => p.querySelector(".abre")!.addEventListener("click", () => abrir(p)));
   // o botão leva o sonho escolhido para a simulação
-  document.querySelectorAll<HTMLElement>("[data-galeria] [data-sonho]").forEach((a) =>
-    a.addEventListener("click", () => dispatchEvent(new CustomEvent("sonho", { detail: a.dataset.sonho }))));
+  document.querySelectorAll<HTMLElement>(".sonho [data-sonho]").forEach((a) => a.addEventListener("click", () => dispatchEvent(new CustomEvent("sonho", { detail: a.dataset.sonho }))));
 </script>
 <style>
-  .sonhos { min-height: 100svh; padding: 112px var(--lado) 40px; }
-  .cab { display: grid; justify-items: center; gap: 14px; margin-bottom: 32px; }
-  .cab .t2 { font-size: clamp(34px, 4.3vw, 68px); }
-  .galeria { display: flex; gap: 12px; height: clamp(500px, 100svh - 306px, 760px); max-width: 1500px; margin: auto; container-type: inline-size; }
-  .painel { position: relative; flex: 1 1 0; min-width: 0; border-radius: var(--r); overflow: hidden; background: var(--grafite); transition: flex-grow 0.8s var(--ease); }
-  .painel.is-on { flex-grow: 6.4; }
-  .painel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.62) saturate(0.85); transition: filter 0.6s; }
-  .painel.is-on img, .painel:hover img { filter: none; }
-  .painel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 12%, rgba(11, 10, 9, 0.62) 52%, rgba(11, 10, 9, 0.92) 94%); pointer-events: none; }
-  .abre { position: absolute; inset: 0; z-index: 2; border: 0; background: none; border-radius: inherit; display: flex; align-items: end; justify-content: center; padding-bottom: 32px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
-  .abre:focus-visible { outline-offset: -5px; }
-  .abre span { transition: opacity 0.3s 0.3s; }
-  .is-on .abre { pointer-events: none; }
-  .is-on .abre span { opacity: 0; transition: opacity 0.1s; }
-  .dentro { position: absolute; z-index: 3; bottom: 0; left: 50%; translate: -50% 0; width: min(54cqi, 820px); padding: 0 0 36px; display: grid; justify-items: center; opacity: 0; transition: opacity 0.15s; }
-  .is-on .dentro { opacity: 1; transition: opacity 0.5s 0.4s; }
-  h3 { font-size: clamp(44px, 5vw, 76px); font-weight: 600; letter-spacing: -0.045em; line-height: 1; }
-  .frase { margin: 12px 0 24px; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.4; text-wrap: balance; }
-  .dentro ul { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; border-radius: 24px; padding: 20px 0; margin-bottom: 24px; }
-  .dentro li { padding: 4px 20px; font-size: 16px; line-height: 1.4; display: grid; align-items: center; text-wrap: balance; }
-  .dentro li + li { box-shadow: -1px 0 0 rgba(255, 255, 255, 0.18); }
-  @media (max-width: 1020px) {
-    .galeria { flex-direction: column; height: auto; gap: 10px; }
-    .painel { flex: none; height: 92px; transition: height 0.7s var(--ease); }
-    .painel.is-on { height: 580px; }
-    .painel:not(.is-on)::after { background: rgba(11, 10, 9, 0.3); }
-    .abre { align-items: center; padding: 0; font-size: 24px; }
-    .dentro { width: 100%; padding: 0 16px 20px; }
-    .dentro ul { grid-template-columns: 1fr; padding: 6px 18px; margin-bottom: 18px; }
-    .dentro li { padding: 13px 0; }
-    .dentro li + li { box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.16); }
-    .frase { margin: 10px 0 18px; }
+  .sonhos { min-height: 100svh; padding: 104px var(--lado) 32px; display: grid; justify-items: center; align-content: center; }
+  .t2 { font-size: clamp(34px, 4.3vw, 68px); }
+  .abas { display: flex; gap: 6px; margin: 24px 0 26px; padding: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.09); }
+  .abas button { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 26px 0 7px; border: 0; border-radius: 99px; background: none; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; transition: background 0.25s, color 0.25s; }
+  .abas button:hover { background: rgba(255, 255, 255, 0.12); }
+  .abas [aria-selected="true"], .abas [aria-selected="true"]:hover { background: var(--ouro); color: var(--tinta); }
+  .abas img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
+  .palco { display: grid; width: 100%; max-width: 1280px; }
+  .sonho { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: clamp(28px, 4.5vw, 72px); align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
+  .sonho.is-on { opacity: 1; visibility: visible; transition: opacity 0.55s; }
+  .sonho > img { order: 1; width: 100%; height: clamp(360px, 100svh - 330px, 640px); object-fit: cover; border-radius: var(--r); transform: scale(1.02); transition: transform 1s var(--ease); }
+  .sonho.is-on > img { transform: none; }
+  .txt { display: grid; justify-items: center; }
+  h3 { font-size: clamp(25px, 2.7vw, 42px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.2; text-wrap: balance; }
+  .txt p { margin: 18px 0 30px; color: var(--texto-2); text-wrap: balance; max-width: 46em; }
+  @media (max-width: 900px) {
+    .sonhos { padding: 92px var(--lado) 60px; }
+    .abas { flex-wrap: wrap; justify-content: center; border-radius: 30px; }
+    .abas button { min-height: 48px; padding: 0 16px 0 6px; font-size: 16px; gap: 9px; }
+    .abas img { width: 36px; height: 36px; }
+    .sonho { grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
+    .sonho > img { order: 0; height: 270px; }
+    .txt p { margin: 12px 0 20px; }
   }
 </style>

@@ -259,3 +259,11 @@ O Gabriel recusou as 14 anteriores ("muito ruim mesmo") e descreveu a ordem das 
 - No ar: https://raul-lp-versoes.vercel.app (a raiz abre a 16).
 - Pedidos do Gabriel no mesmo dia: texto da capa bem no meio; no computador, cada seção cabe inteira na tela, abaixo do cabeçalho; o prédio desenhado saiu (cara de IA).
 - **Falta:** aprovação do Gabriel e do Raul; confirmar taxas de carro, máquina e reforma (hipóteses), os textos das dicas e o WhatsApp; tirar o `noindex` ao publicar na oficial.
+
+**Rodada 2 da `/lp/16/` (28/12), pelo retorno do Gabriel ("ficou bem melhor que os outros"):**
+- Fotos com cara de IA trocadas por fotos reais do Unsplash (`public/img/exp/`), com cor mais calma. Sobrou só o prédio, que ele gostou.
+- Raul sem as etiquetas de 8 anos e +100 clientes; "Atendimento em todo o Brasil".
+- Sonhos em abas no topo, com um texto e uma foto. Prédio acende desde o primeiro scroll e mostra mês, valor pago e situação da carta (exemplo de R$ 90 mil em 80 meses).
+- Dúvidas em conversa, com a foto do Raul inteira. Calculadora sem fundo colorido, foto do sonho até o resultado e tabela consórcio x financiamento. Contatos no rodapé.
+- **Ideia guardada:** o Raul recortado atrás de uma placa de vidro com a resposta (`Perguntas.astro` no commit `461d7df`). O Gabriel gostou da ideia, mas a luz do recorte não combinou.
+- **Ideia em aberto:** prédio em 3D (Blender). O Gabriel vai mostrar o atual ao Raul antes.
