@@ -1,0 +1,117 @@
+---
+// Cada janela é uma pessoa do grupo. A rolagem passa os meses e as luzes acendem.
+const N = 60, VOCE = 28, VEZ = 36;
+const ordem = Array.from({ length: N }, (_, i) => i).filter((i) => i !== VOCE);
+let s = 7;
+for (let i = ordem.length - 1; i > 0; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [ordem[i], ordem[j]] = [ordem[j], ordem[i]]; }
+ordem.splice(VEZ - 1, 0, VOCE);
+const mes: number[] = []; ordem.forEach((j, k) => (mes[j] = k + 1));
+const cenas = ["planta", "luminaria", "cortina", "pessoa", "estante", "cortina", "casal"];
+const falas = [
+  ["Consórcio é como um prédio.", "Cada janela é uma pessoa do grupo que quer conquistar alguma coisa."],
+  ["Todo mês, cada um paga a sua parcela.", "O dinheiro de todos, junto, forma a carta de crédito: o valor para comprar o que você quer."],
+  ["E todo mês, alguém recebe o valor inteiro.", "É a contemplação. Vem por sorteio ou por lance, uma entrada que você oferece para receber antes."],
+  ["Um dia, a luz que acende é a sua.", "Você compra à vista, negocia o preço e segue pagando as parcelas até o fim do plano."],
+  ["No fim, todo mundo recebeu.", "Sem juros de banco. O custo é a taxa de administração, o fundo de reserva, o seguro e a correção anual."],
+];
+---
+<section class="como" id="como" data-como>
+  <h2 class="so-leitor">Como funciona o consórcio</h2>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="c-planta" viewBox="0 0 60 80"><path d="M38 80V64h14v16zM45 64c-1-10-9-13-12-20 8 1 11 6 12 11 0-8 3-15 9-18 1 9-4 15-8 21z" /></symbol>
+    <symbol id="c-luminaria" viewBox="0 0 60 80"><path d="M29 0h2v22h-2zM18 34c1-8 6-12 12-12s11 4 12 12zM8 80V66h44v14z" /></symbol>
+    <symbol id="c-cortina" viewBox="0 0 60 80"><path d="M0 0h20c-1 30-6 55-12 80H0zM60 0H44c1 30 4 55 9 80h7z" /></symbol>
+    <symbol id="c-pessoa" viewBox="0 0 60 80"><path d="M31 32a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM14 80c0-19 6-28 17-28s17 9 17 28z" /></symbol>
+    <symbol id="c-estante" viewBox="0 0 60 80"><path d="M6 26h28v2H6zM9 12h4v14H9zm6 3h4v11h-4zm6-4h5v15h-5zM6 50h28v2H6zm4-12h5v12h-5zm8 3h9v9h-9z" /></symbol>
+    <symbol id="c-casal" viewBox="0 0 60 80"><path d="M20 36a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM5 80c0-17 5-26 15-26s14 7 15 26zM42 44a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM31 80c1-14 4-21 11-21s12 8 12 21z" /></symbol>
+  </svg>
+  <div class="palco">
+    <div class="falas">
+      {falas.map(([t, d], i) => <div class:list={["fala", i === 0 && "is-on"]} data-fala><h3 class="t2">{t}</h3><p class="lead">{d}</p></div>)}
+    </div>
+    <div class="predio" aria-hidden="true">
+      <p class="mes vidro vidro--escuro"><span data-mes>Mês 1</span></p>
+      <div class="topo-predio"></div>
+      <div class="fachada">
+        {Array.from({ length: N }, (_, i) => <span class:list={["jan", i === VOCE && "jan--voce"]} data-m={mes[i]}><svg><use href={`#c-${i === VOCE ? "pessoa" : cenas[(i * 5 + Math.floor(i / 12)) % cenas.length]}`} /></svg>{i === VOCE && <b>Você</b>}</span>)}
+      </div>
+      <div class="terreo"><i></i></div>
+    </div>
+  </div>
+</section>
+<script>
+  const sec = document.querySelector<HTMLElement>("[data-como]")!;
+  const falas = [...sec.querySelectorAll<HTMLElement>("[data-fala]")];
+  const janelas = [...sec.querySelectorAll<HTMLElement>(".jan")];
+  const rotulo = sec.querySelector<HTMLElement>("[data-mes]")!;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    sec.classList.add("parado");
+    janelas.forEach((j) => j.classList.add("is-on"));
+    rotulo.textContent = "Mês 60";
+  } else {
+    // [progresso, mês] em cada trecho: o mês 36 é a sua vez
+    const pontos = [[0, 0], [0.38, 0], [0.58, 34], [0.62, 36], [0.78, 38], [0.92, 60], [1, 60]];
+    let pedido = 0;
+    const pintar = () => {
+      pedido = 0;
+      const r = sec.getBoundingClientRect(), p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+      const k = Math.max(1, pontos.findIndex(([x]) => x >= p)), [x0, m0] = pontos[k - 1], [x1, m1] = pontos[k];
+      const m = Math.floor(m0 + ((m1 - m0) * (p - x0)) / (x1 - x0 || 1) + 0.001);
+      const f = p < 0.17 ? 0 : p < 0.36 ? 1 : p < 0.6 ? 2 : p < 0.8 ? 3 : 4;
+      falas.forEach((e, i) => e.classList.toggle("is-on", i === f));
+      janelas.forEach((j) => j.classList.toggle("is-on", Number(j.dataset.m) <= m));
+      sec.classList.toggle("paga", f >= 1);
+      sec.classList.toggle("sua-vez", f === 3);
+      rotulo.textContent = `Mês ${Math.max(1, m)}`;
+    };
+    const pedir = () => { pedido ||= requestAnimationFrame(pintar); };
+    addEventListener("scroll", pedir, { passive: true });
+    addEventListener("resize", pedir);
+    pintar();
+  }
+</script>
+<style>
+  .como { height: 380vh; background: linear-gradient(180deg, var(--noite), #12141d 12%, #12141d 88%, var(--grafite-2)); }
+  .palco { position: sticky; top: 0; height: 100svh; min-height: 600px; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); background: linear-gradient(180deg, transparent 40%, rgba(58, 44, 58, 0.55) 68%, rgba(150, 88, 44, 0.75) 100%); }
+  .palco::before, .palco::after { content: ""; position: absolute; bottom: 0; width: 24vw; height: 34vh; background: #14131a; clip-path: polygon(0 22%, 34% 22%, 34% 0, 66% 0, 66% 40%, 100% 40%, 100% 100%, 0 100%); }
+  .palco::before { left: 0; }
+  .palco::after { right: 0; transform: scaleX(-1); height: 26vh; }
+  .falas { display: grid; padding: clamp(108px, 15vh, 150px) var(--lado) 0; }
+  .fala { grid-area: 1 / 1; display: grid; justify-items: center; align-content: start; gap: 16px; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
+  .fala.is-on { opacity: 1; visibility: visible; transition: opacity 0.5s 0.2s; }
+  .fala .t2 { font-size: clamp(32px, 4.3vw, 66px); }
+  .lead { max-width: 36em; }
+  .predio { position: relative; z-index: 1; align-self: end; justify-self: center; width: min(1060px, 100% - 2 * var(--lado)); height: calc(100% - clamp(40px, 6vh, 70px)); display: grid; grid-template-rows: 16px minmax(0, 1fr) clamp(34px, 6vh, 58px); }
+  .topo-predio { background: #4c4640; margin: 0 -10px; border-radius: 4px 4px 0 0; }
+  .fachada { background: linear-gradient(180deg, #3b3733, #2a2724); padding: clamp(10px, 1.6vh, 18px) clamp(12px, 1.6vw, 22px); display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: clamp(9px, 1.5vh, 16px) clamp(8px, 1.1vw, 16px); }
+  .terreo { background: #161412; display: grid; justify-content: center; align-items: end; border-top: 5px solid #4c4640; }
+  .terreo i { width: 92px; height: 82%; background: linear-gradient(90deg, #f3c768 48%, #161412 48% 52%, #f3c768 52%); opacity: 0.75; }
+  .jan { position: relative; background: linear-gradient(160deg, #2b3040, #171921 60%); box-shadow: inset 0 0 0 2px #1d1b19; transition: box-shadow 0.6s; border-radius: 2px; }
+  .jan::before { content: ""; position: absolute; inset: 0; border-radius: 2px; background: linear-gradient(180deg, #ffe6a8, #f0b850 60%, #d18f2e); opacity: 0; transition: opacity 0.6s; }
+  .paga .jan:not(.is-on)::before { opacity: 0.13; }
+  .jan svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #5b3a0c; opacity: 0; transition: opacity 0.6s; }
+  .jan.is-on::before { opacity: 1; }
+  .jan.is-on svg { opacity: 0.72; }
+  .jan.is-on { box-shadow: 0 0 26px rgba(240, 184, 80, 0.4); }
+  .jan--voce { z-index: 2; outline: 2px solid var(--ouro-1); outline-offset: 3px; transition: scale 0.7s var(--ease), box-shadow 0.6s; }
+  .jan--voce b { position: absolute; left: 50%; bottom: calc(100% + 10px); translate: -50% 0; padding: 3px 14px; border-radius: 99px; background: var(--ouro-1); color: var(--tinta); font-size: 15px; font-weight: 700; line-height: 1.5; }
+  .sua-vez .jan--voce { scale: 1.45; box-shadow: 0 0 90px 22px rgba(244, 200, 100, 0.6); }
+  .sua-vez .jan--voce b { font-size: 12px; }
+    .sua-vez .jan.is-on:not(.jan--voce)::before { opacity: 0.42; }
+  .sua-vez .jan.is-on:not(.jan--voce) { box-shadow: none; }
+  .mes { position: absolute; z-index: 3; bottom: calc(clamp(34px, 6vh, 58px) - 24px); left: 50%; translate: -50% 0; padding: 10px 26px; border-radius: 99px; font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; min-width: 136px; }
+  .como.parado { height: auto; }
+  .parado .palco { position: static; height: auto; }
+  .parado .falas { gap: 40px; }
+  .parado .fala { grid-area: auto; opacity: 1; visibility: visible; }
+  .parado .predio { height: 520px; margin-top: 60px; }
+  @media (max-width: 760px) {
+    .falas { padding-top: 98px; }
+    .fala { gap: 12px; }
+    .fachada { grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(10, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+    .predio { height: calc(100% - 28px); width: calc(100% - 52px); }
+    .terreo i { width: 64px; }
+    .jan--voce b { font-size: 13px; padding: 1px 10px; bottom: calc(100% + 6px); }
+    .mes { font-size: 16px; padding: 8px 20px; }
+  }
+</style>

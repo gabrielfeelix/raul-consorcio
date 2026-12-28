@@ -1,0 +1,30 @@
+<section class="capa" id="inicio">
+  <picture>
+    <source media="(max-width: 760px)" srcset="/img/casa-cena-m.webp" />
+    <img class="capa__foto" src="/img/lp/cena-casa-noite.webp" alt="Casa moderna com as luzes acesas no começo da noite" width="2200" height="1467" fetchpriority="high" />
+  </picture>
+  <div class="capa__txt">
+    <h1 class="t1"><span>O sonho é seu.</span><span>O plano é com o Raul.</span></h1>
+    <p class="lead">Casa, carro, máquina ou reforma pelo consórcio, sem juros de banco e com alguém do seu lado até a compra.</p>
+    <div class="capa__bts"><a class="bt" href="#simular">Simular meu sonho</a><a class="bt bt--vidro" href="#raul">Conhecer o Raul</a></div>
+  </div>
+</section>
+<style>
+  picture { position: absolute; inset: 0; }
+  .capa { height: 100svh; min-height: 640px; overflow: hidden; display: grid; justify-items: center; align-items: start; }
+  .capa__foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 100%; animation: chega 2.4s var(--ease) both; transform-origin: 70% 80%; }
+  .capa::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 58% 44% at 50% 34%, rgba(11, 10, 9, 0.74), transparent 75%), linear-gradient(180deg, rgba(11, 10, 9, 0.6), rgba(11, 10, 9, 0.12) 55%, transparent 74%, var(--noite) 100%); }
+  .capa__txt { position: relative; z-index: 1; padding: clamp(116px, 15.5svh, 180px) var(--lado) 0; display: grid; justify-items: center; }
+  .t1 span { display: block; text-wrap: balance; }
+  .t1 { text-shadow: 0 2px 40px rgba(0, 0, 0, 0.45); }
+  .lead { margin-top: 24px; max-width: 34em; color: #fff; text-shadow: 0 1px 18px rgba(0, 0, 0, 0.85); }
+  .capa__bts { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
+  @keyframes chega { from { transform: scale(1.08); filter: brightness(0.45); } }
+  @media (max-width: 760px) {
+    .capa__txt { padding-top: 112px; }
+    .capa__foto { object-position: 62% 100%; }
+    .capa::after { background: linear-gradient(180deg, rgba(11, 10, 9, 0.78), rgba(11, 10, 9, 0.5) 50%, transparent 78%, var(--noite) 100%); }
+    .lead { margin-top: 18px; }
+    .capa__bts { margin-top: 26px; }
+  }
+</style>

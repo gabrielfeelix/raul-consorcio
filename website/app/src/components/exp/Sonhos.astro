@@ -1,0 +1,71 @@
+---
+import { sonhos } from "../../data/sonhos";
+---
+<section class="sonhos" id="sonhos">
+  <div class="cab">
+    <h2 class="t2">A estratégia muda com o seu sonho</h2>
+    <p class="lead">Escolha o seu e veja por onde o plano começa.</p>
+  </div>
+  <div class="galeria" data-galeria>
+    {sonhos.map((s, i) => (
+      <article class:list={["painel", i === 0 && "is-on"]} data-painel>
+        <img src={s.foto} alt="" loading="lazy" style={s.pos && `object-position:${s.pos}`} />
+        <button type="button" class="abre" aria-expanded={i === 0 ? "true" : "false"} aria-controls={`sonho-${s.id}`}><span>{s.nome}</span></button>
+        <div class="dentro" id={`sonho-${s.id}`} inert={i !== 0}>
+          <h3>{s.nome}</h3>
+          <p class="frase">{s.frase}</p>
+          <ul class="vidro vidro--escuro">{s.dicas.map((d) => <li>{d}</li>)}</ul>
+          <a class="bt" href="#simular" data-sonho={s.id}>{s.botao}</a>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>
+<script>
+  const paineis = [...document.querySelectorAll<HTMLElement>("[data-painel]")];
+  const abrir = (alvo: HTMLElement) => paineis.forEach((p) => {
+    const on = p === alvo;
+    p.classList.toggle("is-on", on);
+    p.querySelector(".abre")!.setAttribute("aria-expanded", String(on));
+    p.querySelector<HTMLElement>(".dentro")!.inert = !on;
+  });
+  paineis.forEach((p) => p.querySelector(".abre")!.addEventListener("click", () => abrir(p)));
+  // o botão leva o sonho escolhido para a simulação
+  document.querySelectorAll<HTMLElement>("[data-galeria] [data-sonho]").forEach((a) =>
+    a.addEventListener("click", () => dispatchEvent(new CustomEvent("sonho", { detail: a.dataset.sonho }))));
+</script>
+<style>
+  .sonhos { padding: clamp(80px, 12vh, 140px) var(--lado); }
+  .cab { display: grid; justify-items: center; gap: 18px; margin-bottom: clamp(36px, 6vh, 60px); }
+  .cab .t2 { max-width: 14em; }
+  .galeria { display: flex; gap: 12px; height: clamp(560px, 74vh, 720px); max-width: 1500px; margin: auto; container-type: inline-size; }
+  .painel { position: relative; flex: 1 1 0; min-width: 0; border-radius: var(--r); overflow: hidden; background: var(--grafite); transition: flex-grow 0.8s var(--ease); }
+  .painel.is-on { flex-grow: 6.4; }
+  .painel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.62) saturate(0.85); transition: filter 0.6s; }
+  .painel.is-on img, .painel:hover img { filter: none; }
+  .painel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 12%, rgba(11, 10, 9, 0.62) 52%, rgba(11, 10, 9, 0.92) 94%); pointer-events: none; }
+  .abre { position: absolute; inset: 0; z-index: 2; border: 0; background: none; border-radius: inherit; display: flex; align-items: end; justify-content: center; padding-bottom: 32px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .abre:focus-visible { outline-offset: -5px; }
+  .abre span { transition: opacity 0.3s 0.3s; }
+  .is-on .abre { pointer-events: none; }
+  .is-on .abre span { opacity: 0; transition: opacity 0.1s; }
+  .dentro { position: absolute; z-index: 3; bottom: 0; left: 50%; translate: -50% 0; width: min(54cqi, 820px); padding: 0 0 36px; display: grid; justify-items: center; opacity: 0; transition: opacity 0.15s; }
+  .is-on .dentro { opacity: 1; transition: opacity 0.5s 0.4s; }
+  h3 { font-size: clamp(44px, 5vw, 76px); font-weight: 600; letter-spacing: -0.045em; line-height: 1; }
+  .frase { margin: 12px 0 24px; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.4; text-wrap: balance; }
+  .dentro ul { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; border-radius: 24px; padding: 20px 0; margin-bottom: 24px; }
+  .dentro li { padding: 4px 20px; font-size: 16px; line-height: 1.4; display: grid; align-items: center; text-wrap: balance; }
+  .dentro li + li { box-shadow: -1px 0 0 rgba(255, 255, 255, 0.18); }
+  @media (max-width: 1020px) {
+    .galeria { flex-direction: column; height: auto; gap: 10px; }
+    .painel { flex: none; height: 92px; transition: height 0.7s var(--ease); }
+    .painel.is-on { height: 580px; }
+    .painel:not(.is-on)::after { background: rgba(11, 10, 9, 0.3); }
+    .abre { align-items: center; padding: 0; font-size: 24px; }
+    .dentro { width: 100%; padding: 0 16px 20px; }
+    .dentro ul { grid-template-columns: 1fr; padding: 6px 18px; margin-bottom: 18px; }
+    .dentro li { padding: 13px 0; }
+    .dentro li + li { box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.16); }
+    .frase { margin: 10px 0 18px; }
+  }
+</style>

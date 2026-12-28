@@ -1,0 +1,30 @@
+---
+import Zap from "../lp/Zap.astro";
+import { INSTAGRAM } from "../../data/site";
+---
+<section class="fim">
+  <picture><source media="(max-width: 760px)" srcset="/img/b-hero-m.webp" /><img class="fim__foto" src="/img/b-hero.webp" alt="Família chegando em casa no fim da tarde, com as luzes acesas" loading="lazy" /></picture>
+  <div class="fim__txt">
+    <h2 class="t2">Quando quiser, é só chamar.</h2>
+    <p class="lead">Uma conversa para entender o seu momento. Sem pressa e sem compromisso.</p>
+    <Zap texto="Chamar o Raul no WhatsApp" />
+  </div>
+  <footer class="vidro vidro--escuro">
+    <img src="/marca/horizontal-dourado-negativo.svg" alt="Raul Carvalho Consórcios" width="172" height="41" loading="lazy" />
+    <p>Consórcio é regulado pelo Banco Central do Brasil. Os valores desta página são estimativas e não são oferta. © {new Date().getFullYear()}</p>
+    <nav aria-label="Rodapé"><a href={INSTAGRAM} target="_blank" rel="noopener">Instagram</a><a href="/privacidade/">Privacidade</a></nav>
+  </footer>
+</section>
+<style>
+  picture { position: absolute; inset: 0; }
+  .fim { min-height: max(100svh, 56vw + 300px); display: grid; grid-template: 1fr auto / minmax(0, 1fr); justify-items: center; padding: 0 var(--lado) 24px; overflow: hidden; isolation: isolate; }
+  .fim__foto { position: absolute; inset: auto 0 0; z-index: -2; width: 100%; height: max(56.3vw, 70%); object-fit: cover; object-position: 60% 100%; -webkit-mask-image: linear-gradient(180deg, transparent, #000 34%); mask-image: linear-gradient(180deg, transparent, #000 34%); }
+  .fim::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 80%, rgba(11, 10, 9, 0.5)); }
+  .fim__txt { padding: clamp(80px, 11vh, 130px) 0 60px; display: grid; justify-items: center; align-content: start; }
+  .lead { margin: 20px 0 32px; color: #efebe5; }
+  footer { width: 100%; max-width: 1340px; border-radius: 30px; padding: 22px 30px; display: grid; grid-template-columns: 1fr minmax(0, 2fr) 1fr; gap: 28px; align-items: center; font-size: 14px; color: #e2ddd6; }
+  footer nav { display: flex; gap: 22px; justify-self: end; font-size: 16px; font-weight: 500; }
+  footer a:hover { color: var(--ouro-1); }
+  @media (max-width: 760px) { .fim { min-height: 1080px; } .fim__foto { height: 560px; bottom: 130px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 26%, #000 72%, transparent); mask-image: linear-gradient(180deg, transparent, #000 26%, #000 72%, transparent); } }
+  @media (max-width: 860px) { footer { grid-template-columns: 1fr; justify-items: center; gap: 18px; padding: 26px 20px; } footer nav { justify-self: center; } footer nav a { padding: 8px; } }
+</style>

@@ -1,0 +1,51 @@
+---
+import Zap from "../lp/Zap.astro";
+const qs = [
+  ["Como é fazer com você?", "Começa com uma conversa, sem compromisso. Eu entendo o que você quer e quanto cabe no seu mês, comparo as administradoras e te explico tudo antes de assinar. Depois acompanho os sorteios e os lances com você, até a compra."],
+  ["Demora muito?", "Depende da estratégia. Só pelo sorteio, ninguém sabe a data. Com um lance planejado, dá para ter mais controle sobre quando receber."],
+  ["Quanto custa de verdade?", "Não tem juros. Você paga a taxa de administração, o fundo de reserva, o seguro e a correção anual da carta. Eu mostro cada um, no seu caso, antes de qualquer assinatura."],
+  ["Posso usar o FGTS?", "Em imóvel residencial, sim, dentro das regras da Caixa: para dar lance, completar a compra ou abater parcelas. Eu confiro com você se o seu caso se enquadra."],
+  ["É seguro?", "O consórcio é regulado e fiscalizado pelo Banco Central. Eu trabalho só com administradoras autorizadas."],
+  ["E depois que eu receber?", "Você compra à vista e já usa o bem. As parcelas seguem até o fim do plano e, no imóvel, ele fica como garantia até a última."],
+  ["Serve para mim?", "Se você precisa do bem amanhã, ou se a parcela vai apertar o seu mês, provavelmente não. E eu te digo isso logo na primeira conversa."],
+];
+---
+<section class="duv" id="duvidas">
+  <div class="fundo" aria-hidden="true"></div>
+  <h2 class="t2">Pode perguntar</h2>
+  <p class="lead">Toque em uma dúvida e o Raul responde.</p>
+  <div class="cena">
+    <img src="/img/lp/raul-corte.webp" alt="Raul Carvalho sorrindo" width="900" height="625" loading="lazy" />
+    <div class="resp vidro vidro--escuro" aria-live="polite">
+      {qs.map(([p, r], i) => <div class:list={["r", i === 0 && "is-on"]} data-r><h3>{p}</h3><p>{r}</p></div>)}
+    </div>
+  </div>
+  <div class="chips" role="group" aria-label="Dúvidas">
+    {qs.map(([p], i) => <button type="button" aria-pressed={i === 0 ? "true" : "false"} data-q>{p}</button>)}
+  </div>
+  <Zap class="bt--vidro" texto="Perguntar outra coisa" msg="Oi Raul! Vim pelo site e fiquei com uma dúvida sobre consórcio:" />
+</section>
+<script>
+  const q = [...document.querySelectorAll<HTMLElement>("[data-q]")], r = [...document.querySelectorAll<HTMLElement>("[data-r]")];
+  q.forEach((b, i) => b.addEventListener("click", () => {
+    q.forEach((x, k) => x.setAttribute("aria-pressed", String(k === i)));
+    r.forEach((x, k) => x.classList.toggle("is-on", k === i));
+  }));
+</script>
+<style>
+  .duv { overflow: hidden; padding: clamp(100px, 12vh, 130px) var(--lado) clamp(90px, 13vh, 150px); background: radial-gradient(ellipse 44% 42% at 50% 34%, rgba(221, 176, 69, 0.24), transparent 75%), var(--grafite-2); display: grid; justify-items: center; isolation: isolate; }
+  .fundo { position: absolute; inset: -80px; z-index: -1; opacity: 0.4; background: url("/img/lp/raul-cafe.webp") 50% 22% / cover; filter: blur(60px) brightness(0.5) saturate(1.1) sepia(0.35); -webkit-mask-image: radial-gradient(ellipse 62% 56% at 50% 46%, #000 20%, transparent 78%); mask-image: radial-gradient(ellipse 62% 56% at 50% 46%, #000 20%, transparent 78%); }
+  .lead { margin-top: 16px; }
+  .cena { position: relative; width: min(860px, 100%); margin-top: 12px; display: grid; justify-items: center; }
+  .cena img { width: min(600px, 100%); height: auto; }
+  .resp { z-index: 1; width: 100%; margin-top: -76px; border-radius: var(--r); padding: 28px clamp(24px, 5vw, 64px) 32px; display: grid; align-items: center; }
+  .r { grid-area: 1 / 1; opacity: 0; visibility: hidden; transform: translateY(8px); }
+  .r.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.45s, transform 0.45s var(--ease); }
+  h3 { font-size: clamp(24px, 2.3vw, 32px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.2; color: var(--ouro-1); }
+  .r p { margin-top: 12px; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.55; text-wrap: pretty; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 900px; margin: 26px 0 40px; }
+  .chips button { min-height: 50px; padding: 0 24px; border: 0; border-radius: 99px; font-size: 16px; font-weight: 500; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); transition: background 0.25s, color 0.25s; }
+  .chips button:hover { background: rgba(255, 255, 255, 0.17); }
+  .chips button[aria-pressed="true"] { background: var(--ouro); color: var(--tinta); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 250, 228, 0.75); }
+  @media (max-width: 760px) { .resp { margin-top: -36px; padding: 26px 20px 28px; } .chips { gap: 8px; } .chips button { padding: 0 17px; font-size: 15px; min-height: 46px; } }
+</style>

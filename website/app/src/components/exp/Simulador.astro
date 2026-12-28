@@ -1,0 +1,185 @@
+---
+import { sonhos } from "../../data/sonhos";
+import Zap from "../lp/Zap.astro";
+const fases = ["Sonho", "Valor", "Tempo", "Seu plano"];
+const quando = [["logo", "O quanto antes", "Tenho ou consigo juntar uma entrada"], ["anos", "Em alguns anos", "Quero me organizar para isso"], ["calma", "Sem pressa", "Prefiro a parcela tranquila"]];
+---
+<section class="sim" id="simular">
+  <h2 class="t2">Quanto custa o seu sonho por mês?</h2>
+  <p class="lead">Três toques e você vê a parcela. Sem cadastro.</p>
+  <div class="caixa" data-sim data-fase="0">
+    <div class="fotos" aria-hidden="true">{sonhos.map((s, i) => <img class:list={[i === 0 && "is-on"]} data-foto={s.id} src={s.cena ?? s.foto} alt="" loading="lazy" style={s.pos && `object-position:${s.pos}`} />)}</div>
+    <ol class="fases">
+      {fases.map((f, i) => <li><button type="button" data-ir={i} disabled={i > 0} aria-current={i === 0 ? "step" : undefined}><i></i><span>{f}<small data-eco={i}></small></span></button></li>)}
+    </ol>
+    <div class="painel vidro vidro--escuro">
+      <div class="f is-on" data-f>
+        <h3 tabindex="-1">O que você quer conquistar?</h3>
+        <div class="sonhos">{sonhos.map((s) => <button type="button" data-escolhe={s.id}><img src={s.mini} alt="" loading="lazy" /><span>{s.nome}</span></button>)}</div>
+      </div>
+      <div class="f" data-f inert>
+        <h3 tabindex="-1">Quanto custa, mais ou menos?</h3>
+        <output class="valor" for="regua" data-valor></output>
+        <input id="regua" type="range" aria-label="Valor do sonho" data-regua />
+        <p class="pontas"><span data-min></span><span data-max></span></p>
+        <button type="button" class="bt" data-segue>Continuar</button>
+      </div>
+      <div class="f" data-f inert>
+        <h3 tabindex="-1">Para quando você quer?</h3>
+        <div class="quando">{quando.map(([id, t, d]) => <button type="button" data-quando={id}><b>{t}</b><span>{d}</span></button>)}</div>
+      </div>
+      <div class="f f--fim" data-f inert>
+        <h3 tabindex="-1" data-titulo></h3>
+        <p class="parcela" data-parcela></p>
+        <p class="por" data-por></p>
+        <div class="barras">
+          <p><span>No consórcio</span><b data-total></b><i class="b b--ouro" data-b1></i></p>
+          <p><span>No financiamento</span><b data-banco></b><i class="b"><i data-b2></i><i class="b--juros" data-b3></i></i></p>
+        </div>
+        <p class="dica" data-dica></p>
+        <div class="acoes"><Zap texto="Quero saber mais" data-final="" /><button type="button" class="bt bt--vidro" data-de-novo>Refazer</button></div>
+      </div>
+    </div>
+  </div>
+  <p class="nota" data-nota></p>
+</section>
+<script>
+  import { sonhos } from "../../data/sonhos";
+  import { BENS, conta, brl, curto, tempo, nota } from "../../scripts/lp/conta";
+  import { linkZap } from "../../scripts/lp/zap";
+  const cx = document.querySelector<HTMLElement>("[data-sim]")!;
+  const $ = <T extends HTMLElement>(s: string) => cx.querySelector<T>(s)!;
+  const $$ = <T extends HTMLElement>(s: string) => [...cx.querySelectorAll<T>(s)];
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const regua = $<HTMLInputElement>("[data-regua]"), telas = $$("[data-f]"), passos = $$<HTMLButtonElement>("[data-ir]");
+  const dicas: Record<string, [string, string]> = {
+    logo: ["O quanto antes", "Para receber antes, o caminho é o lance. O Raul vê com você quanto oferecer, sem prometer data."],
+    anos: ["Em alguns anos", "Você entra agora, concorre todo mês e junta para dar um lance na hora certa."],
+    calma: ["Sem pressa", "Você concorre no sorteio todo mês, com a parcela no seu ritmo."],
+  };
+  let sonho = sonhos[0], valor = BENS.casa.inicio, quando = "", fase = 0, maior = 0, quadro = 0;
+
+  const eco = (i: number, t: string) => ($(`[data-eco="${i}"]`).textContent = t);
+  function ir(n: number, foco = true) {
+    fase = n; maior = Math.max(maior, n); cx.dataset.fase = String(n);
+    telas.forEach((t, i) => { t.classList.toggle("is-on", i === n); t.inert = i !== n; });
+    passos.forEach((b, i) => { b.disabled = i > maior; b.classList.toggle("feito", i < n); i === n ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"); });
+    if (n === 3) resultado();
+    if (foco) telas[n].querySelector("h3")!.focus({ preventScroll: true });
+  }
+  function pintaValor() {
+    const b = BENS[sonho.bem];
+    regua.style.setProperty("--p", `${((valor - b.min) / (b.max - b.min)) * 100}%`);
+    regua.setAttribute("aria-valuetext", brl(valor));
+    $("[data-valor]").textContent = brl(valor);
+    if (maior > 0) eco(1, curto(valor));
+  }
+  function escolhe(id: string, foco = true) {
+    const novo = sonhos.find((s) => s.id === id)!;
+    if (novo !== sonho || maior === 0) { sonho = novo; valor = BENS[sonho.bem].inicio; quando = ""; maior = 0; eco(2, ""); }
+    const b = BENS[sonho.bem];
+    Object.assign(regua, { min: String(b.min), max: String(b.max), step: String(b.passo) }); regua.value = String(valor);
+    $("[data-min]").textContent = curto(b.min); $("[data-max]").textContent = curto(b.max);
+    $$("[data-foto]").forEach((f) => f.classList.toggle("is-on", f.dataset.foto === id));
+    $$("[data-escolhe]").forEach((e) => e.setAttribute("aria-pressed", String(e.dataset.escolhe === id)));
+    $$("[data-quando]").forEach((e) => e.setAttribute("aria-pressed", String(e.dataset.quando === quando)));
+    eco(0, sonho.nome); ir(1, foco); pintaValor();
+    document.querySelector("[data-nota]")!.textContent = nota(sonho.bem);
+  }
+  function resultado() {
+    const c = conta(sonho.bem, valor), b = BENS[sonho.bem];
+    $("[data-titulo]").textContent = `Para ${sonho.um} de ${curto(valor)}`;
+    $("[data-por]").textContent = `por mês, em até ${tempo(b.prazo)}, sem entrada`;
+    $("[data-total]").textContent = curto(c.total); $("[data-banco]").textContent = curto(c.banco);
+    const max = Math.max(c.total, c.banco), pct = (v: number) => `${(v / max) * 100}%`;
+    $("[data-b1]").style.width = pct(c.total); $("[data-b2]").style.width = pct(valor); $("[data-b3]").style.width = pct(c.banco - valor);
+    $("[data-dica]").textContent = dicas[quando][1];
+    $<HTMLAnchorElement>("[data-final]").href = linkZap(`Oi Raul! Simulei no site ${sonho.um} de ${brl(valor)}. A parcela ficou perto de ${brl(c.parcela)}. Prazo que eu imagino: ${dicas[quando][0].toLowerCase()}. Queria saber mais.`);
+    const el = $("[data-parcela]"), t0 = performance.now();
+    cancelAnimationFrame(quadro);
+    const sobe = (t: number) => { const k = calmo ? 1 : Math.min(1, (t - t0) / 900), e = 1 - (1 - k) ** 4; el.textContent = brl(Math.round(c.parcela * e)); if (k < 1) quadro = requestAnimationFrame(sobe); };
+    sobe(t0);
+  }
+  $$("[data-escolhe]").forEach((b) => b.addEventListener("click", () => escolhe(b.dataset.escolhe!)));
+  regua.addEventListener("input", () => { valor = Number(regua.value); pintaValor(); });
+  $("[data-segue]").addEventListener("click", () => ir(2));
+  $$("[data-quando]").forEach((b) => b.addEventListener("click", () => {
+    quando = b.dataset.quando!; eco(2, dicas[quando][0]);
+    $$("[data-quando]").forEach((e) => e.setAttribute("aria-pressed", String(e === b)));
+    ir(3);
+  }));
+  passos.forEach((b, i) => b.addEventListener("click", () => ir(i)));
+  $("[data-de-novo]").addEventListener("click", () => { maior = 0; [0, 1, 2].forEach((i) => eco(i, "")); ir(0); });
+  addEventListener("sonho", (e) => escolhe((e as CustomEvent<string>).detail, false));
+</script>
+<style>
+  .sim { padding: clamp(90px, 13vh, 150px) var(--lado) 80px; background: linear-gradient(180deg, var(--grafite-2), var(--noite) 24%); }
+  .lead { margin-top: 16px; }
+  .caixa { position: relative; max-width: 1340px; margin: clamp(36px, 6vh, 56px) auto 0; min-height: 700px; border-radius: 40px; overflow: hidden; display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: center; padding: 32px; isolation: isolate; }
+  .fotos { position: absolute; inset: 0; z-index: -1; background: var(--grafite); }
+  .fotos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s; }
+  .fotos img.is-on { opacity: 1; }
+  .fotos::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 10, 9, 0.78), rgba(11, 10, 9, 0.2) 34%, rgba(11, 10, 9, 0.2)); }
+  .fases { list-style: none; margin: 0; padding: 0 0 0 10px; display: grid; gap: 34px; position: relative; }
+  .fases::before { content: ""; position: absolute; left: 21px; top: 24px; bottom: 24px; width: 2px; background: rgba(255, 255, 255, 0.24); }
+  .fases button { display: grid; grid-template-columns: 24px 1fr; gap: 16px; align-items: center; background: none; border: 0; padding: 0; min-height: 48px; text-align: left; font-size: 19px; font-weight: 600; line-height: 1.25; }
+  .fases button:disabled { cursor: default; color: rgba(255, 255, 255, 0.72); }
+  .fases i { position: relative; width: 24px; height: 24px; border-radius: 50%; background: #2c2925; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4); transition: background 0.3s, box-shadow 0.3s; }
+  .fases [aria-current] i { background: var(--ouro-1); box-shadow: 0 0 0 7px rgba(244, 216, 134, 0.26); }
+  .fases .feito i { background: var(--ouro-2); box-shadow: none; }
+  .fases small { display: block; font-size: 16px; font-weight: 500; color: var(--ouro-1); }
+  .painel { justify-self: center; width: min(760px, 100%); border-radius: 36px; padding: 44px 44px 46px; display: grid; align-items: center; min-height: 560px; }
+  .f { grid-area: 1 / 1; min-width: 0; display: grid; justify-items: center; opacity: 0; visibility: hidden; }
+  .f.is-on { opacity: 1; visibility: visible; animation: passa 0.55s var(--ease); }
+  @keyframes passa { from { opacity: 0; transform: translateX(26px); } }
+  h3 { font-size: clamp(26px, 2.6vw, 38px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.12; text-wrap: balance; outline: none; }
+  .sonhos { width: 100%; margin-top: 30px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .sonhos button { grid-column: span 2; position: relative; height: 172px; border: 0; padding: 0; border-radius: 22px; overflow: hidden; background: #111; }
+  .sonhos button:nth-child(n + 4) { grid-column: span 3; }
+  .sonhos img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 66%; transition: scale 0.7s var(--ease); }
+  .sonhos button:hover img { scale: 1.06; }
+  .sonhos button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, transparent 35%, rgba(11, 10, 9, 0.85)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+  .sonhos button:hover::after, .sonhos button[aria-pressed="true"]::after { box-shadow: inset 0 0 0 2px var(--ouro-1); }
+  .sonhos span { position: absolute; z-index: 1; inset: auto 0 16px; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+  .valor { margin: 34px 0 30px; font-size: clamp(44px, 6vw, 84px); font-weight: 600; letter-spacing: -0.055em; line-height: 1; font-variant-numeric: tabular-nums; }
+  input[type="range"] { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: grab; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #cf9a35, #f4d886) 0 / var(--p, 30%) 100% no-repeat, rgba(255, 255, 255, 0.2); }
+  input[type="range"]::-moz-range-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #cf9a35, #f4d886) 0 / var(--p, 30%) 100% no-repeat, rgba(255, 255, 255, 0.2); }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 38px; height: 38px; margin-top: -14px; border-radius: 50%; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+  input[type="range"]::-moz-range-thumb { width: 38px; height: 38px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+  .pontas { width: 100%; display: flex; justify-content: space-between; margin: 6px 0 36px; font-size: 16px; color: var(--texto-2); }
+  .quando { width: 100%; display: grid; gap: 12px; margin-top: 32px; }
+  .quando button { min-height: 96px; border: 0; border-radius: 24px; padding: 16px 20px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); transition: background 0.25s, box-shadow 0.25s; }
+  .quando button:hover, .quando button[aria-pressed="true"] { background: rgba(244, 216, 134, 0.16); box-shadow: inset 0 0 0 2px var(--ouro-1); }
+  .quando b { display: block; font-size: 21px; font-weight: 600; letter-spacing: -0.025em; }
+  .quando span { font-size: 16px; color: var(--texto-2); }
+  .f--fim h3 { font-size: clamp(20px, 1.8vw, 25px); font-weight: 500; letter-spacing: -0.025em; }
+  .parcela { margin-top: 10px; padding: 0 0.06em; font-size: clamp(58px, 7.6vw, 108px); font-weight: 700; letter-spacing: -0.06em; line-height: 1.05; font-variant-numeric: tabular-nums; background: linear-gradient(170deg, #fdf0be 10%, #ecc562 50%, #cf9a35 92%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .por { font-size: 18px; }
+  .barras { width: 100%; display: grid; gap: 16px; margin: 28px 0 22px; }
+  .barras p { display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 17px; text-align: left; }
+  .barras b { font-weight: 600; }
+  .barras .b { grid-column: 1 / -1; display: flex; height: 12px; border-radius: 9px; overflow: hidden; }
+  .barras .b--ouro { background: var(--ouro); transition: width 0.9s var(--ease); }
+  .b i { height: 100%; background: #d8d3cc; transition: width 0.9s var(--ease); }
+  .b .b--juros { background: var(--juros); }
+  .dica { max-width: 32em; font-size: 17px; line-height: 1.5; text-wrap: balance; }
+  .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
+  .nota { max-width: 860px; margin: 24px auto 0; font-size: 14px; line-height: 1.55; color: var(--texto-3); text-wrap: pretty; }
+  .nota:empty { display: none; }
+  @media (max-width: 980px) {
+    .caixa { grid-template-columns: minmax(0, 1fr); padding: 20px 12px 12px; border-radius: 32px; min-height: 0; align-items: start; }
+    .fases { grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0; margin-bottom: 150px; }
+    .fases::before { left: 12.5%; right: 12.5%; top: 11px; bottom: auto; width: auto; height: 2px; }
+    .fases button { grid-template-columns: 1fr; justify-items: center; align-content: start; gap: 8px; width: 100%; text-align: center; font-size: 14px; min-height: 66px; }
+    .fases small { font-size: 13px; }
+    .fotos { bottom: auto; height: 460px; }
+    .fotos::after { background: linear-gradient(180deg, rgba(11, 10, 9, 0.7), rgba(11, 10, 9, 0.1) 40%, var(--grafite)); }
+    .caixa { background: var(--grafite); }
+    .painel { padding: 30px 18px; border-radius: 26px; min-height: 0; }
+    .sonhos { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 22px; }
+    .sonhos button, .sonhos button:nth-child(n + 4) { grid-column: auto; height: 124px; }
+    .sonhos button:last-child { grid-column: 1 / -1; }
+    .acoes, .acoes > * { width: 100%; }
+  }
+</style>
