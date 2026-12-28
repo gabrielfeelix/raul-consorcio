@@ -217,11 +217,11 @@ Aprovado pelo Gabriel: logo A (Cinzel) e a home reorganizada. No ar em raul-plat
 
 **Depende do Gabriel/Raul:** acesso ao Supabase, confirmação das regras de 18/12, número do WhatsApp, fotos dos prêmios e as 11 fotos da LP.
 
-## Rodada 27/12 — LP em preto e dourado, 9 versões (4 a 12)
+## Rodada 27/12 — LP em preto e dourado, 12 versões (4 a 15)
 
 O Raul odeia fundo vermelho. A primeira leva (partículas, luz na foto e 3D) foi **recusada pelo Gabriel**: "culto alienígena", "textura credo", "cara de IA". Foi apagada (está no commit `1ce67b4`). Não voltar a efeito, 3D nem brilho.
 
-A segunda leva é foto real, cor chapada (preto, branco e `#edb83d`), Montserrat, texto curto e uma ferramenta útil já na primeira tela. No ar em https://raul-lp-versoes.vercel.app (`/lp/4/` até `/lp/12/`; a raiz abre a 10), projeto `raul-lp-versoes` no escopo `freela1`. A conta `gabrielbarbosa-8923`, dona do `raul-consorcio-modelos` e do `raul-consorcio-v3`, não está logada na CLI: para publicar na oficial, logar nela ou mudar o projeto de conta. **A LP oficial (`raul-consorcio-v3`) não mudou.**
+A segunda leva é foto real, cor chapada (preto, branco e `#edb83d`), Montserrat, texto curto e uma ferramenta útil já na primeira tela. No ar em https://raul-lp-versoes.vercel.app (`/lp/4/` até `/lp/15/`; a raiz abre a 13), projeto `raul-lp-versoes` no escopo `freela1`. A conta `gabrielbarbosa-8923`, dona do `raul-consorcio-modelos` e do `raul-consorcio-v3`, não está logada na CLI: para publicar na oficial, logar nela ou mudar o projeto de conta. **A LP oficial (`raul-consorcio-v3`) não mudou.**
 
 - **4, Quanto fica por mês:** simulador sobre a foto (casa, carro, máquina, reforma), total do consórcio contra o do banco, como funciona, Raul.
 - **5, Oi, eu sou o Raul:** a pessoa completa a frase ("Quero comprar uma casa de uns R$ 300 mil...") e recebe a resposta na hora. Depois "Às vezes eu digo não".
@@ -232,6 +232,11 @@ A segunda leva é foto real, cor chapada (preto, branco e `#edb83d`), Montserrat
 **Versões 11 e 12, com cara de LP brasileira** (a 10 não foi aprovada; ele pediu referências de Framer e Shopify, tipo advocacia e produto, em preto e dourado). Estilo comum em `styles/premium.css`:
 - `/lp/11/` "Escritório": Raul de terno, barra de simulação na abertura, faixa dourada de números, cartões com foto e preço, tabela consórcio x financiamento. Refs: Ashford Law, Attorn e Veritas (Framer).
 - `/lp/12/` "Loja": página de produto em que a carta é o produto ("240x de R$ 1.625 sem juros"), com fotos, opções, vitrine, contas lado a lado e barra de compra fixa. Refs: Aureon Gold (Framer), Gravity Gold (Shopify).
+
+**Versões 13, 14 e 15, para ler (28/12):** o Gabriel achou que a 10 e as seguintes "parecem loja, cheias de imagem" e pediu para olhar o que consultores de consórcio fazem e voltar à lógica da LP antiga: capa com uma frase, quem é, como funciona, simulação, vídeos, dúvidas, final. Foco em leitura, 2 a 3 fotos por página e **um** efeito de rolagem em cada. Refs: DOCS Consórcios, Sérgio Bonfim (freel.com.br), Lance Consórcio, LARYA. Estilo em `styles/leitura.css` (importa o `premium.css`), simulação em `scripts/lp/leitura.ts`, dúvidas em `data/perguntas.ts`.
+- `/lp/13/`: a LP antiga mais bonita. Raul na capa com a frase original; a explicação acende palavra por palavra; simulação em frase ("Quero comprar uma casa de R$ 300.000").
+- `/lp/14/`: casa na capa, cada título é uma pergunta do visitante; barras de consórcio e banco crescem com a rolagem.
+- `/lp/15/`: retrato do Raul, texto dele em primeira pessoa; a carta da calculadora acompanha as etapas e fica dourada; tabela consórcio x financiamento.
 
 Terceira leva, pedida como "bem diferentes" da segunda (`/lp/7/`, `/lp/8/`, `/lp/9/`):
 

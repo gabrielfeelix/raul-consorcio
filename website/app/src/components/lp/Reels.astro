@@ -1,0 +1,29 @@
+---
+// Os três vídeos do Raul no Instagram: escolhe o assunto e o vídeo troca ao lado.
+import { INSTAGRAM } from "../../data/site";
+const { titulo = "Prefere assistir? Eu explico em um minuto." } = Astro.props;
+const reels = [["DaLCY9Js1IL", "O que é consórcio?"], ["Db5fcsJspK0", "Como funciona o lance"], ["Da0bcOAMg4C", "Trocar financiamento por consórcio"]];
+---
+<section class="reels" id="videos">
+  <div class="reels__t">
+    <h2>{titulo}</h2>
+    <div role="group" aria-label="Escolher o vídeo">{reels.map(([c, t], i) => <button type="button" data-vid={c} aria-pressed={String(i === 0)}>{t}</button>)}</div>
+    <a href={INSTAGRAM} target="_blank" rel="noopener">Ver todos no Instagram</a>
+  </div>
+  <div class="reels__v"><iframe data-frame src={`https://www.instagram.com/p/${reels[0][0]}/embed/`} title={reels[0][1]} loading="lazy" scrolling="no" allowfullscreen></iframe></div>
+</section>
+<style is:global>
+  .reels { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 40px clamp(40px, 8vw, 130px); align-items: center; max-width: 1080px; margin: 0 auto; padding: var(--vao) var(--lado) 0; }
+  .reels [role="group"] { display: flex; flex-wrap: wrap; gap: 10px; margin: 32px 0 30px; }
+  .reels button { min-height: 48px; padding: 8px 20px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09); font-size: 16px; font-weight: 500; text-align: left; line-height: 1.25; }
+  .reels button:hover { background: rgba(255, 255, 255, 0.13); }
+  .reels [aria-pressed="true"], .reels [aria-pressed="true"]:hover { background: var(--suave); color: var(--tinta); font-weight: 600; }
+  .reels a { color: var(--hi); font-weight: 600; text-decoration: underline; text-underline-offset: 6px; }
+  .reels__v { position: relative; aspect-ratio: 9 / 16; border-radius: 22px; overflow: hidden; background: #14110c; box-shadow: 0 0 0 1.5px #a8741a99, 0 0 60px -16px rgba(221, 176, 69, 0.4); }
+  .reels__v iframe { position: absolute; top: -56px; left: 50%; transform: translateX(-50%); width: 178%; height: 1200px; border: 0; }
+  @media (max-width: 860px) { .reels { grid-template-columns: minmax(0, 1fr); } .reels__v { width: min(320px, 100%); margin: 0 auto; } .reels button { width: 100%; } }
+</style>
+<script>
+  const fr = document.querySelector<HTMLIFrameElement>("[data-frame]")!, bs = [...document.querySelectorAll<HTMLButtonElement>("[data-vid]")];
+  bs.forEach((b) => b.addEventListener("click", () => { fr.src = `https://www.instagram.com/p/${b.dataset.vid}/embed/`; fr.title = b.textContent!; bs.forEach((o) => o.setAttribute("aria-pressed", String(o === b))); }));
+</script>

@@ -1,0 +1,153 @@
+---
+// Versão 14: a casa na capa e a página como uma conversa. Cada título é a pergunta que a pessoa tem na cabeça.
+import Lp from "../../layouts/Lp.astro";
+import Zap from "../../components/lp/Zap.astro";
+import Reels from "../../components/lp/Reels.astro";
+import Perguntas from "../../components/lp/Perguntas.astro";
+import "../../styles/leitura.css";
+---
+<Lp title="Raul Carvalho Consórcios | Sua casa sem juros de banco" menu={[["#como", "Como funciona"], ["#economia", "Quanto economizo"], ["#raul", "O Raul"], ["#simulacao", "Simulação"], ["#duvidas", "Dúvidas"]]}>
+  <section class="capa b">
+    <picture><source media="(max-width: 700px)" srcset="/img/casa-cena-m.webp" /><img src="/img/lp/cena-casa-noite.webp" alt="Casa moderna iluminada ao anoitecer" width="2200" height="1467" fetchpriority="high" /></picture>
+    <div>
+      <h1>A sua casa,<br /> sem pagar juros de banco.</h1>
+      <p class="lead">Com o consórcio, você paga por mês e compra à vista. O Raul Carvalho monta o plano com você.</p>
+      <div class="bts"><a class="bt" href="#simulacao">Simular minha parcela</a><a class="bt bt--v" href="#como">Entender primeiro</a></div>
+    </div>
+  </section>
+
+  <section class="ler" id="como">
+    <h2>O que é um consórcio?</h2>
+    <p class="ler__g">É um grupo de pessoas que junta dinheiro para todo mundo comprar.</p>
+    <p>Cada um paga uma parcela por mês. Com o dinheiro do grupo, todo mês alguém recebe o valor inteiro, que se chama carta de crédito, e compra à vista. Isso se repete até todos receberem.</p>
+    <p>Vale para casa, terreno, carro, caminhão, máquina e reforma.</p>
+  </section>
+
+  <section class="eco" id="economia">
+    <div class="ler"><h2>E por que sai mais barato?</h2><p class="ler__g">Porque ninguém pegou dinheiro emprestado, então não tem juros. Você paga só a taxa da empresa que cuida do grupo.</p></div>
+    <figure data-eco style="--p:1">
+      <figcaption>Quanto você paga no total por uma casa de R$ 300 mil</figcaption>
+      <div class="eco__l"><p>No consórcio <b data-e="c">R$ 390 mil</b></p><i class="eco__c"></i></div>
+      <div class="eco__l"><p>No banco <b data-e="b">R$ 624 mil</b></p><i class="eco__b"></i></div>
+      <p class="eco__d"><span class="ouro">R$ 234 mil</span> a mais, só por escolher o banco.</p>
+    </figure>
+    <p class="nota">Estimativa. Consórcio em 240 meses com 30% de taxas no total. Banco em 240 meses, com 30% de entrada e juros de 12% ao ano. No consórcio, o seguro entra à parte e a parcela é corrigida uma vez por ano junto com o valor da carta.</p>
+  </section>
+
+  <section class="qdo">
+    <h2>Quando eu recebo?</h2>
+    <p class="lead">Todo mês o grupo se reúne, e existem dois jeitos de ser a sua vez.</p>
+    <div>
+      <article><h3>Pelo sorteio</h3><p>Todo mundo que está em dia concorre, com a mesma chance. Pode ser no primeiro mês ou mais para o fim. Ninguém consegue prometer a data.</p></article>
+      <article><h3>Pelo lance</h3><p>Você oferece uma parte do valor adiantada, como se fosse uma entrada. Quem oferece mais recebe antes. É aqui que um bom plano faz diferença.</p></article>
+    </div>
+  </section>
+
+  <section class="cuida" id="raul">
+    <img src="/img/raul-proposta.webp" alt="Raul Carvalho apresentando um plano a um cliente" width="1913" height="822" loading="lazy" />
+    <div class="ler">
+      <h2>E quem cuida disso comigo?</h2>
+      <p class="ler__g">Raul Carvalho, do primeiro oi até a chave na sua mão.</p>
+      <p>Ele começa por uma conversa, para entender o que você quer comprar e quanto cabe no seu mês. Depois compara as empresas de consórcio, explica cada taxa com os números do seu caso e só então você decide.</p>
+      <p>Quando você entra no grupo, ele acompanha os sorteios e ajuda a escolher a hora do lance. E se o consórcio não for o melhor caminho para você, ele fala.</p>
+      <p>São 8 anos de experiência comercial e mais de 100 clientes atendidos com consórcio, em Maringá e online no Brasil todo.</p>
+      <Zap texto="Conversar com o Raul" />
+    </div>
+  </section>
+
+  <section class="sim" id="simulacao">
+    <h2>Quanto fica a minha parcela?</h2>
+    <form data-sim>
+      <div class="bens" role="radiogroup" aria-label="O que você quer comprar">{[["casa", "Imóvel"], ["carro", "Carro"], ["maquina", "Máquina"], ["reforma", "Reforma"]].map(([v, t], i) => <label><input type="radio" name="bem" value={v} checked={i === 0} /><span>{t}</span></label>)}</div>
+      <label class="sim__v"><span>Valor da compra: <b data-o="valor">R$ 300.000</b></span><input class="faixa" type="range" data-faixa min="100000" max="1000000" step="10000" value="300000" /></label>
+      <p class="pontas"><span data-o="min">R$ 100 mil</span><span data-o="max">R$ 1 milhão</span></p>
+    </form>
+    <div aria-live="polite"><p class="sim__n ouro" data-o="parcela">R$ 1.625</p><p class="lead">por mês, durante <span data-o="tempo">20 anos</span>, sem entrada</p></div>
+    <Zap texto="Quero esse plano" data-zap />
+    <p class="nota" data-o="nota"></p>
+  </section>
+
+  <Reels />
+  <Perguntas titulo="Ainda ficou alguma dúvida?" />
+
+  <section class="fim"><h2>Vamos conversar sobre a sua casa?</h2><Zap class="bt--e" texto="Falar com o Raul" /></section>
+</Lp>
+
+<style is:global>
+  .b { min-height: min(100svh, 1000px); display: grid; place-items: center; text-align: center; padding: 130px var(--lado) 80px; }
+  .b picture img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+  .b::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, #0a0908, #0a090870 26%, transparent 48%), radial-gradient(60% 55% at 50% 50%, #0a0908b8, #0a090840 80%); }
+  .b h1 { max-width: 14em; font-size: clamp(39px, 5.6vw, 90px); margin: 0 auto; }
+  .b .lead { max-width: 35em; margin: 26px auto 36px; color: #f0ede6; }
+  .b .bts { justify-content: center; }
+  .b .bt--v { background: rgba(10, 9, 8, 0.5); }
+
+  .ler { max-width: 820px; margin: 0 auto; padding: var(--vao) var(--lado) 0; }
+  .ler h2 { margin-bottom: 26px; }
+  .ler p { font-size: clamp(18px, 1.45vw, 21px); color: var(--texto); }
+  .ler p + p { margin-top: 1.1em; }
+  .ler p.ler__g { font-size: clamp(23px, 2.2vw, 32px); line-height: 1.36; letter-spacing: -0.025em; color: #fff; }
+  .ler .bt { margin-top: 38px; }
+
+  .eco figure { max-width: 1180px; margin: clamp(52px, 6vw, 88px) auto 0; padding: 0 var(--lado); }
+  .eco figcaption { font-size: clamp(18px, 1.5vw, 22px); color: var(--texto); margin-bottom: 34px; }
+  .eco__l { margin-bottom: 30px; }
+  .eco__l p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 20px; font-size: clamp(18px, 1.5vw, 22px); }
+  .eco__l b { font-size: clamp(30px, 4vw, 58px); font-weight: 600; letter-spacing: -0.045em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .eco i { display: block; height: clamp(26px, 3vw, 44px); margin-top: 10px; border-radius: 10px; }
+  /* as duas barras crescem no mesmo ritmo: a do consórcio para em 390, a do banco segue até 624 */
+  .eco__c { width: calc(min(var(--p), 0.625) * 100%); background: var(--metal); box-shadow: 0 0 40px -8px rgba(221, 176, 69, 0.6); }
+  .eco__b { width: calc(var(--p) * 100%); background: linear-gradient(90deg, #45423d, #8d8a83); }
+  .eco__d { margin-top: clamp(30px, 4vw, 52px); font-size: clamp(22px, 2.6vw, 38px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.3; transition: opacity 0.6s; }
+  .eco .vivo:not(.fechou) .eco__d { opacity: 0; }
+  .eco > .nota { max-width: 1180px; margin: 28px auto 0; padding: 0 var(--lado); }
+  .eco .nota { text-wrap: pretty; }
+
+  .qdo { max-width: 1180px; margin: 0 auto; padding: var(--vao) var(--lado) 0; text-align: center; }
+  .qdo > .lead { margin: 22px auto 0; }
+  .qdo > div { display: grid; grid-template-columns: 1fr 1fr; margin-top: clamp(36px, 4.4vw, 64px); text-align: left; border-radius: 26px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.03)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.075); }
+  .qdo article { padding: clamp(28px, 4vw, 58px); }
+  .qdo article + article { border-left: 1px solid var(--linha); }
+  .qdo h3 { font-size: clamp(26px, 2.5vw, 36px); margin-bottom: 18px; color: #f0cc72; }
+  .qdo article p { color: var(--texto); font-size: clamp(18px, 1.35vw, 20px); }
+
+  .cuida { padding-top: var(--vao); }
+  .cuida > img { width: 100%; height: clamp(300px, 43vw, 680px); object-fit: cover; object-position: 40% 0; filter: brightness(0.8) saturate(0.8); mask-image: linear-gradient(transparent, #000 16%, #000 62%, transparent); }
+  .cuida .ler { padding-top: 0; margin-top: clamp(-90px, -5vw, -20px); position: relative; }
+
+  .sim { max-width: 900px; margin: 0 auto; padding: var(--vao) var(--lado) 0; text-align: center; }
+  .sim form { margin: clamp(32px, 4vw, 52px) 0 38px; }
+  .sim .bens { justify-content: center; }
+  .sim__v { display: block; margin-top: 40px; }
+  .sim__v > span { display: block; margin-bottom: 14px; font-size: clamp(19px, 1.6vw, 23px); color: var(--texto); }
+  .sim__v b { color: #fff; font-weight: 600; white-space: nowrap; }
+  .sim__n { font-size: clamp(62px, 11vw, 156px); font-weight: 600; letter-spacing: -0.065em; line-height: 1.1; padding-right: 0.06em; }
+  .sim > .bt { margin: 34px 0 30px; }
+  .sim .nota { margin-inline: auto; }
+
+  .fim { margin: 0 clamp(12px, 1.4vw, 22px) 22px; padding: clamp(72px, 9vw, 140px) 24px; border-radius: 28px; background: var(--metal); color: var(--tinta); text-align: center; }
+  .fim h2 { font-size: clamp(36px, 5.2vw, 80px); max-width: 12em; margin: 0 auto 38px; }
+  .fim .bt, .fim .bt:hover { background: #0a0908; color: #fff; box-shadow: none; }
+
+  @media (max-width: 860px) {
+    .b { align-items: end; padding-bottom: 36px; min-height: min(100svh, 820px); }
+    .b::before { background: linear-gradient(0deg, #0a0908 10%, #0a0908cc 48%, #0a09081f 78%); }
+    .b picture img { object-position: 50% 0; }
+    .b, .qdo, .sim { text-align: left; }
+    .b { justify-items: start; } .b h1 { margin: 0; } .b .bts, .sim .bens { justify-content: start; }
+    .b .lead, .qdo > .lead { margin-inline: 0; } .b .lead { margin-block: 18px 26px; }
+    .qdo > div { grid-template-columns: minmax(0, 1fr); }
+    .qdo article + article { border-left: 0; border-top: 1px solid var(--linha); }
+    .ler .bt, .sim > .bt, .fim .bt { width: 100%; padding-inline: 14px; }
+    .cuida > img { object-position: 36% 0; }
+  }
+</style>
+<script>
+  import { calmo, rolagem } from "../../scripts/lp/leitura";
+  const f = document.querySelector<HTMLElement>("[data-eco]")!;
+  if (!calmo) {
+    f.classList.add("vivo");
+    const c = f.querySelector('[data-e="c"]')!, b = f.querySelector('[data-e="b"]')!;
+    rolagem(f, 0.82, 0.24, (p) => { f.style.setProperty("--p", String(p)); const v = Math.round(p * 624); c.textContent = `R$ ${Math.min(v, 390)} mil`; b.textContent = `R$ ${v} mil`; f.classList.toggle("fechou", p > 0.97); });
+  }
+</script>

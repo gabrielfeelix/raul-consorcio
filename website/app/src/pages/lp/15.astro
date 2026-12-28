@@ -1,0 +1,183 @@
+---
+// Versão 15: retrato na capa, carta do Raul e a carta da calculadora acompanhando a leitura.
+import Lp from "../../layouts/Lp.astro";
+import Zap from "../../components/lp/Zap.astro";
+import Carta from "../../components/lp/Carta.astro";
+import Reels from "../../components/lp/Reels.astro";
+import Perguntas from "../../components/lp/Perguntas.astro";
+import "../../styles/leitura.css";
+const etapas = [
+  { t: "Você escolhe o valor.", d: "Quanto custa o que você quer comprar? Esse valor se chama carta de crédito. Pode ser para casa, terreno, carro, máquina ou reforma.", c: ["Carta de crédito", "O valor que você escolheu", "R$ 300.000", "em 240 meses"] },
+  { t: "Paga uma parcela por mês.", d: "Todo mundo do grupo paga a sua. Não tem juros de banco, só a taxa da empresa que cuida do grupo, já somada na parcela.", c: ["Sua parcela", "Sem juros", "R$ 1.625", "por mês, sem entrada"] },
+  { t: "Todo mês, alguém recebe.", d: "O grupo se reúne uma vez por mês e sorteia quem recebe. Você também pode dar um lance, que é uma entrada que você oferece para receber antes.", c: ["Assembleia do mês", "Você está concorrendo", "Todo mês", "por sorteio ou por lance"] },
+  { t: "Um dia, sai para você.", d: "O nome disso é contemplação. O valor inteiro fica liberado, e todos do grupo recebem até o fim do plano.", c: ["Carta contemplada", "Liberada para você", "R$ 300.000", "para comprar à vista"] },
+  { t: "Você compra à vista.", d: "Com o dinheiro na mão, dá para negociar o preço. Você já usa o que comprou e segue pagando as parcelas até o fim.", c: ["Compra à vista", "Imóvel", "É seu.", "a chave na sua mão"] },
+];
+const lado = [
+  ["Juros", "Tem, todo mês", "Não tem. Tem taxa de administração"],
+  ["Entrada", "Costuma pedir de 20% a 30%", "Não precisa"],
+  ["Quando você compra", "Na hora, se o banco aprovar", "Quando sair o sorteio ou o seu lance"],
+  ["Casa de R$ 300 mil, no total", "R$ 624 mil", "R$ 390 mil"],
+];
+---
+<Lp title="Raul Carvalho Consórcios | Compre à vista, pagando por mês" menu={[["#raul", "Quem é o Raul"], ["#como", "Como funciona"], ["#comparar", "Consórcio ou banco"], ["#simulacao", "Simulação"], ["#duvidas", "Dúvidas"]]}>
+  <section class="capa c">
+    <img src="/img/lp/raul-noite.webp" alt="Raul Carvalho sorrindo, de camisa branca" width="900" height="1600" fetchpriority="high" />
+    <div>
+      <h1>Compre à vista,<br /> pagando por mês.</h1>
+      <p class="lead">Casa, carro ou máquina com consórcio, sem juros de banco e com alguém do seu lado do começo ao fim.</p>
+      <div class="bts"><a class="bt" href="#simulacao">Simular minha parcela</a><a class="bt bt--v" href="#como">Como funciona</a></div>
+    </div>
+  </section>
+
+  <section class="carta-r" id="raul">
+    <h2>Oi, eu sou o Raul.</h2>
+    <div>
+      <p class="carta-r__g">Antes de falar de parcela, eu quero entender o que você quer construir.</p>
+      <p>Por isso a gente começa por uma conversa, sem compromisso: o que você quer comprar, para quando, e quanto cabe no seu mês sem apertar o resto.</p>
+      <p>Depois eu comparo as administradoras, que são as empresas que cuidam dos grupos, e te mostro o plano que serve para você. Explico cada taxa com os números do seu caso, e você só assina quando entendeu.</p>
+      <p>Daí em diante eu acompanho os sorteios do mês com você e te ajudo a decidir a hora de dar um lance. E se o consórcio não for o caminho, eu falo.</p>
+      <p class="carta-r__a"><b>Raul Carvalho</b><br />8 anos de experiência comercial, mais de 100 clientes atendidos com consórcio. Presencial em Maringá e online em todo o Brasil.</p>
+      <Zap texto="Conversar com o Raul" />
+    </div>
+  </section>
+
+  <section class="passo" id="como">
+    <div class="passo__h"><h2>Como funciona o consórcio</h2><p class="lead">Um grupo junta dinheiro todo mês. A cada mês, alguém recebe. Até todo mundo receber.</p></div>
+    <script type="application/json" data-dados is:inline set:html={JSON.stringify(etapas.map((e) => e.c))}></script>
+    <div class="passo__m">
+      <div class="passo__c"><Carta data-carta sub={etapas[0].c[1]} base={etapas[0].c[3]} aria-hidden="true" /></div>
+      <div class="passo__l">{etapas.map((e) => <article data-et><h3>{e.t}</h3><p>{e.d}</p></article>)}</div>
+    </div>
+  </section>
+
+  <section class="cmp" id="comparar">
+    <h2>Consórcio ou financiamento?</h2>
+    <table>
+      <thead><tr><td></td><th scope="col">Financiamento</th><th scope="col">Consórcio</th></tr></thead>
+      <tbody>{lado.map(([t, a, b]) => <tr><th scope="row">{t}</th><td data-r="Financiamento">{a}</td><td data-r="Consórcio">{b}</td></tr>)}</tbody>
+    </table>
+    <p class="lead">Precisa do bem amanhã? O financiamento pode ser melhor. Consegue planejar? O consórcio custa bem menos.</p>
+    <p class="nota">Estimativa. Consórcio em 240 meses com 30% de taxas no total. Banco em 240 meses, com 30% de entrada e juros de 12% ao ano. No consórcio, o seguro entra à parte e a parcela é corrigida uma vez por ano junto com o valor da carta.</p>
+  </section>
+
+  <section class="sim" id="simulacao">
+    <div>
+      <h2>Simule a sua parcela</h2>
+      <form data-sim>
+        <div class="bens" role="radiogroup" aria-label="O que você quer comprar">{[["casa", "Imóvel"], ["carro", "Carro"], ["maquina", "Máquina"], ["reforma", "Reforma"]].map(([v, t], i) => <label><input type="radio" name="bem" value={v} checked={i === 0} /><span>{t}</span></label>)}</div>
+        <label class="sim__v"><span>Quanto custa?</span><span class="sim__i">R$ <input data-campo value="300.000" inputmode="numeric" autocomplete="off" /></span></label>
+        <input class="faixa" type="range" data-faixa min="100000" max="1000000" step="10000" value="300000" aria-label="Ajustar o valor" />
+        <p class="pontas"><span data-o="min">R$ 100 mil</span><span data-o="max">R$ 1 milhão</span></p>
+      </form>
+    </div>
+    <div class="sim__r" aria-live="polite">
+      <p>Sua parcela fica perto de</p>
+      <p class="sim__n" data-o="parcela">R$ 1.625</p>
+      <p>por mês, durante <span data-o="tempo">20 anos</span>, sem entrada</p>
+      <p class="sim__d">No banco, você pagaria <b data-o="dif">R$ 234 mil</b> a mais.</p>
+      <Zap texto="Continuar no WhatsApp" data-zap />
+    </div>
+    <p class="nota" data-o="nota"></p>
+  </section>
+
+  <Reels titulo="Eu explico em um minuto" />
+  <Perguntas />
+
+  <section class="fim"><img src="/img/lp/raul-rosto.webp" alt="" width="120" height="120" loading="lazy" /><h2>Me conta o que você quer comprar.</h2><p class="lead">Eu respondo no WhatsApp, sem compromisso.</p><Zap texto="Falar com o Raul" /></section>
+</Lp>
+
+<style is:global>
+  .c { min-height: min(100svh, 980px); display: grid; align-items: center; padding: 110px var(--lado) 60px; background: #070706; }
+  .c > img { position: absolute; z-index: -1; right: 0; top: 0; width: 52%; height: 100%; object-fit: cover; object-position: 50% 21%; mask-image: linear-gradient(90deg, transparent, #000 38%), linear-gradient(0deg, transparent, #000 22%); mask-composite: intersect; }
+  .c > div { max-width: min(800px, 56%); }
+  .c h1 { font-size: clamp(39px, 5.4vw, 86px); }
+  .c .lead { max-width: 27em; margin: 26px 0 36px; }
+
+  .carta-r { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 32px clamp(40px, 6vw, 100px); max-width: 1280px; margin: 0 auto; padding: var(--vao) var(--lado) 0; }
+  .carta-r p { font-size: clamp(18px, 1.45vw, 21px); color: var(--texto); max-width: 60ch; }
+  .carta-r p + p { margin-top: 1.1em; }
+  .carta-r .carta-r__g { font-size: clamp(24px, 2.5vw, 37px); line-height: 1.3; letter-spacing: -0.03em; color: #fff; }
+  .carta-r .carta-r__a { margin: 38px 0 34px; font-size: 17px; }
+  .carta-r b { font-size: 21px; font-weight: 600; color: #f0cc72; }
+
+  .passo { padding: var(--vao) var(--lado) 0; max-width: 1280px; margin: 0 auto; }
+  .passo__h { max-width: 800px; }
+  .passo__h .lead { margin-top: 20px; }
+  .passo__m { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 7vw, 116px); }
+  .passo__c { position: sticky; top: 76px; height: calc(100svh - 76px); max-height: 860px; display: grid; align-items: center; }
+  .passo__l { padding: max(0px, calc(min(100svh - 76px, 860px) / 2 - 150px)) 0; }
+  .passo article { min-height: 300px; margin-bottom: clamp(60px, 17vh, 190px); display: grid; align-content: center; transition: opacity 0.4s; }
+  .passo article:last-child { margin-bottom: 0; }
+  .passo h3 { font-size: clamp(30px, 3.3vw, 48px); margin-bottom: 18px; }
+  .passo article p { font-size: clamp(18px, 1.5vw, 22px); color: var(--texto); }
+  .passo .vivo article:not(.on) { opacity: 0.42; }
+  .passo .carta { transition: box-shadow 0.6s; }
+
+  .cmp { max-width: 1180px; margin: 0 auto; padding: var(--vao) var(--lado) 0; }
+  .cmp table { width: 100%; margin: clamp(34px, 4vw, 58px) 0 44px; border-collapse: collapse; text-align: left; font-size: clamp(17px, 1.4vw, 20px); }
+  .cmp th, .cmp td { padding: 26px 26px 26px 0; vertical-align: top; border-bottom: 1px solid var(--linha); font-weight: 500; line-height: 1.4; }
+  .cmp thead th { font-size: clamp(21px, 1.9vw, 27px); font-weight: 600; letter-spacing: -0.03em; color: #b7b2a8; }
+  .cmp thead th:last-child { color: #f0cc72; }
+  .cmp tbody th { width: 30%; color: #a9a49a; }
+  .cmp tbody td { width: 35%; color: #c9c4ba; }
+  .cmp tbody td:last-child { color: #fff; font-weight: 600; padding-right: 0; }
+  .cmp tbody tr:last-child td { font-size: clamp(25px, 2.7vw, 40px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.15; }
+  .cmp tbody tr:last-child td:last-child { color: #f0cc72; }
+  .cmp .nota { margin-top: 26px; }
+  .cmp .lead { color: #fff; max-width: 48em; }
+
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px clamp(36px, 6vw, 96px); align-items: center; max-width: 1280px; margin: 0 auto; padding: var(--vao) var(--lado) 0; }
+  .sim .bens { margin: 34px 0 32px; }
+  .sim .bens span { padding: 0 20px; }
+  .sim__v > span:first-child { display: block; color: var(--texto); }
+  .sim__i { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 18px; font-size: clamp(32px, 3.3vw, 48px); font-weight: 600; letter-spacing: -0.04em; }
+  .sim__i input { width: 100%; min-width: 0; padding: 0; background: none; border: 0; border-bottom: 1.5px solid rgba(255, 255, 255, 0.25); outline: 0; font-weight: 600; }
+  .sim__i input:focus { border-color: #ddb045; }
+  .sim__r { border-radius: 26px; padding: clamp(28px, 3.4vw, 50px); background: linear-gradient(135deg, #fbe9a6 0%, #e9c15c 30%, #cf9d3a 62%, #b98326 82%, #e6c165 100%); color: var(--tinta); font-weight: 500; box-shadow: inset 0 1px 0 #fff8dcb0, 0 0 80px -14px rgba(221, 176, 69, 0.5); }
+  .sim__n { font-size: clamp(54px, 7vw, 104px); font-weight: 600; letter-spacing: -0.065em; line-height: 1.14; white-space: nowrap; }
+  .sim__d { margin: 26px 0 30px; padding-top: 24px; border-top: 1.5px solid #1a120433; font-size: clamp(18px, 1.5vw, 21px); }
+  .sim__r b { font-weight: 700; }
+  .sim__r .bt, .sim__r .bt:hover { width: 100%; padding-inline: 14px; background: #0a0908; color: #fff; box-shadow: none; }
+  .sim > .nota { grid-column: 1 / -1; }
+
+  .fim { text-align: center; padding: clamp(20px, 3vw, 40px) var(--lado) var(--vao); }
+  .fim img { width: 108px; height: 108px; border-radius: 50%; object-fit: cover; margin: 0 auto 30px; box-shadow: 0 0 0 2px #ddb045, 0 0 0 7px #0a0908; }
+  .fim h2 { font-size: clamp(36px, 5vw, 76px); max-width: 12em; margin: 0 auto; }
+  .fim .lead { margin: 20px 0 34px; }
+
+  @media (max-width: 860px) {
+    .c { min-height: 0; display: block; padding: 0 0 34px; }
+    .c > img { position: static; width: 100%; height: 108vw; max-height: 560px; object-position: 50% 21%; mask-image: linear-gradient(0deg, transparent, #000 42%); }
+    .c > div { max-width: none; padding: 0 var(--lado); margin-top: -70px; position: relative; }
+    .c .lead { margin: 18px 0 26px; }
+    .carta-r, .sim { grid-template-columns: minmax(0, 1fr); }
+    .carta-r .bt, .fim .bt { width: 100%; padding-inline: 14px; }
+    .passo__m { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .passo__c { top: 62px; height: auto; z-index: 2; padding: 18px 0 30px; margin-inline: calc(var(--lado) * -1); padding-inline: var(--lado); background: linear-gradient(#0a0908 88%, #0a090800); }
+    .passo__c .carta { width: min(330px, 100%); margin: 0 auto; border-radius: 18px; --pc: 16px 18px; }
+    .passo__l { padding: 24px 0 0; }
+    .passo article { min-height: 0; margin-bottom: 21vh; }
+    .cmp thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .cmp tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; padding: 24px 0; border-bottom: 1px solid var(--linha); }
+    .cmp tbody th { grid-column: 1 / -1; width: auto; font-weight: 600; color: #fff; }
+    .cmp th, .cmp td, .cmp tbody td { padding: 0; border: 0; width: auto; }
+    .cmp td::before { content: attr(data-r); display: block; font-size: 14.5px; font-weight: 500; letter-spacing: 0; line-height: 1.6; color: #a9a49a; }
+    .cmp td:last-child::before { color: #f0cc72; }
+  }
+</style>
+<script>
+  import { rolagem } from "../../scripts/lp/leitura";
+  const CARTAS: string[][] = JSON.parse(document.querySelector("[data-dados]")!.textContent!), carta = document.querySelector<HTMLElement>("[data-carta]")!, m = document.querySelector<HTMLElement>(".passo__m")!, arts = [...m.querySelectorAll<HTMLElement>("[data-et]")];
+  let k = -1;
+  m.classList.add("vivo");
+  rolagem(m, 1, -1, () => {
+    // vale a etapa cujo título está mais perto da altura de leitura
+    const linha = innerWidth > 860 ? innerHeight / 2 : innerHeight * 0.62;
+    let n = 0, d = Infinity;
+    arts.forEach((a, i) => { const r = a.getBoundingClientRect(), x = Math.abs(r.top + r.height / 2 - linha); if (x < d) { d = x; n = i; } });
+    if (n === k) return; k = n;
+    arts.forEach((a, i) => a.classList.toggle("on", i === k));
+    ["tipo", "sub", "valor", "base"].forEach((c, i) => (carta.querySelector(`[data-c="${c}"]`)!.textContent = CARTAS[k][i])); carta.classList.toggle("ganhou", k >= 3);
+  });
+</script>

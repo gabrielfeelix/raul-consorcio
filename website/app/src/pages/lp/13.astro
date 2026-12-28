@@ -1,0 +1,163 @@
+---
+// Versão 13: a LP antiga, mais bonita. Raul na capa, frase embaixo, texto que acende com a rolagem.
+import Lp from "../../layouts/Lp.astro";
+import Zap from "../../components/lp/Zap.astro";
+import Reels from "../../components/lp/Reels.astro";
+import Perguntas from "../../components/lp/Perguntas.astro";
+import "../../styles/leitura.css";
+const explica = [
+  "Um grupo de pessoas paga uma parcela por mês.",
+  "Com esse dinheiro, todo mês alguém do grupo recebe o valor inteiro e compra à vista.",
+  "E continua assim, até o último receber.",
+  "Ninguém pegou dinheiro do banco. Por isso, não tem juros.",
+];
+const palavras = [
+  ["Carta de crédito", "É o valor que você vai receber para comprar. Você escolhe quanto no começo."],
+  ["Assembleia", "É o encontro do grupo, uma vez por mês. É nela que sai quem recebe."],
+  ["Lance", "É uma entrada que você oferece para receber antes. Quem oferece mais, passa na frente."],
+  ["Contemplação", "É quando chega a sua vez. O valor fica liberado e você compra à vista."],
+];
+const jornada = [
+  ["Primeiro, uma conversa", "Sem compromisso. Eu entendo o que você quer comprar, para quando e quanto cabe no seu mês."],
+  ["Depois, a comparação", "Olho as administradoras, que são as empresas que cuidam dos grupos, e te mostro o plano que serve para você."],
+  ["Tudo explicado antes de assinar", "Cada taxa e cada parcela, com os números do seu caso. Você só assina quando entendeu."],
+  ["Do seu lado até a chave", "Acompanho os sorteios do mês com você e te ajudo a decidir a hora de dar um lance."],
+];
+---
+<Lp title="Raul Carvalho Consórcios | Comece com um plano" menu={[["#raul", "Quem é o Raul"], ["#como", "Como funciona"], ["#simulacao", "Simulação"], ["#duvidas", "Dúvidas"]]}>
+  <section class="capa a">
+    <img src="/img/hero.webp" alt="Raul Carvalho explicando um plano no escritório" width="1914" height="822" fetchpriority="high" />
+    <div class="a__t">
+      <h1>Seu próximo grande passo começa com um plano.</h1>
+      <div><p class="lead">Casa, carro ou máquina, sem pagar juros de banco. Eu monto o plano com você e acompanho até a compra.</p>
+      <div class="bts"><a class="bt" href="#simulacao">Simular minha parcela</a><a class="bt bt--v" href="#como">Como funciona</a></div></div>
+    </div>
+  </section>
+
+  <section class="quem" id="raul">
+    <div>
+      <h2>Raul Carvalho</h2>
+      <p class="quem__f">“Antes de falar de parcela, eu quero entender o que você quer construir. E se o consórcio não for o caminho, eu falo.”</p>
+      <p class="lead">São 8 anos de experiência comercial e mais de 100 clientes atendidos com consórcio, presencialmente em Maringá e online em todo o Brasil.</p>
+      <Zap class="quem__z" texto="Conversar com o Raul" />
+    </div>
+    <img src="/img/raul-trabalho.webp" alt="Raul preparando a simulação de um cliente" width="920" height="822" loading="lazy" />
+  </section>
+
+  <section class="como" id="como">
+    <h2>Como funciona o consórcio</h2>
+    <div class="acende" data-acende>{explica.map((f, i) => <p class:list={[{ fecho: i === 3 }]}>{f.split(" ").map((w) => <><span>{w}</span>{" "}</>)}</p>)}</div>
+  </section>
+
+  <section class="pal">
+    <h2>Quatro palavras que você vai ouvir</h2>
+    <dl>{palavras.map(([t, d]) => <div><dt><span class="ouro">{t}</span></dt><dd>{d}</dd></div>)}</dl>
+  </section>
+
+  <section class="com" id="com-raul">
+    <h2>Como é fazer consórcio comigo</h2>
+    <div>{jornada.map(([t, d]) => <article><h3>{t}</h3><p>{d}</p></article>)}</div>
+  </section>
+
+  <section class="sim" id="simulacao">
+    <h2>Simule a sua parcela</h2>
+    <form data-sim>
+      <p class="sim__f">Quero comprar <select name="bem" aria-label="O que você quer comprar"><option value="casa">uma casa</option><option value="carro">um carro</option><option value="maquina">uma máquina</option><option value="reforma">uma reforma</option></select> de <label>R$ <input data-campo value="300.000" inputmode="numeric" autocomplete="off" aria-label="Valor da compra em reais" /></label></p>
+    </form>
+    <div class="sim__r" aria-live="polite">
+      <p>A parcela fica perto de</p>
+      <p class="sim__n ouro" data-o="parcela">R$ 1.625</p>
+      <p class="lead">por mês durante <span data-o="tempo">20 anos</span>, sem entrada. No banco, a mesma compra custaria <b><span data-o="dif">R$ 234 mil</span> a mais</b>.</p>
+      <Zap texto="Continuar no WhatsApp" data-zap />
+    </div>
+    <p class="nota" data-o="nota"></p>
+  </section>
+
+  <Reels />
+  <Perguntas />
+
+  <section class="fim">
+    <img src="/img/b-hero.webp" alt="" width="1672" height="941" loading="lazy" />
+    <h2>Seu patrimônio começa numa conversa.</h2>
+    <Zap texto="Falar com o Raul" />
+  </section>
+</Lp>
+
+<style is:global>
+  .a { min-height: min(100svh, 1000px); display: grid; align-items: end; }
+  .a > img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .a::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, #0a0908 6%, #0a0908d9 30%, #0a090826 58%, transparent 75%); }
+  .a__t { padding: 44vh var(--lado) clamp(36px, 6vh, 68px); }
+  .a h1 { font-size: clamp(40px, 5.7vw, 92px); max-width: 13.2em; }
+  .a__t > div { display: flex; justify-content: space-between; align-items: center; gap: 24px 48px; margin-top: 30px; }
+  .a .lead { max-width: 35em; }
+  .a .bts { flex: none; }
+
+  .quem { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(40px, 7vw, 120px); align-items: center; max-width: 1440px; margin: 0 auto; padding: var(--vao) var(--lado); }
+  .quem img { width: 100%; height: auto; aspect-ratio: 4 / 4.6; object-fit: cover; object-position: 60% 0; border-radius: 22px; filter: brightness(0.88) saturate(0.85); }
+  .quem__f { margin: 30px 0 28px; font-size: clamp(23px, 2.35vw, 35px); line-height: 1.36; letter-spacing: -0.025em; }
+  .quem__z { margin-top: 36px; }
+
+  .como { max-width: 1200px; margin: 0 auto; padding: clamp(30px, 4vw, 60px) var(--lado) 0; }
+  .acende { margin-top: clamp(40px, 5vw, 72px); font-size: clamp(29px, 4.1vw, 60px); font-weight: 600; line-height: 1.22; letter-spacing: -0.04em; }
+  .acende p { text-wrap: wrap; }
+  .acende p + p { margin-top: 0.62em; }
+  .acende.vivo span { color: #5f5a51; transition: color 0.35s; }
+  .acende.vivo span.on { color: #fff; }
+  .acende .fecho span, .acende.vivo .fecho span.on { color: #edc566; }
+  .acende.vivo .fecho span:not(.on) { color: #5f5a51; }
+
+  .pal { max-width: 1200px; margin: 0 auto; padding: var(--vao) var(--lado) 0; }
+  .pal dl { margin-top: clamp(28px, 3.4vw, 50px); }
+  .pal dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px 40px; align-items: baseline; padding: clamp(24px, 2.4vw, 36px) 0; border-top: 1px solid var(--linha); }
+  .pal dt { font-size: clamp(27px, 2.9vw, 42px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.2; }
+  .pal dt span { padding-bottom: 0.12em; }
+  .pal dd { font-size: clamp(18px, 1.45vw, 21px); color: var(--texto); }
+
+  .com { max-width: 1200px; margin: 0 auto; padding: var(--vao) var(--lado) 0; }
+  .com > div { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(44px, 5vw, 76px) clamp(40px, 8vw, 130px); margin-top: clamp(40px, 5vw, 72px); }
+  .com h3 { font-size: clamp(23px, 2vw, 30px); margin-bottom: 14px; }
+  .com article p { color: var(--texto); font-size: 19px; }
+
+  .sim { max-width: 1200px; margin: var(--vao) auto 0; padding: 0 var(--lado); }
+  .sim__f { margin-top: clamp(32px, 4vw, 56px); font-size: clamp(29px, 4.1vw, 60px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.5; }
+  .sim__f select, .sim__f input { background: none; border: 0; border-bottom: 3px solid #ddb045; border-radius: 0; color: #f0cc72; font-weight: 600; line-height: 1.2; padding: 0 4px 4px; outline-offset: 6px; }
+  .sim__f select { cursor: pointer; appearance: none; field-sizing: content; padding-right: 1em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ddb045' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E") right 55% / 0.62em no-repeat; }
+  .sim__f option { background: #171410; color: #fff; font-size: 18px; }
+  .sim__f input { width: 5.1em; }
+  .sim__f label { white-space: nowrap; }
+  .sim__r { margin-top: clamp(36px, 4.5vw, 64px); padding: clamp(28px, 4vw, 56px); border-radius: 26px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.03)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.075); }
+  .sim__n { width: fit-content; font-size: clamp(60px, 10vw, 148px); font-weight: 600; letter-spacing: -0.065em; line-height: 1.12; padding-right: 0.07em; }
+  .sim__r .lead { max-width: 40ch; margin: 10px 0 32px; }
+  .sim__r b { color: #fff; font-weight: 600; }
+  .sim .nota { margin-top: 22px; }
+
+  .fim { position: relative; isolation: isolate; min-height: min(86svh, 800px); display: grid; align-content: end; justify-items: start; gap: 34px; padding: 120px var(--lado) clamp(56px, 7vw, 100px); }
+  .fim > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 60% 60%; mask-image: linear-gradient(transparent, #000 35%, #000 50%, #0003); }
+  .fim h2 { font-size: clamp(38px, 5.6vw, 86px); max-width: 12em; }
+
+  @media (max-width: 860px) {
+    .a { min-height: 0; display: block; }
+    .a > img { position: static; width: 100%; height: 94vw; max-height: 460px; object-position: 50.5% 0; }
+    .a::before { background: linear-gradient(0deg, #0a0908, transparent); inset: auto 0 auto; top: min(46vw, 225px); height: min(48.5vw, 237px); z-index: 0; }
+    .a__t { position: relative; padding-top: 0; margin-top: -84px; }
+    .a__t > div { display: block; margin-top: 18px; } .a .lead { margin-bottom: 26px; }
+    .quem { grid-template-columns: minmax(0, 1fr); }
+    .quem img { order: -1; aspect-ratio: 1; }
+    .quem__z, .sim__r .bt { width: 100%; padding-inline: 14px; }
+    .pal dl div, .com > div { grid-template-columns: minmax(0, 1fr); }
+    .com article p { font-size: 18px; }
+    .fim { min-height: 620px; } .fim .bt { width: 100%; }
+  }
+</style>
+<script>
+  import { calmo, rolagem } from "../../scripts/lp/leitura";
+  const c = document.querySelector<HTMLElement>("[data-acende]")!;
+  if (!calmo) {
+    // cada palavra acende quando a linha dela chega à altura de leitura
+    c.classList.add("vivo");
+    const ws = [...c.querySelectorAll("span")];
+    const ver = () => { const t = c.getBoundingClientRect(); const p = (innerHeight * 0.72 - t.top) / t.height; const n = Math.round(p * ws.length); ws.forEach((w, i) => w.classList.toggle("on", i < n)); };
+    rolagem(c, 1, -1, ver);
+  }
+</script>
